@@ -225,7 +225,7 @@ h1,h2{text-wrap:balance}
 /* Tata letak Beranda */
 .section__head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-3)}
 .section__head h2{margin:0}
-.section__more{font:600 13px var(--font-sans);color:var(--ink-muted);text-decoration:none;padding:6px 2px}
+.section__more{font:600 13px var(--font-sans);color:var(--ink-muted);text-decoration:none;padding:6px 2px;white-space:nowrap}
 .section__more:hover{color:var(--ink)}
 .page{gap:var(--space-6)}
 .wd-lyrics .none{padding:0 var(--space-4)}
@@ -735,6 +735,11 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 
 .wd-row__thumb{width:124px;height:70px;border-radius:var(--radius-sm)} /* aturan YouTube: gambar pemicu putar minimal 120x70 px */
 .wd-row:has(.wd-row__thumb){min-height:82px;contain-intrinsic-size:auto 82px}
+.wd-row__video{position:relative;flex-shrink:0}
+.wd-row__video>svg{position:absolute;inset:0;margin:auto;width:26px;height:26px;color:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.65))}
+.wd-row__time{position:absolute;right:6px;bottom:6px;padding:2px 6px;border-radius:7px;background:rgba(20,18,26,.82);color:#fff;font:800 11px/1.3 var(--font-sans)}
+.skeleton-row--video{height:82px}
+.skeleton-row--video>.skeleton{width:124px;height:70px}
 
 /* Cari: sumber YouTube */
 .search__source{width:100%;max-width:420px}
@@ -742,6 +747,11 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 .ytlink .wd-search{margin:0}
 .ytlink .wd-btn{min-height:52px}
 .ytlink .wd-btn[aria-disabled="true"]{opacity:.6;cursor:progress}
+.ytnotice{display:flex;flex-direction:column;gap:var(--space-1);padding:var(--space-4);line-height:1.5}
+.ytnotice h2{font:600 18px/1.3 var(--font-display)}
+.ytsection{display:flex;flex-direction:column;gap:var(--space-3)}
+.ytsection .section__head,.ytsection>h2{margin-bottom:0}
+.ytsection>.wd-btn{align-self:flex-start}
 .ytlink__error{grid-column:1/-1;font-weight:600;font-size:14px;padding:0 var(--space-3)}
 .sheet__link{align-self:center;padding:6px 8px}
 

@@ -132,7 +132,8 @@ export default function App() {
   const load = useLibrary((s) => s.load);
   const tracks = useLibrary((s) => s.tracks);
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => { restoreLast(); }, [tracks]); // lanjutkan lagu terakhir begitu katalog tersedia
+  const youtube = useSettings((s) => s.youtube);
+  useEffect(() => { restoreLast(); }, [tracks, youtube]); // lanjutkan lagu terakhir begitu katalog tersedia, atau begitu YouTube disetujui
   return (
     <>
       <Routes>

@@ -5,7 +5,7 @@ import type { Track } from '@/lib/types';
 import { isYoutube } from '@/lib/youtube';
 import { loadLyrics } from '@/lib/catalog';
 import { formatTime } from '@/lib/format';
-import { cycleRepeat, currentTrack, next, playTrack, prev, removeQueueItem, seek, toggle, toggleShuffle, usePlayer } from '@/audio/engine';
+import { cycleRepeat, currentTrack, next, playTrack, prev, removeQueueItem, seek, toggle, toggleShuffle, trackById, usePlayer } from '@/audio/engine';
 import { useLyricIndex, useTime } from '@/audio/hooks';
 import { useLibrary } from '@/store/library';
 import { useUi } from '@/store/ui';
@@ -215,8 +215,8 @@ export function QueueList() {
   const queue = usePlayer((s) => s.queue);
   const currentId = usePlayer((s) => s.currentId);
   const playing = usePlayer((s) => s.playing);
-  const tracks = useLibrary((s) => s.tracks);
-  const items = queue.flatMap((id) => tracks.find((t) => t.id === id) ?? []);
+  useLibrary((s) => s.tracks); // re-render saat koleksi berubah
+  const items = queue.flatMap((id) => trackById(id) ?? []);
   if (!items.length) return <div className="empty"><h2>Antrean kosong</h2><p>Putar lagu dari Beranda atau Pustaka, dan lagu berikutnya muncul di sini.</p></div>;
   return (
     <ol className="queue" aria-label="Antrean">

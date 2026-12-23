@@ -57,6 +57,7 @@ export function ThemeSheet() {
 /** Persetujuan sebelum YouTube dihubungi pertama kali. "Nanti saja" hanya menutup lembar. */
 export function ConsentSheet() {
   const open = useUi((s) => s.youtubeSheet);
+  const renew = useSettings((s) => s.youtubeRenew);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === 'Escape' && useUi.setState({ youtubeSheet: false });
@@ -67,14 +68,15 @@ export function ConsentSheet() {
   return (
     <div className="sheet-backdrop" onClick={close}>
       <div className="sheet consent wd-glass wd-glass--pop" role="dialog" aria-modal="true" aria-labelledby="yt-izin-h" onClick={(e) => e.stopPropagation()}>
-        <h2 id="yt-izin-h">Aktifkan YouTube?</h2>
+        <h2 id="yt-izin-h">{renew ? 'Persetujuan YouTube diperbarui' : 'Aktifkan YouTube?'}</h2>
+        {renew && <p>Warnada kini bisa mencari lagu di YouTube. Lagu yang kamu sukai dan riwayatmu tetap tersimpan.</p>}
         <ul>
           <li>Video diputar lewat pemutar resmi YouTube dan bisa memuat iklan.</li>
-          <li>Link yang kamu tempel dan data perangkat dikirim ke YouTube.</li>
+          <li>Kata yang kamu cari, link yang kamu tempel, dan data perangkat dikirim ke YouTube.</li>
           <li>Lagu YouTube hanya bisa diputar online, dengan video terlihat.</li>
         </ul>
         <p className="caption">Dengan melanjutkan, kamu menyetujui <Link to="/privasi" onClick={close}>Kebijakan Privasi Warnada</Link> dan <a href={YOUTUBE_TERMS_URL} target="_blank" rel="noopener noreferrer">Ketentuan Layanan YouTube</a>. Lihat juga <a href={GOOGLE_PRIVACY_URL} target="_blank" rel="noopener noreferrer">Kebijakan Privasi Google</a>.</p>
-        <button type="button" className="wd-btn wd-btn--accent" onClick={() => { useSettings.getState().set({ youtube: true }); close(); }}>Setuju dan aktifkan</button>
+        <button type="button" className="wd-btn wd-btn--accent" onClick={() => { useSettings.getState().set({ youtube: true, youtubeRenew: false }); close(); }}>{renew ? 'Setuju dan lanjutkan' : 'Setuju dan aktifkan'}</button>
         <button type="button" className="wd-btn wd-btn--ghost" onClick={close}>Nanti saja</button>
       </div>
     </div>
