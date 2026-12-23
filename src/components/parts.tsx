@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from 'react';
 import type { Genre, Track } from '@/lib/types';
 import { ACCENTS, ACCENT_LABEL, type AccentName } from '@/lib/types';
 import { formatTime } from '@/lib/format';
+import { isYoutube, thumbUrl, videoIdOf } from '@/lib/youtube';
 import { FOCUS_SEARCH_EVENT, splitHighlight } from '@/lib/search';
 import { canPlay, playTrack, usePlayer } from '@/audio/engine';
 import { useLibrary } from '@/store/library';
@@ -51,13 +52,15 @@ export function SongRow({ track, queue, showAlbum, highlight }: { track: Track; 
   const current = usePlayer((s) => s.currentId === track.id);
   useOnline(); useSettings((s) => s.offlineMode); useLibrary((s) => s.downloaded); // re-render saat status berubah
   const playable = canPlay(track);
+  const videoId = isYoutube(track) ? videoIdOf(track.id) : null;
+  const detail = !playable ? (videoId ? 'Perlu internet' : 'Belum diunduh') : videoId ? 'YouTube' : showAlbum ? track.album : formatTime(track.duration);
   return (
     <div className="row-wrap">
       <button type="button" className="wd-row" disabled={!playable} aria-current={current} onClick={() => playTrack(track.id, queue)}>
-        <Art genre={track.genre} src={track.artwork} className="wd-row__art" />
+        <Art genre={track.genre} src={videoId ? thumbUrl(videoId) : track.artwork} className={videoId ? 'wd-row__thumb' : 'wd-row__art'} />
         <span className="wd-row__text">
           <span className="wd-row__title"><Highlight text={track.title} term={highlight} /></span>
-          <span className="wd-row__meta"><Highlight text={track.artist} term={highlight} /> · {!playable ? 'Belum diunduh' : showAlbum ? track.album : formatTime(track.duration)}</span>
+          <span className="wd-row__meta"><Highlight text={track.artist} term={highlight} /> · {detail}</span>
         </span>
         <span className="wd-row__end">{downloaded && <Icon name="check" aria-label="Tersedia offline" role="img" />}</span>
       </button>

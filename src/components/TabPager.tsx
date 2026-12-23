@@ -4,7 +4,7 @@ import { Downloads, Home, Library, Search } from '@/pages/pages';
 import { paneX, settleMs, TAB_PATHS } from '@/lib/tabs';
 import { useAxisDrag } from '@/lib/useAxisDrag';
 import { useSettings } from '@/store/settings';
-import { useUi } from '@/store/ui';
+import { sheetOpen, useUi } from '@/store/ui';
 
 /** Area yang punya geser/gulir sendiri atau kontrol geser: geser antarmenu tidak dimulai dari sini. */
 const SWIPE_BLOCKED = '.hscroll, .chips, .sky__slider, .full__lyrics, .sheet, .toast, input, textarea, select, [role="slider"]';
@@ -147,7 +147,7 @@ export function TabPager({ index }: { index: number }) {
 
   const drag = useAxisDrag({
         axis: 'x',
-        accepts: (t) => !busy.current && !t.closest(SWIPE_BLOCKED) && !useUi.getState().queueSheet && !useUi.getState().themeSheet,
+        accepts: (t) => !busy.current && !t.closest(SWIPE_BLOCKED) && !sheetOpen(useUi.getState()),
         size: () => root.current?.clientWidth ?? 360,
         onDrag: (d) => {
           const ses = session.current ?? (session.current = begin());
