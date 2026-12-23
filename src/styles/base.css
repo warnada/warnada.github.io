@@ -107,7 +107,8 @@ h1,h2,h3,p{margin:0}
 .full__tools{display:flex;justify-content:space-between}
 
 /* ---------- Toast ---------- */
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(170px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:var(--space-3);padding:10px 10px 10px 18px;border-radius:var(--radius-pill);max-width:calc(100vw - 24px);font-weight:600}
+/* .toast dipusatkan dengan margin, bukan translate: build menghapus `translate` bila ada `transform:none` */
+.toast{position:fixed;left:0;right:0;width:fit-content;margin-inline:auto;bottom:calc(170px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:var(--space-3);padding:10px 10px 10px 18px;border-radius:var(--radius-pill);max-width:calc(100vw - 24px);font-weight:600}
 .sheet-backdrop{position:fixed;inset:0;z-index:50;background:rgba(45,35,50,.35);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
 .sheet{width:min(100%,520px);padding:var(--space-5) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));border-radius:var(--radius-xl) var(--radius-xl) 0 0;display:flex;flex-direction:column;gap:var(--space-4);max-height:90vh;overflow-y:auto}
 .sheet h2{font:800 22px var(--font-display);letter-spacing:-.02em}
@@ -220,8 +221,6 @@ h1,h2{text-wrap:balance}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes sheet-up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 @keyframes fade-only{from{opacity:0}to{opacity:1}}
-/* .toast dipusatkan lewat `translate` supaya animasi `transform` tidak menimpanya */
-.toast{translate:-50% 0;transform:none}
 
 /* Tata letak Beranda */
 .section__head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-3)}

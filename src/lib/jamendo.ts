@@ -30,7 +30,7 @@ export function isTrustedMediaUrl(v: unknown): boolean {
 }
 
 const CC_PATH = /^\/licenses\/([a-z-]+)\/(\d\.\d)\/?$/i;
-function parseLicense(v: unknown): (License & { commercial: boolean }) | null {
+export function parseLicense(v: unknown): (License & { commercial: boolean }) | null {
   const u = httpsUrl(typeof v === 'string' ? v.replace(/^http:/i, 'https:') : v);
   if (!u || !hostIs(u, 'creativecommons.org')) return null;
   const m = CC_PATH.exec(u.pathname);

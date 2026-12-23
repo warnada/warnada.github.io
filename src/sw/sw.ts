@@ -20,7 +20,14 @@ precacheAndRoute(self.__WB_MANIFEST);
 registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html'), { denylist: [/\/audio\//, /\/lyrics\//] }));
 
 // Katalog: tampil cepat dari cache, diperbarui di belakang layar.
-registerRoute(({ url }) => url.pathname.endsWith('/catalog.json'), new StaleWhileRevalidate({ cacheName: 'warnada-catalog', plugins: [new CacheableResponsePlugin({ statuses: [200] })] }));
+const catalogStrategy = new StaleWhileRevalidate({ cacheName: 'warnada-catalog', plugins: [new CacheableResponsePlugin({ statuses: [200] })] });
+registerRoute(({ url }) => url.pathname.endsWith('/catalog.json'), catalogStrategy);
+// Kunjungan pertama memuat katalog sebelum service worker aktif, jadi isi cache-nya saat instalasi:
+// "siap dipakai offline" baru muncul setelah katalog benar-benar tersimpan.
+self.addEventListener('install', (e) => {
+  const [, done] = catalogStrategy.handleAll({ event: e, request: new Request(new URL('catalog.json', self.registration.scope)) });
+  e.waitUntil(done);
+});
 
 // Daftar lagu Jamendo: tampil dari cache saat offline, diperbarui di belakang layar.
 registerRoute(({ url }) => url.origin === 'https://api.jamendo.com', new StaleWhileRevalidate({ cacheName: 'warnada-jamendo-api', plugins: [new CacheableResponsePlugin({ statuses: [200] }), new ExpirationPlugin({ maxEntries: 60, maxAgeSeconds: 7 * 24 * 3600 })] }));
