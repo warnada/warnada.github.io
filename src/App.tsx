@@ -10,8 +10,10 @@ import { useOnline } from '@/audio/hooks';
 import { LyricPanel, MiniPlayer, PlayerBar } from '@/components/Player';
 import { Nav } from '@/components/parts';
 import { Icon } from '@/components/Icon';
-import { QueueSheet, ThemeSheet, Toast, useInstall } from '@/components/Overlays';
+import { ConsentSheet, QueueSheet, ThemeSheet, Toast, useInstall } from '@/components/Overlays';
+import { VideoStage } from '@/components/Video';
 import { TabPager } from '@/components/TabPager';
+import { Privacy } from '@/pages/Privacy';
 import { readGenre } from '@/lib/search';
 import { resolveAccent } from '@/lib/style';
 import { tabIndex } from '@/lib/tabs';
@@ -111,6 +113,7 @@ function Shell() {
         {tab >= 0 ? <TabPager index={tab} /> : (
         <Routes>
           <Route path="jelajah" element={<JelajahRedirect />} />
+          <Route path="privasi" element={<Privacy />} />
           <Route path="*" element={<div className="page"><h1>Halaman tidak ditemukan</h1><Link to="/" className="wd-btn wd-btn--accent" style={{ alignSelf: 'flex-start' }}>Ke Beranda</Link></div>} />
         </Routes>
         )}
@@ -136,8 +139,10 @@ export default function App() {
         <Route path="/putar" element={<Suspense fallback={null}><PlayerPage /></Suspense>} />
         <Route path="*" element={<Shell />} />
       </Routes>
+      <VideoStage />
       <ThemeSheet />
       <QueueSheet />
+      <ConsentSheet />
       <Toast />
     </>
   );

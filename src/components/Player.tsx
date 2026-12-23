@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { type LyricLine } from '@/lib/lrc';
+import type { Track } from '@/lib/types';
+import { isYoutube } from '@/lib/youtube';
 import { loadLyrics } from '@/lib/catalog';
 import { formatTime } from '@/lib/format';
 import { cycleRepeat, currentTrack, next, playTrack, prev, removeQueueItem, seek, toggle, toggleShuffle, usePlayer } from '@/audio/engine';
@@ -9,6 +11,7 @@ import { useLibrary } from '@/store/library';
 import { useUi } from '@/store/ui';
 import { useSwipe } from '@/lib/useSwipe';
 import { Art, FavoriteButton } from './parts';
+import { VideoSlot, YoutubeSource } from './Video';
 import { Icon } from './Icon';
 
 function useCurrent() {
@@ -124,6 +127,8 @@ export function CloudLyrics() {
   );
 }
 
+const artistLine = (t: Track) => (isYoutube(t) ? `${t.artist} · YouTube` : t.artist);
+
 export function MiniPlayer() {
   const track = useCurrent();
   const playing = usePlayer((s) => s.playing);
@@ -135,7 +140,7 @@ export function MiniPlayer() {
     <div className="mini wd-glass wd-glass--raised">
       <Link to="/putar" className="mini__open" aria-label={`Buka pemutar: ${track.title}`} {...swipe}>
         <Art genre={track.genre} src={track.artwork} />
-        <span className="wd-row__text"><span className="wd-row__title">{track.title}</span><span className="wd-row__meta">{track.artist}</span></span>
+        <span className="wd-row__text"><span className="wd-row__title">{track.title}</span><span className="wd-row__meta">{artistLine(track)}</span></span>
       </Link>
       <button type="button" className="icon-btn" aria-label={playing ? 'Jeda' : 'Putar'} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} /></button>
       <button type="button" className="icon-btn" aria-label="Berikutnya" onClick={next}><Icon name="next" /></button>
@@ -150,20 +155,21 @@ export function PlayerBar() {
   const panel = useUi((s) => s.lyricsPanel);
   const tab = useUi((s) => s.panelTab);
   if (!track) return <div className="playerbar wd-glass wd-glass--raised"><span className="muted">Pilih lagu untuk mulai memutar.</span></div>;
+  const video = isYoutube(track); // tanpa lirik; di desktop panel kanan selalu berisi video dan antrean
   const wide = matchMedia('(min-width:1101px)').matches;
   return (
     <div className="playerbar wd-glass wd-glass--raised">
       <button type="button" className="playerbar__now" onClick={() => navigate('/putar')} aria-label={`Buka pemutar: ${track.title}`}>
         <Art genre={track.genre} src={track.artwork} />
-        <span className="wd-row__text"><span className="wd-row__title">{track.title}</span><span className="wd-row__meta">{track.artist}</span></span>
+        <span className="wd-row__text"><span className="wd-row__title">{track.title}</span><span className="wd-row__meta">{artistLine(track)}</span></span>
       </button>
       <div className="playerbar__mid"><Transport /><div className="playerbar__seek"><Progress compact /></div></div>
       <div className="playerbar__end">
         <FavoriteButton id={track.id} title={track.title} className="pb-extra" />
-        <button type="button" className="icon-btn pb-extra" style={panel && tab === 'queue' ? { color: 'var(--accent)' } : undefined} aria-label="Antrean"
+        <button type="button" className={`icon-btn pb-extra ${video ? 'yt-panelqueue' : ''}`} style={panel && tab === 'queue' ? { color: 'var(--accent)' } : undefined} aria-label="Antrean"
           onClick={() => { if (matchMedia('(min-width:1101px)').matches) useUi.setState({ lyricsPanel: true, panelTab: 'queue' }); else useUi.setState({ queueSheet: true }); }}><Icon name="queue" /></button>
-        <button type="button" className={`icon-btn ${panel ? 'on' : ''}`} style={panel && tab === 'lyrics' ? { color: 'var(--accent)' } : undefined} aria-label="Lirik" aria-pressed={wide ? panel && tab === 'lyrics' : undefined}
-          onClick={() => { if (!matchMedia('(min-width:1101px)').matches) navigate('/putar'); else useUi.setState(panel && tab === 'lyrics' ? { lyricsPanel: false } : { lyricsPanel: true, panelTab: 'lyrics' }); }}><Icon name="mic" /></button>
+        {!video && <button type="button" className={`icon-btn ${panel ? 'on' : ''}`} style={panel && tab === 'lyrics' ? { color: 'var(--accent)' } : undefined} aria-label="Lirik" aria-pressed={wide ? panel && tab === 'lyrics' : undefined}
+          onClick={() => { if (!matchMedia('(min-width:1101px)').matches) navigate('/putar'); else useUi.setState(panel && tab === 'lyrics' ? { lyricsPanel: false } : { lyricsPanel: true, panelTab: 'lyrics' }); }}><Icon name="mic" /></button>}
       </div>
     </div>
   );
@@ -173,6 +179,17 @@ export function LyricPanel() {
   const track = useCurrent();
   const open = useUi((s) => s.lyricsPanel);
   const tab = useUi((s) => s.panelTab);
+  if (track && isYoutube(track)) return (
+    <aside className="lyricpanel wd-glass" aria-label="Panel video dan antrean">
+      <div className="lyricpanel__video">
+        <VideoSlot track={track} />
+        <div><strong>{track.title}</strong><div className="caption">{track.artist}</div></div>
+        <YoutubeSource track={track} />
+        <h2>Antrean</h2>
+        <div className="lyricpanel__queue"><QueueList /></div>
+      </div>
+    </aside>
+  );
   if (!track || !open) return null;
   return (
     <aside className="lyricpanel wd-glass" aria-label="Panel lirik dan antrean">

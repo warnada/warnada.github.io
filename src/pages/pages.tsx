@@ -8,7 +8,9 @@ import { canPlay, playTrack, toggle, usePlayer } from '@/audio/engine';
 import { useOnline } from '@/audio/hooks';
 import { jamendo, useLibrary } from '@/store/library';
 import { useSession } from '@/store/session';
-import { FOCUS_SEARCH_EVENT, matchTrack, readGenre, shouldAutofocus } from '@/lib/search';
+import { FOCUS_SEARCH_EVENT, matchTrack, readGenre, readSource, shouldAutofocus, type SearchSource } from '@/lib/search';
+import { hasGenre } from '@/lib/library';
+import { isYoutube } from '@/lib/youtube';
 import { greetingFor, quickPicks } from '@/lib/home';
 import { useSettings } from '@/store/settings';
 import { Art, Chip, Highlight, SongRow, Switch } from '@/components/parts';
@@ -17,6 +19,8 @@ import { PageSky, SkyMini, TimedSky } from '@/components/Sky';
 import { SKY, weatherFor } from '@/lib/sky';
 import { Icon } from '@/components/Icon';
 import { InstallBanner } from '@/components/Overlays';
+import { YoutubeMark } from '@/components/Video';
+import { YoutubeSearch } from './YoutubeSearch';
 
 const CAROUSEL_MAX = 12;
 const RECENT_ROWS_MAX = 3;
@@ -99,7 +103,7 @@ export function Home() {
             <div className="lhero__text">
               <p className="hello__greet">{greetingFor(new Date().getHours())}</p>
               <h1>{SKY[weatherFor(hero.genre)].title}</h1>
-              <p className="lhero__sub">Langit ini memutar {GENRE_LABEL[hero.genre]}</p>
+              <p className="lhero__sub">{isYoutube(hero) ? 'Lagu dari YouTube' : `Langit ini memutar ${GENRE_LABEL[hero.genre]}`}</p>
             </div>
             <Wada className="lhero__wada" size={80} mood={running ? 'sing' : 'happy'} bounce={running} />
           </TimedSky>
@@ -148,7 +152,7 @@ export function Library() {
   const downloaded = useLibrary((s) => s.downloaded);
   const [f, setF] = useState<Filter>('semua');
   const favorites = useSession((s) => s.favorites);
-  const list = tracks.filter((t) => f === 'semua' || (f === 'disukai' ? favorites.includes(t.id) : f === 'offline' ? downloaded.has(t.id) : t.genre === f));
+  const list = tracks.filter((t) => f === 'semua' || (f === 'disukai' ? favorites.includes(t.id) : f === 'offline' ? downloaded.has(t.id) : hasGenre(t, f)));
   return (
     <div className="page">
       <PageSky weather={f !== 'semua' && f !== 'disukai' && f !== 'offline' ? weatherFor(f) : 'dusk'} title="Pustaka" sub={status === 'ready' ? `${list.length} lagu` : undefined} />
@@ -174,7 +178,7 @@ export function Downloads() {
   const [est, setEst] = useState<{ usage: number; quota: number } | null>(null);
   useEffect(() => { void storageEstimate().then(setEst); }, [downloaded]);
   const mine = tracks.filter((t) => downloaded.has(t.id));
-  const rest = tracks.filter((t) => !downloaded.has(t.id));
+  const rest = tracks.filter((t) => !downloaded.has(t.id) && !isYoutube(t));
   const used = mine.reduce((n, t) => n + t.size, 0);
   return (
     <div className="page">
@@ -208,11 +212,13 @@ export function Downloads() {
 /**
  * Cari + Jelajah dalam satu halaman. Keadaan (kata + genre) disimpan di URL:
  * /cari?q=hujan&genre=jazz, sehingga tombol Back dan tautan dari Beranda bekerja.
+ * /cari?sumber=youtube menampilkan sumber YouTube (tempel link).
  */
 export function Search({ active = true }: { active?: boolean }) {
   const { tracks, status } = useTracks();
   const [params, setParams] = useSearchParams();
   const genre = readGenre(params.get('genre'));
+  const youtube = active && readSource(params.get('sumber')) === 'youtube';
   const [q, setQ] = useState(params.get('q') ?? '');
   const inputRef = useRef<HTMLInputElement>(null);
   const recent = useSession((s) => s.recentSearches);
@@ -224,6 +230,11 @@ export function Search({ active = true }: { active?: boolean }) {
   const setGenre = (g: Genre | null) => {
     const next = new URLSearchParams(params);
     if (g) next.set('genre', g); else next.delete('genre');
+    setParams(next, { replace: true });
+  };
+  const setSource = (source: SearchSource) => {
+    const next = new URLSearchParams(window.location.search);
+    if (source === 'youtube') next.set('sumber', source); else next.delete('sumber');
     setParams(next, { replace: true });
   };
   useEffect(() => { // tulis kata ke URL setelah jeda (Safari membatasi jumlah replaceState per detik); hanya saat halaman ini yang tampil
@@ -258,13 +269,14 @@ export function Search({ active = true }: { active?: boolean }) {
     return () => { clearTimeout(timer); ctl.abort(); };
   }, [term, q, genre, key, addTracks, active]);
 
-  const inGenre = useMemo(() => (genre ? tracks.filter((t) => t.genre === genre) : tracks), [tracks, genre]);
+  const inGenre = useMemo(() => (genre ? tracks.filter((t) => hasGenre(t, genre)) : tracks), [tracks, genre]);
   const results = useMemo(() => !term ? [] : inGenre.flatMap((t) => {
     const m = matchTrack(t, term, lyr[t.id] ?? []);
     if (m) return [{ t, line: m.kind === 'lyric' ? m.line : undefined }];
     return t.source === 'jamendo' && found.key === key && found.ids.has(t.id) ? [{ t, line: undefined }] : [];
   }), [term, inGenre, lyr, found, key]);
 
+  const ready = status === 'ready' && !youtube; // isi mode Warnada
   const skyWeather = weatherFor(genre ?? results[0]?.t.genre ?? 'lofi');
   const submit = (e: React.FormEvent) => { e.preventDefault(); addRecentSearch(q); inputRef.current?.blur(); };
   const onKeyDown = (e: React.KeyboardEvent) => { if (e.key === 'Escape') { if (q) setQ(''); else inputRef.current?.blur(); } };
@@ -272,22 +284,26 @@ export function Search({ active = true }: { active?: boolean }) {
   // Halaman tetap terpasang di balik menu lain (geser antarmenu tanpa render ulang), jadi fokus diatur saat halaman ini aktif:
   // dibuka langsung (/cari polos) atau lewat menu = siap mengetik; lewat geser atau tautan bertujuan (genre/kata) = tidak dipaksa.
   const wantFocus = useRef(active && shouldAutofocus(new URLSearchParams(window.location.search)));
-  const counts = useMemo(() => Object.fromEntries(GENRES.map((g) => [g, tracks.filter((t) => t.genre === g).length])) as Record<Genre, number>, [tracks]);
+  const counts = useMemo(() => Object.fromEntries(GENRES.map((g) => [g, tracks.filter((t) => hasGenre(t, g)).length])) as Record<Genre, number>, [tracks]);
   useEffect(() => {
-    if (active && wantFocus.current) { wantFocus.current = false; inputRef.current?.focus(); }
-  }, [active]);
+    if (active && !youtube && wantFocus.current) { wantFocus.current = false; inputRef.current?.focus(); }
+  }, [active, youtube]);
   const activeRef = useRef(active);
   useEffect(() => { activeRef.current = active; }, [active]);
   useEffect(() => { // klik menu Cari: fokus sekarang bila sudah tampil, atau begitu halaman ini aktif
-    const focus = () => { if (activeRef.current) inputRef.current?.focus(); else wantFocus.current = true; };
+    const focus = () => { if (activeRef.current && inputRef.current) inputRef.current.focus(); else wantFocus.current = true; };
     addEventListener(FOCUS_SEARCH_EVENT, focus);
     return () => removeEventListener(FOCUS_SEARCH_EVENT, focus);
   }, []);
 
   return (
     <div className="page search">
-      <PageSky weather={skyWeather} title="Cari di langit" sub="Judul, artis, atau potongan lirik" />
-      <div className="searchhead">
+      <PageSky weather={skyWeather} title="Cari di langit" sub={youtube ? 'Putar lagu dari link YouTube' : 'Judul, artis, atau potongan lirik'} />
+      <div className="seg search__source" role="group" aria-label="Sumber lagu">
+        <button type="button" aria-pressed={!youtube} onClick={() => setSource('warnada')}>Warnada</button>
+        <button type="button" aria-pressed={youtube} onClick={() => setSource('youtube')}><YoutubeMark />YouTube</button>
+      </div>
+      {!youtube && <div className="searchhead">
         <form role="search" onSubmit={submit}>
           <label className="wd-search"><Icon name="search" width={20} height={20} />
             <input ref={inputRef} type="search" enterKeyHint="search" autoComplete="off" aria-label="Cari lagu, artis, atau lirik" placeholder="Lagu, artis, atau potongan lirik" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown} />
@@ -297,11 +313,12 @@ export function Search({ active = true }: { active?: boolean }) {
           <Chip active={!genre} onClick={() => setGenre(null)}>Semua</Chip>
           {GENRES.map((g) => <Chip key={g} active={genre === g} onClick={() => setGenre(genre === g ? null : g)}>{GENRE_LABEL[g]}</Chip>)}
         </div>
-      </div>
+      </div>}
       <OfflineNotice />
       <Loading status={status} />
+      {status === 'ready' && youtube && <YoutubeSearch />}
 
-      {status === 'ready' && !term && !genre && (
+      {ready && !term && !genre && (
         <>
           {!!recent.length && (
             <section className="section" aria-labelledby="recent-h">
@@ -320,7 +337,7 @@ export function Search({ active = true }: { active?: boolean }) {
         </>
       )}
 
-      {status === 'ready' && !term && genre && (
+      {ready && !term && genre && (
         <section className="section" aria-labelledby="browse-h">
           <div className="section__head">
             <h2 id="browse-h">{GENRE_LABEL[genre]} · {inGenre.length} lagu</h2>
@@ -331,7 +348,7 @@ export function Search({ active = true }: { active?: boolean }) {
         </section>
       )}
 
-      {status === 'ready' && !!term && (
+      {ready && !!term && (
         <section className="section" aria-label="Hasil pencarian">
           <p className="caption" role="status" aria-live="polite">
             {remote === 'loading' && !results.length ? 'Mencari…' : `${results.length} hasil untuk “${q.trim()}”${genre ? ` di ${GENRE_LABEL[genre]}` : ''}`}

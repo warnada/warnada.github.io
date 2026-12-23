@@ -4,11 +4,18 @@ interface UiState {
   toast: { id: number; text: string; action?: { label: string; run: () => void } } | null;
   themeSheet: boolean;
   queueSheet: boolean;
+  /** lembar persetujuan YouTube */
+  youtubeSheet: boolean;
+  /** tempat video di halaman ini; null = video menempel di bawah */
+  videoSlot: HTMLElement | null;
   lyricsPanel: boolean;
   panelTab: 'lyrics' | 'queue';
   setUi: (p: Partial<Omit<UiState, 'setUi'>>) => void;
 }
-export const useUi = create<UiState>((set) => ({ toast: null, themeSheet: false, queueSheet: false, lyricsPanel: true, panelTab: 'lyrics', setUi: (p) => set(p) }));
+export const useUi = create<UiState>((set) => ({ toast: null, themeSheet: false, queueSheet: false, youtubeSheet: false, videoSlot: null, lyricsPanel: true, panelTab: 'lyrics', setUi: (p) => set(p) }));
+
+/** Lembar yang menutupi layar: video YouTube tidak boleh diputar di baliknya. */
+export const sheetOpen = (s: Pick<UiState, 'themeSheet' | 'queueSheet' | 'youtubeSheet'>) => s.themeSheet || s.queueSheet || s.youtubeSheet;
 
 let timer: number | undefined;
 export function toast(text: string, action?: { label: string; run: () => void }, ms = 4000) {

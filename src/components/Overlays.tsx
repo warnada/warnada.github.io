@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useSettings } from '@/store/settings';
 import { dismissToast, useUi } from '@/store/ui';
+import { GOOGLE_PRIVACY_URL, YOUTUBE_TERMS_URL } from '@/lib/youtube';
 import { AccentSwatches, Switch } from './parts';
 import { QueueList } from './Player';
 import { Icon } from './Icon';
@@ -45,7 +47,35 @@ export function ThemeSheet() {
           <Switch on={s.blurTransition} onChange={(blurTransition) => s.set({ blurTransition })} labelId="bt" />
         </div>
         <p className="caption kbd-hint">Pintasan: Spasi putar/jeda · ←/→ ±5 detik · N/P lagu berikutnya/sebelumnya · Esc tutup pemutar</p>
+        <Link to="/privasi" className="caption sheet__link" onClick={close}>Kebijakan privasi</Link>
         <button type="button" className="wd-btn wd-btn--ghost" onClick={close}>Selesai</button>
+      </div>
+    </div>
+  );
+}
+
+/** Persetujuan sebelum YouTube dihubungi pertama kali. "Nanti saja" hanya menutup lembar. */
+export function ConsentSheet() {
+  const open = useUi((s) => s.youtubeSheet);
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && useUi.setState({ youtubeSheet: false });
+    addEventListener('keydown', k); return () => removeEventListener('keydown', k);
+  }, [open]);
+  if (!open) return null;
+  const close = () => useUi.setState({ youtubeSheet: false });
+  return (
+    <div className="sheet-backdrop" onClick={close}>
+      <div className="sheet consent wd-glass wd-glass--pop" role="dialog" aria-modal="true" aria-labelledby="yt-izin-h" onClick={(e) => e.stopPropagation()}>
+        <h2 id="yt-izin-h">Aktifkan YouTube?</h2>
+        <ul>
+          <li>Video diputar lewat pemutar resmi YouTube dan bisa memuat iklan.</li>
+          <li>Link yang kamu tempel dan data perangkat dikirim ke YouTube.</li>
+          <li>Lagu YouTube hanya bisa diputar online, dengan video terlihat.</li>
+        </ul>
+        <p className="caption">Dengan melanjutkan, kamu menyetujui <Link to="/privasi" onClick={close}>Kebijakan Privasi Warnada</Link> dan <a href={YOUTUBE_TERMS_URL} target="_blank" rel="noopener noreferrer">Ketentuan Layanan YouTube</a>. Lihat juga <a href={GOOGLE_PRIVACY_URL} target="_blank" rel="noopener noreferrer">Kebijakan Privasi Google</a>.</p>
+        <button type="button" className="wd-btn wd-btn--accent" onClick={() => { useSettings.getState().set({ youtube: true }); close(); }}>Setuju dan aktifkan</button>
+        <button type="button" className="wd-btn wd-btn--ghost" onClick={close}>Nanti saja</button>
       </div>
     </div>
   );

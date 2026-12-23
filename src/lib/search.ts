@@ -1,4 +1,5 @@
 import { GENRES, GENRE_LABEL, type Genre, type Track } from './types';
+import { isYoutube } from './youtube';
 
 export type Match = { kind: 'meta' } | { kind: 'lyric'; line: string };
 
@@ -10,7 +11,8 @@ export const RECENT_TERM_MAX = 60;
 export function matchTrack(track: Track, term: string, lyricLines: readonly string[]): Match | null {
   const q = term.trim().toLowerCase();
   if (!q) return null;
-  const meta = `${track.title} ${track.artist} ${track.album} ${GENRE_LABEL[track.genre]}`.toLowerCase();
+  const genre = isYoutube(track) ? '' : GENRE_LABEL[track.genre]; // genre lagu YouTube tidak diketahui
+  const meta = `${track.title} ${track.artist} ${track.album} ${genre}`.toLowerCase();
   if (meta.includes(q)) return { kind: 'meta' };
   const line = lyricLines.find((l) => l.toLowerCase().includes(q));
   return line ? { kind: 'lyric', line } : null;
@@ -53,8 +55,12 @@ export const FOCUS_SEARCH_EVENT = 'warnada:focus-search';
 
 /** Fokus otomatis hanya saat Cari dibuka polos (dari menu). Bila URL sudah membawa tujuan (genre/kata), jangan tutupi hasil dengan keyboard. */
 export function shouldAutofocus(params: URLSearchParams): boolean {
-  return !readGenre(params.get('genre')) && !params.get('q')?.trim();
+  return readSource(params.get('sumber')) === 'warnada' && !readGenre(params.get('genre')) && !params.get('q')?.trim();
 }
+
+export type SearchSource = 'warnada' | 'youtube';
+/** Sumber pencarian dari URL (?sumber=youtube); nilai lain = Warnada. */
+export const readSource = (value: string | null): SearchSource => (value === 'youtube' ? 'youtube' : 'warnada');
 
 /** Nilai genre dari URL: hanya yang dikenal, selain itu null. */
 export function readGenre(value: string | null): Genre | null {

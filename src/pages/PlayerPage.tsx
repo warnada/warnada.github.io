@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { currentTrack, next, prev, trackById, usePlayer } from '@/audio/engine';
 import { useLibrary } from '@/store/library';
-import { useUi } from '@/store/ui';
+import { sheetOpen, useUi } from '@/store/ui';
 import { FavoriteButton } from '@/components/parts';
 import { TimedSky } from '@/components/Sky';
 import { SKY, weatherFor } from '@/lib/sky';
@@ -11,6 +11,8 @@ import { Wada } from '@/components/Wada';
 import { Icon } from '@/components/Icon';
 import { CloudLyrics, Lyrics, Transport } from '@/components/Player';
 import { canDownload } from '@/lib/offline';
+import { VideoSlot, YoutubeSource } from '@/components/Video';
+import { isYoutube } from '@/lib/youtube';
 import { useOnline } from '@/audio/hooks';
 import { useAxisDrag } from '@/lib/useAxisDrag';
 
@@ -34,7 +36,7 @@ export default function PlayerPage() {
   // Geser atas = berikutnya, bawah = sebelumnya. Konten mengikuti jari (CSS variable, tanpa render ulang), lalu masuk dari arah lawan.
   const drag = useAxisDrag({
     axis: 'y',
-    accepts: (t) => !t.closest(SWIPE_BLOCKED) && !useUi.getState().queueSheet && !useUi.getState().themeSheet,
+    accepts: (t) => !t.closest(SWIPE_BLOCKED) && !sheetOpen(useUi.getState()),
     size: () => Math.min(root.current?.clientHeight ?? 320, 320), // ambang jadi ≈ 90px; tidak perlu menyeret sepanjang layar
     onDrag: (d) => {
       const el = root.current;
@@ -60,8 +62,7 @@ export default function PlayerPage() {
   useEffect(() => () => window.clearTimeout(swapTimer.current), []);
   useEffect(() => { // Esc menutup pemutar, kecuali ada sheet terbuka (Esc itu milik sheet)
     const onKey = (e: KeyboardEvent) => {
-      const { queueSheet, themeSheet } = useUi.getState();
-      if (e.key === 'Escape' && !queueSheet && !themeSheet) back();
+      if (e.key === 'Escape' && !sheetOpen(useUi.getState())) back();
     };
     addEventListener('keydown', onKey, true); // capture: dibaca sebelum handler sheet menutup dirinya
     return () => removeEventListener('keydown', onKey, true);
@@ -72,30 +73,33 @@ export default function PlayerPage() {
       <div className="empty"><h2>Belum ada lagu</h2><p>Pilih satu lagu dari Beranda.</p></div></div>
   );
   const weather = weatherFor(track.genre);
+  const video = isYoutube(track);
+  const showLyrics = lyricsView && !video;
   return (
-    <section ref={root} className={`full lw ${lyricsView ? 'lw--lyrics' : ''}`} data-genre={track.genre} data-weather={weather} aria-label="Pemutar" style={{ '--sk-ink': SKY[weather].ink, '--lw-tint': SKY[weather].tint, '--lw-tint-ink': SKY[weather].tintInk } as React.CSSProperties} {...drag}>
+    <section ref={root} className={`full lw ${video ? 'lw--video' : showLyrics ? 'lw--lyrics' : ''}`} data-genre={track.genre} data-weather={weather} aria-label="Pemutar" style={{ '--sk-ink': SKY[weather].ink, '--lw-tint': SKY[weather].tint, '--lw-tint-ink': SKY[weather].tintInk } as React.CSSProperties} {...drag}>
       <div className="full__top lw__top">
         <button type="button" className="icon-btn" aria-label="Tutup pemutar" onClick={back}><Icon name="chevdown" /></button>
-        <span className="lw__weather"><small>Mengudara di</small>{SKY[weather].title}</span>
+        <span className="lw__weather"><small>{video ? 'Diputar dari' : 'Mengudara di'}</small>{video ? 'YouTube' : SKY[weather].title}</span>
         <div className="full__actions">
-          {downloaded
+          {video ? null : downloaded
             ? <span className="icon-btn" role="img" aria-label="Tersedia offline" style={{ color: 'var(--accent-strong)' }}><Icon name="check" /></span>
             : <button type="button" className="icon-btn" disabled={busy || !online || !canDownload(track)} aria-label={canDownload(track) ? `Unduh ${track.title} untuk offline` : 'Lagu ini tidak boleh diunduh'} onClick={() => void useLibrary.getState().download(track)}>{busy ? <span className="ring" /> : <Icon name="download" />}</button>}
           <button type="button" className="icon-btn" aria-label="Antrean" onClick={() => useUi.setState({ queueSheet: true })}><Icon name="queue" /></button>
-          <button type="button" className="icon-btn" aria-label={lyricsView ? 'Tampilkan langit' : 'Tampilkan lirik penuh'} aria-pressed={lyricsView} style={lyricsView ? { color: 'var(--accent-strong)' } : undefined} onClick={() => setLyricsView((v) => !v)}><Icon name="mic" /></button>
+          {!video && <button type="button" className="icon-btn" aria-label={lyricsView ? 'Tampilkan langit' : 'Tampilkan lirik penuh'} aria-pressed={lyricsView} style={lyricsView ? { color: 'var(--accent-strong)' } : undefined} onClick={() => setLyricsView((v) => !v)}><Icon name="mic" /></button>}
         </div>
       </div>
-      <div className="lw__stage">
+      <div className="lw__stage">{video ? <VideoSlot track={track} /> : <>
         <TimedSky className="lw__sky" weather={weather} vbH={600} baseFrac={0.52} trackId={track.id} duration={track.duration} interactive />
         <div className="lw__clouds"><CloudLyrics /></div>
         <Wada className="lw__wada" size={96} mood={playing ? 'sing' : 'sleep'} bounce={playing} />
-      </div>
-      {lyricsView && <div className="lw__full"><Lyrics /></div>}
+      </>}</div>
+      {showLyrics && <div className="lw__full"><Lyrics /></div>}
       <div className="lw__sheet">
         <div className="full__meta">
-          <div><h1>{track.title}</h1><p className="muted">{track.artist} · {GENRE_LABEL[track.genre]}</p></div>
+          <div><h1>{track.title}</h1><p className="muted">{track.artist}{!video && ` · ${GENRE_LABEL[track.genre]}`}</p></div>
           <FavoriteButton id={track.id} title={track.title} />
         </div>
+        <YoutubeSource track={track} />
         {track.license && (
           <p className="caption attribution">
             {track.source === 'jamendo' ? 'Musik via Jamendo · ' : ''}

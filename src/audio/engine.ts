@@ -5,8 +5,9 @@ import { pickNext, removeFromQueue, type Repeat } from '@/lib/queue';
 import { useLibrary } from '@/store/library';
 import { useSettings } from '@/store/settings';
 import { useSession } from '@/store/session';
-import { toast } from '@/store/ui';
-
+import { sheetOpen, toast, useUi } from '@/store/ui';
+import { isYoutube, playerErrorMessage, videoIdOf, watchUrl } from '@/lib/youtube';
+import { createYoutube, type VideoState } from './youtube';
 
 interface PlayerState {
   currentId: string | null;
@@ -16,63 +17,144 @@ interface PlayerState {
   duration: number;
   shuffle: boolean;
   repeat: Repeat;
+  /** status video YouTube; 'off' = pemutar YouTube tidak dimuat */
+  video: 'off' | VideoState;
 }
-export const usePlayer = create<PlayerState>(() => ({ currentId: null, queue: [], playing: false, buffering: false, duration: 0, shuffle: false, repeat: 'off' }));
+export const usePlayer = create<PlayerState>(() => ({ currentId: null, queue: [], playing: false, buffering: false, duration: 0, shuffle: false, repeat: 'off', video: 'off' }));
 
 const audio = new Audio();
 audio.preload = 'metadata';
 
-export const getTime = () => audio.currentTime;
+/** Posisi lagu YouTube yang dipulihkan tetapi belum dimuat (menunggu pengguna menekan putar). */
+let resumeAt = 0;
+const jumpListeners = new Set<() => void>();
+const jumped = () => jumpListeners.forEach((cb) => cb());
+const onYoutube = () => isYoutube(currentTrack());
+/** Aturan YouTube: video hanya boleh diputar saat terlihat. */
+const videoVisible = () => !document.hidden && !sheetOpen(useUi.getState());
+
+const yt = createYoutube({
+  onState: (s) => {
+    const was = usePlayer.getState().video;
+    if (s === 'playing' && !videoVisible()) { yt.pause(); return; }
+    usePlayer.setState({ video: s, playing: s === 'playing' || (s === 'loading' && usePlayer.getState().playing), buffering: s === 'loading' });
+    if (s === 'playing') { usePlayer.setState({ duration: yt.duration() || 0 }); jumped(); }
+    if (s === 'paused' && was !== 'paused') savePosition(true);
+    if (s === 'ended') trackEnded();
+  },
+  onError: (code) => {
+    const id = usePlayer.getState().currentId;
+    const videoId = id && videoIdOf(id);
+    usePlayer.setState({ video: 'off', playing: false, buffering: false });
+    if (code === null) toast('Pemutar YouTube gagal dimuat. Cek koneksi atau pemblokir iklan, lalu coba lagi.');
+    else toast(playerErrorMessage(code), videoId ? { label: 'Buka di YouTube', run: () => window.open(watchUrl(videoId), '_blank') } : undefined, 8000);
+  },
+  onBlocked: () => { usePlayer.setState({ playing: false, buffering: false }); toast('Ketuk videonya untuk mulai memutar.'); }
+});
+
+export const getTime = () => (onYoutube() ? (yt.loaded() ? yt.time() : resumeAt) : audio.currentTime);
 export const isOffline = () => useSettings.getState().offlineMode || !navigator.onLine;
 export const trackById = (id: string | null) => (id ? useLibrary.getState().tracks.find((t) => t.id === id) : undefined);
 export const currentTrack = () => trackById(usePlayer.getState().currentId);
 
 export function canPlay(t: Track): boolean {
+  if (isYoutube(t)) return !isOffline() && useSettings.getState().youtube;
   return !isOffline() || useLibrary.getState().downloaded.has(t.id);
 }
 
 export function playTrack(id: string, queue?: string[]) {
   const t = trackById(id);
   if (!t) return;
-  if (!canPlay(t)) { toast('Mode offline aktif. Unduh lagunya dulu, ya.'); return; }
+  if (!canPlay(t)) { toast(isYoutube(t) ? 'Lagu YouTube hanya bisa diputar saat online.' : 'Mode offline aktif. Unduh lagunya dulu, ya.'); return; }
   if (queue) usePlayer.setState({ queue });
   else if (!usePlayer.getState().queue.includes(id)) usePlayer.setState({ queue: [id] });
   usePlayer.setState({ currentId: id, buffering: true });
   useSession.getState().played(id);
+  const videoId = isYoutube(t) ? videoIdOf(id) : null;
+  if (videoId) { playVideo(videoId); return; }
+  stopVideo();
   audio.src = mediaUrl(t.audio);
-  void audio.play().catch(() => { usePlayer.setState({ playing: false, buffering: false }); });
+  void audio.play().catch(() => { if (!onYoutube()) usePlayer.setState({ playing: false, buffering: false }); });
   setSession(t);
 }
 
+function playVideo(videoId: string, at = 0) {
+  audio.pause();
+  useUi.setState({ queueSheet: false }); // antrean menutupi video, jadi ditutup dulu
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = null; // iframe YouTube mengatur miliknya sendiri
+  usePlayer.setState({ video: 'loading', playing: false, buffering: true, duration: 0 });
+  void yt.load(videoId, at);
+  jumped();
+}
+function stopVideo() {
+  if (usePlayer.getState().video === 'off') return;
+  yt.stop();
+  usePlayer.setState({ video: 'off' });
+}
+/** Jeda sementara saat video tertutup lembar atau tab disembunyikan. true = tadinya sedang diputar. */
+export function pauseVideo(): boolean {
+  const { video } = usePlayer.getState();
+  if (video !== 'playing' && video !== 'loading') return false;
+  yt.pause();
+  return true;
+}
+/** Tidak menunggu status 'paused': lembar bisa ditutup sebelum YouTube sempat melaporkan jedanya. */
+export const resumeVideo = () => { if (usePlayer.getState().video !== 'off' && videoVisible()) yt.play(); };
+/** Lepas pemutar YouTube dan lagu YouTube dari antrean (saat persetujuan dicabut). */
+export function dropYoutube() {
+  const wasYoutube = onYoutube();
+  stopVideo();
+  usePlayer.setState((s) => ({ queue: s.queue.filter((id) => !videoIdOf(id)), ...(wasYoutube ? { currentId: null, playing: false, buffering: false, duration: 0 } : {}) }));
+}
+
 export function toggle() {
-  const { currentId } = usePlayer.getState();
+  const { currentId, video } = usePlayer.getState();
   if (!currentId) return;
+  const videoId = onYoutube() ? videoIdOf(currentId) : null;
+  if (videoId) {
+    if (video === 'playing') yt.pause();
+    else if (!yt.loaded()) { if (isOffline()) toast('Lagu YouTube hanya bisa diputar saat online.'); else playVideo(videoId, resumeAt); }
+    else if (videoVisible()) yt.play();
+    return;
+  }
   if (audio.paused) void audio.play().catch(() => toast('Tidak bisa memutar lagu ini.')); else audio.pause();
 }
-export const seekBy = (delta: number) => seek(audio.currentTime + delta);
-export const seek = (sec: number) => { if (Number.isFinite(sec)) audio.currentTime = Math.max(0, Math.min(sec, audio.duration || sec)); };
+export const seekBy = (delta: number) => seek(getTime() + delta);
+export const seek = (sec: number) => {
+  if (!Number.isFinite(sec)) return;
+  if (onYoutube()) {
+    const to = Math.max(0, Math.min(sec, usePlayer.getState().duration || sec));
+    if (yt.loaded()) yt.seek(to); else resumeAt = to;
+    jumped();
+    return;
+  }
+  audio.currentTime = Math.max(0, Math.min(sec, audio.duration || sec));
+};
 
 function step(dir: 1 | -1, auto = false) {
   const { queue, currentId, shuffle, repeat } = usePlayer.getState();
   const isPlayable = (id: string) => { const t = trackById(id); return !!t && canPlay(t); };
   const d = pickNext({ queue, currentId, shuffle, repeat, auto, isPlayable, random: Math.random }, dir);
   if (d.type === 'play') playTrack(d.id);
-  else if (d.type === 'restart') { audio.currentTime = 0; void audio.play(); }
+  else if (d.type === 'restart') { seek(0); if (onYoutube()) yt.play(); else void audio.play(); }
   else if (auto) usePlayer.setState({ playing: false });
 }
 export const next = () => step(1);
-export const prev = () => { if (audio.currentTime > 3) audio.currentTime = 0; else step(-1); };
+export const prev = () => { if (getTime() > 3) seek(0); else step(-1); };
 export const removeQueueItem = (id: string) => usePlayer.setState((s) => ({ queue: removeFromQueue(s.queue, s.currentId, id) }));
 export const toggleShuffle = () => usePlayer.setState((s) => ({ shuffle: !s.shuffle }));
 export const cycleRepeat = () => usePlayer.setState((s) => ({ repeat: s.repeat === 'off' ? 'all' : s.repeat === 'all' ? 'one' : 'off' }));
 
-audio.addEventListener('play', () => usePlayer.setState({ playing: true }));
-audio.addEventListener('pause', () => usePlayer.setState({ playing: false }));
-audio.addEventListener('waiting', () => usePlayer.setState({ buffering: true }));
-audio.addEventListener('playing', () => usePlayer.setState({ buffering: false, playing: true }));
-audio.addEventListener('durationchange', () => usePlayer.setState({ duration: Number.isFinite(audio.duration) ? audio.duration : 0 }));
-audio.addEventListener('ended', () => { const id = usePlayer.getState().currentId; if (id) useSession.getState().remember(id, 0); step(1, true); });
-audio.addEventListener('error', () => {
+/** Peristiwa <audio> diabaikan saat lagu YouTube aktif (mis. 'pause' yang datang terlambat setelah pindah lagu). */
+const onAudio = (type: string, run: () => void) => audio.addEventListener(type, () => { if (!onYoutube()) run(); });
+onAudio('play', () => usePlayer.setState({ playing: true }));
+onAudio('pause', () => usePlayer.setState({ playing: false }));
+onAudio('waiting', () => usePlayer.setState({ buffering: true }));
+onAudio('playing', () => usePlayer.setState({ buffering: false, playing: true }));
+onAudio('durationchange', () => usePlayer.setState({ duration: Number.isFinite(audio.duration) ? audio.duration : 0 }));
+function trackEnded() { const id = usePlayer.getState().currentId; if (id) useSession.getState().remember(id, 0); step(1, true); }
+onAudio('ended', trackEnded);
+onAudio('error', () => {
   usePlayer.setState({ playing: false, buffering: false });
   toast(isOffline() ? 'Lagu ini belum diunduh.' : 'Lagu gagal dimuat. Coba lagi.');
 });
@@ -83,12 +165,13 @@ function savePosition(force = false) {
   const now = Date.now();
   if (!id || (!force && now - lastSaved < SAVE_EVERY_MS)) return;
   lastSaved = now;
-  useSession.getState().remember(id, audio.currentTime);
+  useSession.getState().remember(id, getTime());
 }
-audio.addEventListener('pause', () => savePosition(true));
+onAudio('pause', () => savePosition(true));
+setInterval(() => { if (usePlayer.getState().video === 'playing') savePosition(); }, SAVE_EVERY_MS);
 addEventListener('pagehide', () => savePosition(true));
-document.addEventListener('visibilitychange', () => { if (document.hidden) savePosition(true); });
-audio.addEventListener('timeupdate', () => {
+document.addEventListener('visibilitychange', () => { if (document.hidden) { savePosition(true); pauseVideo(); } });
+onAudio('timeupdate', () => {
   savePosition();
   if (!('mediaSession' in navigator) || !audio.duration) return;
   try { navigator.mediaSession.setPositionState({ duration: audio.duration, position: audio.currentTime, playbackRate: audio.playbackRate }); } catch { /* abaikan */ }
@@ -100,6 +183,7 @@ export function restoreLast(): boolean {
   const t = last ? trackById(last.id) : undefined;
   if (!last || !t || usePlayer.getState().currentId || !canPlay(t)) return false;
   usePlayer.setState({ currentId: t.id, queue: useLibrary.getState().tracks.map((x) => x.id) });
+  if (isYoutube(t)) { resumeAt = last.position; return true; } // video baru dimuat saat pengguna menekan putar
   audio.src = mediaUrl(t.audio);
   audio.addEventListener('loadedmetadata', () => { audio.currentTime = Math.min(last.position, audio.duration || last.position); }, { once: true });
   setSession(t);
@@ -118,13 +202,14 @@ if ('mediaSession' in navigator) {
   ms.setActionHandler('previoustrack', prev);
   ms.setActionHandler('nexttrack', next);
   ms.setActionHandler('seekto', (d) => { if (d.seekTime != null) seek(d.seekTime); });
-  ms.setActionHandler('seekbackward', (d) => seek(audio.currentTime - (d.seekOffset ?? 10)));
-  ms.setActionHandler('seekforward', (d) => seek(audio.currentTime + (d.seekOffset ?? 10)));
+  ms.setActionHandler('seekbackward', (d) => seek(getTime() - (d.seekOffset ?? 10)));
+  ms.setActionHandler('seekforward', (d) => seek(getTime() + (d.seekOffset ?? 10)));
 }
 
 /** Berlangganan peristiwa waktu yang tidak datang dari putaran normal (seek, ganti lagu). */
 export function onTimeJump(cb: () => void): () => void {
   const evs = ['seeked', 'loadstart', 'emptied'] as const;
   evs.forEach((e) => audio.addEventListener(e, cb));
-  return () => evs.forEach((e) => audio.removeEventListener(e, cb));
+  jumpListeners.add(cb);
+  return () => { jumpListeners.delete(cb); evs.forEach((e) => audio.removeEventListener(e, cb)); };
 }

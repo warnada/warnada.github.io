@@ -18,9 +18,11 @@ export interface Track {
   /** path berkas .lrc tersinkron; null bila tidak tersedia */
   lyrics: string | null;
   size: number;
-  source: 'demo' | 'jamendo';
+  source: 'demo' | 'jamendo' | 'youtube';
   license?: License;
   artwork?: string;
   /** false bila penyedia melarang penyimpanan offline */
   downloadable?: boolean;
+  /** kapan metadata diambil (khusus YouTube: wajib diperbarui tiap 30 hari) */
+  fetchedAt?: number;
 }

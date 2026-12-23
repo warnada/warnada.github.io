@@ -7,11 +7,15 @@ import { downloadErrorMessage } from '@/lib/downloadError';
 import { createJamendoSource } from '@/lib/jamendo';
 import { JAMENDO_CLIENT_ID, LICENSE_POLICY } from '@/config';
 import { adoptGenres } from '@/lib/saved';
-import { readSavedTracks, saveTracks } from './saved';
+import { lookupVideo, missingYoutubeIds, YOUTUBE_ID_PREFIX } from '@/lib/youtube';
+import { forgetYoutubeTracks, readSavedTracks, saveTracks } from './saved';
+import { useSettings } from './settings';
 import { useSession } from './session';
 import { toast } from './ui';
 
 const FEATURED_PER_GENRE = 8;
+const REFRESH_MAX = 40;
+const REFRESH_BATCH = 5;
 export const jamendo = JAMENDO_CLIENT_ID ? createJamendoSource(JAMENDO_CLIENT_ID, LICENSE_POLICY) : null;
 
 interface LibraryState {
@@ -27,6 +31,7 @@ interface LibraryState {
   addTracks: (incoming: Track[]) => void;
   download: (t: Track) => Promise<void>;
   remove: (t: Track) => Promise<void>;
+  forgetYoutube: () => void;
 }
 
 const downloadedIds = (tracks: Track[], keys: Set<string>) => new Set(tracks.filter((t) => keys.has(audioKey(t))).map((t) => t.id));
@@ -51,6 +56,7 @@ export const useLibrary = create<LibraryState>((set, get) => ({
       set({ status: 'error' });
       return;
     }
+    void refreshYoutube();
     if (!jamendo) return;
     set({ loadingRemote: true });
     try {
@@ -75,8 +81,25 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   async remove(t) {
     await removeTrack(t);
     set((s) => { const cachedKeys = new Set(s.cachedKeys); cachedKeys.delete(audioKey(t)); return { cachedKeys, downloaded: downloadedIds(s.tracks, cachedKeys) }; });
+  },
+  forgetYoutube() {
+    forgetYoutubeTracks();
+    set((s) => ({ tracks: s.tracks.filter((t) => t.source !== 'youtube') }));
+    useSession.getState().forget((id) => id.startsWith(YOUTUBE_ID_PREFIX));
   }
 }));
+
+/** Ambil ulang data video yang masih dipakai tetapi simpanannya sudah lewat 30 hari. Video yang sudah dihapus dilewati. */
+async function refreshYoutube() {
+  if (!useSettings.getState().youtube || !navigator.onLine) return;
+  const { favorites, history, last } = useSession.getState();
+  const ids = missingYoutubeIds([...(last ? [last.id] : []), ...history, ...favorites], useLibrary.getState().tracks).slice(0, REFRESH_MAX);
+  for (let i = 0; i < ids.length; i += REFRESH_BATCH) {
+    const found = await Promise.allSettled(ids.slice(i, i + REFRESH_BATCH).map((id) => lookupVideo(id)));
+    if (!useSettings.getState().youtube) return; // persetujuan dicabut selama menunggu
+    useLibrary.getState().addTracks(found.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : [])));
+  }
+}
 
 /** Simpan data lagu yang masih dipakai. Sebelum katalog siap, simpanan lama belum dimuat, jadi jangan ditimpa. */
 function persistSavedTracks() {

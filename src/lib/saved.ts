@@ -1,4 +1,5 @@
 import { isTrustedMediaUrl, parseLicense, type LicensePolicy } from './jamendo';
+import { parseSavedYoutube } from './youtube';
 import { GENRES, type Genre, type Track } from './types';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -21,22 +22,22 @@ function parseSavedTrack(raw: unknown, policy: LicensePolicy): Track | null {
 }
 
 /** Data dari localStorage tidak tepercaya: periksa ulang seperti respons Jamendo, entri rusak dilewati. */
-export function parseSavedTracks(raw: unknown, policy: LicensePolicy): Track[] {
+export function parseSavedTracks(raw: unknown, policy: LicensePolicy, now = Date.now()): Track[] {
   const byId = new Map<string, Track>();
   for (const item of Array.isArray(raw) ? raw : []) {
-    const t = parseSavedTrack(item, policy);
+    const t = parseSavedTrack(item, policy) ?? parseSavedYoutube(item, now);
     if (t && !byId.has(t.id)) byId.set(t.id, t);
   }
   return [...byId.values()];
 }
 
 /**
- * Lagu Jamendo yang datanya perlu disimpan: yang masih dipakai (keep). Entri lama yang tidak dikenal
+ * Lagu Jamendo dan YouTube yang datanya perlu disimpan: yang masih dipakai (keep). Entri lama yang tidak dikenal
  * sesi ini dipertahankan, karena bisa jadi baru disimpan oleh tab lain.
  */
 export function tracksToSave(stored: Track[], tracks: Track[], keep: ReadonlySet<string>): Track[] {
   const known = new Set(tracks.map((t) => t.id));
-  return [...tracks.filter((t) => t.source === 'jamendo' && keep.has(t.id)), ...stored.filter((t) => !known.has(t.id))];
+  return [...tracks.filter((t) => t.source !== 'demo' && keep.has(t.id)), ...stored.filter((t) => !known.has(t.id))];
 }
 
 /** Hasil pencarian tanpa filter bergenre perkiraan; daftar populer per genre lebih akurat. Data lain (termasuk URL audio unduhan) tidak diubah. */
