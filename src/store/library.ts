@@ -3,6 +3,7 @@ import type { Track } from '@/lib/types';
 import { staticCatalog } from '@/lib/catalog';
 import { mergeTracks } from '@/lib/library';
 import { audioKey, canDownload, downloadTrack, listCachedAudio, removeTrack } from '@/lib/offline';
+import { downloadErrorMessage } from '@/lib/downloadError';
 import { createJamendoSource } from '@/lib/jamendo';
 import { JAMENDO_CLIENT_ID, LICENSE_POLICY } from '@/config';
 import { adoptGenres } from '@/lib/saved';
@@ -67,8 +68,8 @@ export const useLibrary = create<LibraryState>((set, get) => ({
       await downloadTrack(t);
       set((s) => { const cachedKeys = new Set(s.cachedKeys).add(audioKey(t)); return { cachedKeys, downloaded: downloadedIds(s.tracks, cachedKeys) }; });
       toast(`“${t.title}” siap diputar offline`);
-    } catch {
-      toast('Gagal mengunduh. Cek koneksi lalu coba lagi.');
+    } catch (e) {
+      toast(downloadErrorMessage(e, { source: t.source, online: navigator.onLine }));
     } finally { flag(false); }
   },
   async remove(t) {
