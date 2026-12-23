@@ -5,7 +5,7 @@ import { ACCENTS, ACCENT_LABEL, type AccentName } from '@/lib/types';
 import { formatTime } from '@/lib/format';
 import { isYoutube, thumbUrl, videoIdOf } from '@/lib/youtube';
 import { FOCUS_SEARCH_EVENT, splitHighlight } from '@/lib/search';
-import { canPlay, playTrack, usePlayer } from '@/audio/engine';
+import { adoptTrack, canPlay, needsConsent, playTrack, usePlayer } from '@/audio/engine';
 import { useLibrary } from '@/store/library';
 import { useOnline } from '@/audio/hooks';
 import { useSettings } from '@/store/settings';
@@ -33,9 +33,20 @@ export function FavoriteButton({ id, title, className = '' }: { id: string; titl
   const on = useSession((s) => s.favorites.includes(id));
   const toggle = useSession((s) => s.toggleFavorite);
   return (
-    <button type="button" className={`icon-btn fav ${on ? 'is-on' : ''} ${className}`} aria-pressed={on} aria-label={on ? `Hapus ${title} dari Disukai` : `Sukai ${title}`} onClick={() => toggle(id)}>
+    <button type="button" className={`icon-btn fav ${on ? 'is-on' : ''} ${className}`} aria-pressed={on} aria-label={on ? `Hapus ${title} dari Disukai` : `Sukai ${title}`} onClick={() => { adoptTrack(id); toggle(id); }}>
       <Icon name={on ? 'heartfill' : 'heart'} />
     </button>
+  );
+}
+
+/** `video` = tinggi baris YouTube, supaya daftar tidak bergeser saat isinya datang. */
+export function Skeleton({ rows = 6, video, label = 'Memuat' }: { rows?: number; video?: boolean; label?: string }) {
+  return (
+    <div className="list" role="status" aria-label={label}>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className={`skeleton-row ${video ? 'skeleton-row--video' : ''}`} aria-hidden="true"><span className="skeleton" /><span className="skeleton-text"><span className="skeleton" /><span className="skeleton" /></span></div>
+      ))}
+    </div>
   );
 }
 
@@ -47,20 +58,29 @@ export function Highlight({ text, term }: { text: string; term?: string }) {
   return <>{splitHighlight(text, term).map((s, i) => (s.hit ? <mark key={i}>{s.text}</mark> : <Fragment key={i}>{s.text}</Fragment>))}</>;
 }
 
-export function SongRow({ track, queue, showAlbum, highlight }: { track: Track; queue: string[]; showAlbum?: boolean; highlight?: string }) {
+/** `sourceShown`: daftarnya sudah berlabel sumber, jadi "YouTube" tidak diulang di tiap baris. */
+export function SongRow({ track, queue, showAlbum, highlight, sourceShown }: { track: Track; queue: string[]; showAlbum?: boolean; highlight?: string; sourceShown?: boolean }) {
   const downloaded = useLibrary((s) => s.downloaded.has(track.id));
   const current = usePlayer((s) => s.currentId === track.id);
+  const allowed = useSettings((s) => s.youtube);
   useOnline(); useSettings((s) => s.offlineMode); useLibrary((s) => s.downloaded); // re-render saat status berubah
   const playable = canPlay(track);
   const videoId = isYoutube(track) ? videoIdOf(track.id) : null;
-  const detail = !playable ? (videoId ? 'Perlu internet' : 'Belum diunduh') : videoId ? 'YouTube' : showAlbum ? track.album : formatTime(track.duration);
+  const consent = needsConsent(track);
+  const detail = consent ? 'Perlu persetujuan' : !playable ? (videoId ? 'Perlu internet' : 'Belum diunduh') : videoId ? (sourceShown ? null : 'YouTube') : showAlbum ? track.album : formatTime(track.duration);
   return (
     <div className="row-wrap">
-      <button type="button" className="wd-row" disabled={!playable} aria-current={current} onClick={() => playTrack(track.id, queue)}>
-        <Art genre={track.genre} src={videoId ? thumbUrl(videoId) : track.artwork} className={videoId ? 'wd-row__thumb' : 'wd-row__art'} />
+      <button type="button" className="wd-row" disabled={!playable && !consent} aria-current={current} onClick={() => playTrack(track.id, queue)}>
+        {videoId ? (
+          <span className="wd-row__video">
+            <Art genre={track.genre} src={allowed ? thumbUrl(videoId) : undefined} className="wd-row__thumb" /> {/* sebelum setuju, gambarnya pun tidak diminta ke YouTube */}
+            <Icon name="play" />
+            {track.duration > 0 && <span className="wd-row__time">{formatTime(track.duration)}</span>}
+          </span>
+        ) : <Art genre={track.genre} src={track.artwork} className="wd-row__art" />}
         <span className="wd-row__text">
           <span className="wd-row__title"><Highlight text={track.title} term={highlight} /></span>
-          <span className="wd-row__meta"><Highlight text={track.artist} term={highlight} /> · {detail}</span>
+          <span className="wd-row__meta"><Highlight text={track.artist} term={highlight} />{detail && ` · ${detail}`}</span>
         </span>
         <span className="wd-row__end">{downloaded && <Icon name="check" aria-label="Tersedia offline" role="img" />}</span>
       </button>

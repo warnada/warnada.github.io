@@ -29,6 +29,7 @@ jobs:
         env:
           VITE_JAMENDO_CLIENT_ID: ${{ vars.JAMENDO_CLIENT_ID }}
           VITE_JAMENDO_LICENSE_POLICY: ${{ vars.JAMENDO_LICENSE_POLICY }}
+          VITE_YOUTUBE_API_KEY: ${{ vars.YOUTUBE_API_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

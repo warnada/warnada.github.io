@@ -4,13 +4,13 @@ import { ISSUES_URL } from '@/config';
 import { GOOGLE_PRIVACY_URL, YOUTUBE_TERMS_URL } from '@/lib/youtube';
 import { useLibrary } from '@/store/library';
 import { useSettings } from '@/store/settings';
-import { toast } from '@/store/ui';
+import { toast, useUi } from '@/store/ui';
 
 const Out = ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
 
 /** Urutan penting: izin dicabut dulu (menghentikan pengambilan data yang berjalan), pemutar dilepas, baru datanya dihapus. */
 function disableYoutube() {
-  useSettings.getState().set({ youtube: false });
+  useSettings.getState().set({ youtube: false, youtubeRenew: false });
   dropYoutube();
   useLibrary.getState().forgetYoutube();
   toast('YouTube dinonaktifkan dan datanya dihapus.');
@@ -19,15 +19,23 @@ function disableYoutube() {
 function YoutubeConsent() {
   const allowed = useSettings((s) => s.youtube);
   const [confirming, setConfirming] = useState(false);
-  if (!allowed) return <p><strong>Status: YouTube tidak aktif.</strong> Warnada tidak menghubungi YouTube.</p>;
+  const renew = useSettings((s) => s.youtubeRenew);
+  if (!allowed && !renew) return <p><strong>Status: YouTube tidak aktif.</strong> Warnada tidak menghubungi YouTube.</p>;
+  if (!confirming && !allowed) return <>
+    <p><strong>Status: menunggu persetujuan baru.</strong> Warnada tidak menghubungi YouTube sampai kamu menyetujui kebijakan yang diperbarui. Lagu yang kamu sukai dan riwayatmu tetap tersimpan.</p>
+    <div className="btn-row">
+      <button type="button" className="wd-btn wd-btn--accent" onClick={() => useUi.setState({ youtubeSheet: true })}>Baca dan setujui</button>
+      <button type="button" className="wd-btn wd-btn--ghost" onClick={() => setConfirming(true)}>Hapus data YouTube</button>
+    </div>
+  </>;
   if (!confirming) return (
     <div className="btn-row"><button type="button" className="wd-btn wd-btn--ghost" onClick={() => setConfirming(true)}>Nonaktifkan YouTube</button></div>
   );
   return (
-    <div className="privacy__confirm" role="group" aria-label="Konfirmasi nonaktifkan YouTube">
+    <div className="privacy__confirm" role="group" aria-label={allowed ? 'Konfirmasi nonaktifkan YouTube' : 'Konfirmasi hapus data YouTube'}>
       <p>Semua lagu YouTube dihapus dari Disukai, riwayat, dan antrean di perangkat ini.</p>
       <div className="btn-row">
-        <button type="button" className="wd-btn wd-btn--solid" onClick={() => { setConfirming(false); disableYoutube(); }}>Ya, nonaktifkan</button>
+        <button type="button" className="wd-btn wd-btn--solid" onClick={() => { setConfirming(false); disableYoutube(); }}>{allowed ? 'Ya, nonaktifkan' : 'Ya, hapus'}</button>
         <button type="button" className="wd-btn wd-btn--ghost" onClick={() => setConfirming(false)}>Batal</button>
       </div>
     </div>
@@ -45,6 +53,7 @@ export function Privacy() {
           <li>Pengaturan tampilan dan persetujuan YouTube.</li>
           <li>Lagu yang kamu sukai, riwayat putar, pencarian terakhir, dan posisi lagu terakhir.</li>
           <li>Judul dan nama artis dari lagu tersebut, serta lagu yang kamu unduh.</li>
+          <li>Bila YouTube aktif: kata yang kamu cari di YouTube beserta hasilnya (24 jam) dan daftar musik populer (6 jam).</li>
         </ul>
         <p>Semua ini hanya ada di peramban kamu. Menghapus data situs di peramban akan menghapus semuanya.</p></section>
 
@@ -59,6 +68,8 @@ export function Privacy() {
       <section><h2>YouTube</h2>
         <p>Warnada memakai Layanan API YouTube. Dengan mengaktifkannya, kamu juga menyetujui <Out href={YOUTUBE_TERMS_URL}>Ketentuan Layanan YouTube</Out>. Google mengolah datanya sesuai <Out href={GOOGLE_PRIVACY_URL}>Kebijakan Privasi Google</Out>.</p>
         <ul>
+          <li>Kata yang kamu cari di mode YouTube dikirim ke YouTube saat kamu menekan cari, bukan saat mengetik.</li>
+          <li>Hasil pencarian dan katanya disimpan di perangkatmu paling lama 24 jam, daftar musik populer 6 jam, supaya YouTube tidak ditanya berulang. Yang lewat masanya dihapus saat Warnada dibuka lagi.</li>
           <li>Link yang kamu tempel dikirim ke YouTube untuk mengambil judul dan nama kanal.</li>
           <li>Gambar dan video dimuat langsung dari YouTube. Pemutarnya bisa menampilkan iklan, membaca data perangkat, dan menyimpan cookie atau data serupa di peramban kamu.</li>
           <li>Judul dan nama kanal disimpan di perangkatmu paling lama 30 hari, lalu diambil ulang bila lagunya masih kamu sukai atau ada di riwayat.</li>

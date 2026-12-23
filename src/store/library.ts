@@ -12,6 +12,7 @@ import { forgetYoutubeTracks, readSavedTracks, saveTracks } from './saved';
 import { useSettings } from './settings';
 import { useSession } from './session';
 import { toast } from './ui';
+import { forgetYoutubeBrowse } from './youtube';
 
 const FEATURED_PER_GENRE = 8;
 const REFRESH_MAX = 40;
@@ -84,6 +85,7 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   },
   forgetYoutube() {
     forgetYoutubeTracks();
+    forgetYoutubeBrowse();
     set((s) => ({ tracks: s.tracks.filter((t) => t.source !== 'youtube') }));
     useSession.getState().forget((id) => id.startsWith(YOUTUBE_ID_PREFIX));
   }
@@ -100,6 +102,9 @@ async function refreshYoutube() {
     useLibrary.getState().addTracks(found.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : [])));
   }
 }
+
+// izin baru saja diberikan: lengkapi lagu yang datanya kedaluwarsa selama YouTube berhenti
+useSettings.subscribe((s, p) => { if (s.youtube && !p.youtube && useLibrary.getState().status === 'ready') void refreshYoutube(); });
 
 /** Simpan data lagu yang masih dipakai. Sebelum katalog siap, simpanan lama belum dimuat, jadi jangan ditimpa. */
 function persistSavedTracks() {

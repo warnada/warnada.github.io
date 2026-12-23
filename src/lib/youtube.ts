@@ -5,6 +5,8 @@ export const YOUTUBE_ID_PREFIX = 'yt-';
 export const YOUTUBE_MAX_AGE_MS = 30 * 24 * 3600 * 1000;
 export const YOUTUBE_TERMS_URL = 'https://www.youtube.com/t/terms';
 export const GOOGLE_PRIVACY_URL = 'https://policies.google.com/privacy';
+/** Batas wajar durasi video (YouTube membatasi unggahan 12 jam). */
+export const MAX_DURATION_S = 24 * 3600;
 const HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com']);
 const PATH_WITH_ID = /^\/(?:shorts|embed|live|v)\/([^/]+)/;
 
@@ -41,10 +43,10 @@ export const linkErrorMessage = (reason: 'invalid' | 'playlist'): string => reas
   ? 'Itu link playlist. Buka salah satu videonya, lalu salin link video itu.'
   : 'Link YouTube tidak dikenali. Contoh: https://youtu.be/xxxxxxxxxxx';
 
-/** Genre YouTube tidak diketahui; 'pop' hanya menentukan warna langit dan tidak ikut filter genre (lihat hasGenre). */
-export function youtubeTrack(videoId: string, title: string, artist: string, fetchedAt: number): Track {
+/** Durasi 0 = tidak diketahui (oEmbed tidak memberi durasi). Genre YouTube tidak diketahui; 'pop' hanya menentukan warna langit dan tidak ikut filter genre (lihat hasGenre). */
+export function youtubeTrack(videoId: string, title: string, artist: string, fetchedAt: number, duration = 0): Track {
   return {
-    id: YOUTUBE_ID_PREFIX + videoId, title, artist, album: 'YouTube', genre: 'pop', duration: 0, size: 0,
+    id: YOUTUBE_ID_PREFIX + videoId, title, artist, album: 'YouTube', genre: 'pop', duration, size: 0,
     audio: watchUrl(videoId), lyrics: null, source: 'youtube', downloadable: false, fetchedAt
   };
 }
@@ -54,9 +56,10 @@ export function parseSavedYoutube(raw: unknown, now: number): Track | null {
   if (!isRecord(raw) || raw.source !== 'youtube' || typeof raw.id !== 'string') return null;
   const videoId = videoIdOf(raw.id);
   const { title, artist, fetchedAt } = raw;
+  const duration = typeof raw.duration === 'number' && raw.duration > 0 && raw.duration <= MAX_DURATION_S ? raw.duration : 0;
   if (!videoId || !isText(title) || !isText(artist) || typeof fetchedAt !== 'number') return null;
   const age = now - fetchedAt;
-  return age >= 0 && age < YOUTUBE_MAX_AGE_MS ? youtubeTrack(videoId, title, artist, fetchedAt) : null;
+  return age >= 0 && age < YOUTUBE_MAX_AGE_MS ? youtubeTrack(videoId, title, artist, fetchedAt, duration) : null;
 }
 
 export class YoutubeLookupError extends Error {

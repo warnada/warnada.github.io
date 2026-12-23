@@ -6,6 +6,8 @@ describe('format', () => {
     expect(formatTime(238)).toBe('3:58');
     expect(formatTime(5.9)).toBe('0:05');
     expect(formatTime(NaN)).toBe('0:00');
+    expect(formatTime(3599)).toBe('59:59');
+    expect(formatTime(3723)).toBe('1:02:03');
   });
   it('formatSize', () => {
     expect(formatSize(300 * 1024)).toBe('300 KB');

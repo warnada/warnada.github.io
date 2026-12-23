@@ -3,9 +3,10 @@ import type { Track } from '@/lib/types';
 import { assetUrl, mediaUrl } from '@/lib/catalog';
 import { pickNext, removeFromQueue, type Repeat } from '@/lib/queue';
 import { useLibrary } from '@/store/library';
-import { useSettings } from '@/store/settings';
+import { isOffline, useSettings } from '@/store/settings';
 import { useSession } from '@/store/session';
 import { sheetOpen, toast, useUi } from '@/store/ui';
+import { useYoutubeBrowse } from '@/store/youtube';
 import { isYoutube, playerErrorMessage, videoIdOf, watchUrl } from '@/lib/youtube';
 import { createYoutube, type VideoState } from './youtube';
 
@@ -53,8 +54,14 @@ const yt = createYoutube({
 });
 
 export const getTime = () => (onYoutube() ? (yt.loaded() ? yt.time() : resumeAt) : audio.currentTime);
-export const isOffline = () => useSettings.getState().offlineMode || !navigator.onLine;
-export const trackById = (id: string | null) => (id ? useLibrary.getState().tracks.find((t) => t.id === id) : undefined);
+export { isOffline };
+/** Koleksi dulu, lalu hasil cari dan daftar populer YouTube. */
+export const trackById = (id: string | null) => (id ? useLibrary.getState().tracks.find((t) => t.id === id) ?? useYoutubeBrowse.getState().pool.get(id) : undefined);
+/** Masukkan satu lagu dari hasil cari atau daftar populer YouTube ke koleksi, saat diputar atau disukai. */
+export function adoptTrack(id: string) {
+  const t = useYoutubeBrowse.getState().pool.get(id);
+  if (t) useLibrary.getState().addTracks([t]); // lagu yang sudah ada di koleksi dilewati addTracks
+}
 export const currentTrack = () => trackById(usePlayer.getState().currentId);
 
 export function canPlay(t: Track): boolean {
@@ -62,10 +69,15 @@ export function canPlay(t: Track): boolean {
   return !isOffline() || useLibrary.getState().downloaded.has(t.id);
 }
 
+/** Lagu YouTube yang hanya tertahan persetujuan (belum setuju, atau teksnya diperbarui): bisa diketuk untuk membuka lembar izin. */
+export const needsConsent = (t: Track): boolean => isYoutube(t) && !isOffline() && !useSettings.getState().youtube;
+
 export function playTrack(id: string, queue?: string[]) {
   const t = trackById(id);
   if (!t) return;
+  if (needsConsent(t)) { useUi.setState({ youtubeSheet: true }); return; }
   if (!canPlay(t)) { toast(isYoutube(t) ? 'Lagu YouTube hanya bisa diputar saat online.' : 'Mode offline aktif. Unduh lagunya dulu, ya.'); return; }
+  adoptTrack(id);
   if (queue) usePlayer.setState({ queue });
   else if (!usePlayer.getState().queue.includes(id)) usePlayer.setState({ queue: [id] });
   usePlayer.setState({ currentId: id, buffering: true });

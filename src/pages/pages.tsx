@@ -4,7 +4,7 @@ import { GENRES, GENRE_LABEL, type Genre, type Track } from '@/lib/types';
 import { formatSize } from '@/lib/format';
 import { loadLyrics } from '@/lib/catalog';
 import { cacheSupported, canDownload, storageEstimate } from '@/lib/offline';
-import { canPlay, playTrack, toggle, usePlayer } from '@/audio/engine';
+import { canPlay, needsConsent, playTrack, toggle, usePlayer } from '@/audio/engine';
 import { useOnline } from '@/audio/hooks';
 import { jamendo, useLibrary } from '@/store/library';
 import { useSession } from '@/store/session';
@@ -13,14 +13,15 @@ import { hasGenre } from '@/lib/library';
 import { isYoutube } from '@/lib/youtube';
 import { greetingFor, quickPicks } from '@/lib/home';
 import { useSettings } from '@/store/settings';
-import { Art, Chip, Highlight, SongRow, Switch } from '@/components/parts';
+import { Art, Chip, Highlight, Skeleton, SongRow, Switch } from '@/components/parts';
 import { Wada } from '@/components/Wada';
 import { PageSky, SkyMini, TimedSky } from '@/components/Sky';
 import { SKY, weatherFor } from '@/lib/sky';
 import { Icon } from '@/components/Icon';
 import { InstallBanner } from '@/components/Overlays';
 import { YoutubeMark } from '@/components/Video';
-import { YoutubeSearch } from './YoutubeSearch';
+import { canBrowseYoutube } from '@/store/youtube';
+import { YoutubeSearch, YoutubeSearchBar } from './YoutubeSearch';
 
 const CAROUSEL_MAX = 12;
 const RECENT_ROWS_MAX = 3;
@@ -30,15 +31,6 @@ const ids = (t: Track[]) => t.map((x) => x.id);
 
 function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return <div className="empty"><Wada size={72} mood="sleep" /><h2>{title}</h2><p>{children}</p></div>;
-}
-function Skeleton({ rows = 6 }: { rows?: number }) {
-  return (
-    <div className="list" role="status" aria-label="Memuat">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="skeleton-row" aria-hidden="true"><span className="skeleton" /><span className="skeleton-text"><span className="skeleton" /><span className="skeleton" /></span></div>
-      ))}
-    </div>
-  );
 }
 /** Muncul saat offline / Mode offline aktif, supaya lagu yang nonaktif tidak terlihat rusak. */
 function OfflineNotice() {
@@ -72,7 +64,7 @@ export function Home() {
   const playing = usePlayer((s) => s.playing);
   const loadingRemote = useLibrary((s) => s.loadingRemote);
   const { history, favorites, last } = useSession();
-  useOnline(); useSettings((s) => s.offlineMode); useLibrary((s) => s.downloaded);
+  useOnline(); useSettings((s) => s.youtube); useSettings((s) => s.offlineMode); useLibrary((s) => s.downloaded);
 
   const byId = (list: string[]) => list.flatMap((id) => tracks.find((t) => t.id === id) ?? []);
   const recent = byId(history).slice(0, RECENT_ROWS_MAX);
@@ -139,8 +131,8 @@ function Shelf({ title, tracks, all, more }: { title: string; tracks: Track[]; a
     <section className="section">
       <div className="section__head"><h2>{title}</h2>{more && <Link to={more.to} className="section__more">{more.label}</Link>}</div>
       <div className="hscroll">{tracks.map((t) => (
-        <button key={t.id} type="button" className="card" disabled={!canPlay(t)} onClick={() => playTrack(t.id, ids(all))}>
-          <Art genre={t.genre} src={t.artwork} /><span className="card__title">{t.title}</span><span className="caption">{t.artist}</span>
+        <button key={t.id} type="button" className="card" disabled={!canPlay(t) && !needsConsent(t)} onClick={() => playTrack(t.id, ids(all))}>
+          <Art genre={t.genre} src={t.artwork} /><span className="card__title">{t.title}</span><span className="caption">{needsConsent(t) ? 'Perlu persetujuan' : t.artist}</span>
         </button>))}</div>
     </section>
   );
@@ -212,7 +204,7 @@ export function Downloads() {
 /**
  * Cari + Jelajah dalam satu halaman. Keadaan (kata + genre) disimpan di URL:
  * /cari?q=hujan&genre=jazz, sehingga tombol Back dan tautan dari Beranda bekerja.
- * /cari?sumber=youtube menampilkan sumber YouTube (tempel link).
+ * /cari?sumber=youtube menampilkan sumber YouTube; kata pencariannya terpisah dan tidak ditulis ke URL.
  */
 export function Search({ active = true }: { active?: boolean }) {
   const { tracks, status } = useTracks();
@@ -298,11 +290,12 @@ export function Search({ active = true }: { active?: boolean }) {
 
   return (
     <div className="page search">
-      <PageSky weather={skyWeather} title="Cari di langit" sub={youtube ? 'Putar lagu dari link YouTube' : 'Judul, artis, atau potongan lirik'} />
+      <PageSky weather={skyWeather} title="Cari di langit" sub={youtube ? (canBrowseYoutube ? 'Cari lagu atau artis di YouTube' : 'Putar lagu dari link YouTube') : 'Judul, artis, atau potongan lirik'} />
       <div className="seg search__source" role="group" aria-label="Sumber lagu">
         <button type="button" aria-pressed={!youtube} onClick={() => setSource('warnada')}>Warnada</button>
         <button type="button" aria-pressed={youtube} onClick={() => setSource('youtube')}><YoutubeMark />YouTube</button>
       </div>
+      {youtube && <YoutubeSearchBar />}
       {!youtube && <div className="searchhead">
         <form role="search" onSubmit={submit}>
           <label className="wd-search"><Icon name="search" width={20} height={20} />
