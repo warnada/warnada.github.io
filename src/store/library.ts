@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Track } from '@/lib/types';
 import { staticCatalog } from '@/lib/catalog';
-import { mergeTracks } from '@/lib/library';
+import { keepSet, mergeTracks } from '@/lib/library';
 import { audioKey, canDownload, downloadTrack, listCachedAudio, removeTrack } from '@/lib/offline';
 import { downloadErrorMessage } from '@/lib/downloadError';
 import { createJamendoSource } from '@/lib/jamendo';
@@ -45,7 +45,7 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   addTracks(incoming) {
     set((s) => {
       const tracks = mergeTracks(s.tracks, incoming);
-      return tracks === s.tracks ? s : { tracks, downloaded: downloadedIds(tracks, s.cachedKeys) };
+      return tracks === s.tracks ? s : { tracks, downloaded: keepSet(s.downloaded, downloadedIds(tracks, s.cachedKeys)) };
     });
   },
   async load() {

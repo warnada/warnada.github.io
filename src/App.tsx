@@ -5,7 +5,7 @@ import { useLibrary } from '@/store/library';
 import { useUi } from '@/store/ui';
 import { currentTrack, next, prev, restoreLast, seekBy, toggle, usePlayer } from '@/audio/engine';
 import { keyInfo, SEEK_STEP_SECONDS, shortcutFor } from '@/lib/shortcuts';
-import { holdPanes } from '@/lib/paneHold';
+import { holdHiddenPanes } from '@/lib/paneHold';
 import { pageTitle } from '@/lib/title';
 import { useOnline } from '@/audio/hooks';
 import { LyricPanel, MiniPlayer, PlayerBar } from '@/components/Player';
@@ -37,7 +37,7 @@ function useApplyTheme() {
   const active = resolveAccent({ follow: followGenre, trackGenre: id ? currentTrack()?.genre : undefined, chosen: accent });
   useEffect(() => {
     const el = document.documentElement;
-    if (el.dataset.accent !== active || el.dataset.theme !== theme) holdPanes([...document.querySelectorAll('.pane:not(.is-active)')]);
+    if (el.dataset.accent !== active || el.dataset.theme !== theme) holdHiddenPanes();
     el.dataset.accent = active; el.dataset.theme = theme;
     const surface = getComputedStyle(el).getPropertyValue('--surface-base').trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', surface);

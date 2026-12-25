@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, memo, type ReactNode } from 'react';
 import type { Track } from '@/lib/types';
 import { ACCENTS, ACCENT_LABEL, type AccentName } from '@/lib/types';
 import { formatTime } from '@/lib/format';
@@ -58,13 +58,13 @@ export function Highlight({ text, term }: { text: string; term?: string }) {
   return <>{splitHighlight(text, term).map((s, i) => (s.hit ? <mark key={i}>{s.text}</mark> : <Fragment key={i}>{s.text}</Fragment>))}</>;
 }
 
-/** `sourceShown`: daftarnya sudah berlabel sumber, jadi "YouTube" tidak diulang di tiap baris. */
-export function SongRow({ track, queue, showAlbum, highlight, sourceShown }: { track: Track; queue: string[]; showAlbum?: boolean; highlight?: string; sourceShown?: boolean }) {
+/** `sourceShown`: daftarnya sudah berlabel sumber, jadi "YouTube" tidak diulang di tiap baris. `queue` harus larik yang stabil (useMemo) agar memo bekerja. */
+export const SongRow = memo(function SongRow({ track, queue, showAlbum, highlight, sourceShown }: { track: Track; queue: string[]; showAlbum?: boolean; highlight?: string; sourceShown?: boolean }) {
   const downloaded = useLibrary((s) => s.downloaded.has(track.id));
   const current = usePlayer((s) => s.currentId === track.id);
   const allowed = useSettings((s) => s.youtube);
-  useOnline(); useSettings((s) => s.offlineMode); useLibrary((s) => s.downloaded); // re-render saat status berubah
-  const playable = canPlay(track);
+  useOnline(); useSettings((s) => s.offlineMode); // re-render saat status berubah
+  const playable = useLibrary(() => canPlay(track)); // hanya render ulang bila hasilnya berubah, bukan tiap daftar lagu bertambah
   const videoId = isYoutube(track) ? videoIdOf(track.id) : null;
   const consent = needsConsent(track);
   const detail = consent ? 'Perlu persetujuan' : !playable ? (videoId ? 'Perlu internet' : 'Belum diunduh') : videoId ? (sourceShown ? null : 'YouTube') : showAlbum ? track.album : formatTime(track.duration);
@@ -87,7 +87,7 @@ export function SongRow({ track, queue, showAlbum, highlight, sourceShown }: { t
       <FavoriteButton id={track.id} title={track.title} />
     </div>
   );
-}
+});
 
 /** Pemilih warna aksen: enam titik warna halus. */
 export function AccentSwatches({ value, onPick }: { value: AccentName; onPick: (a: AccentName) => void }) {

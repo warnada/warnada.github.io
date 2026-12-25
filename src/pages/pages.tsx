@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { GENRES, GENRE_LABEL, type Genre, type Track } from '@/lib/types';
 import { formatSize } from '@/lib/format';
@@ -9,6 +9,7 @@ import { useOnline } from '@/audio/hooks';
 import { jamendo, useLibrary } from '@/store/library';
 import { useSession } from '@/store/session';
 import { FOCUS_SEARCH_EVENT, matchTrack, readGenre, readSource, shouldAutofocus, type SearchSource } from '@/lib/search';
+import { holdHiddenPanes } from '@/lib/paneHold';
 import { hasGenre } from '@/lib/library';
 import { isYoutube } from '@/lib/youtube';
 import { greetingFor, quickPicks } from '@/lib/home';
@@ -50,7 +51,19 @@ function OfflineNotice() {
 }
 function useTracks() {
   const tracks = useLibrary((s) => s.tracks); const status = useLibrary((s) => s.status);
-  return { tracks, status };
+  return useMemo(() => ({ tracks, status }), [tracks, status]);
+}
+/** Untuk halaman berdaftar panjang: baris baru dirender di sela-sela, tidak menahan ketukan. Status ikut ditunda supaya daftar kosong tidak sempat tampil. */
+function useDeferredTracks() {
+  const view = useDeferredValue(useTracks());
+  const shown = useRef(view.tracks);
+  // sebelum browser menata baris baru: panel tersembunyi ditahan dan disusulkan satu per satu, tidak sekaligus
+  useLayoutEffect(() => {
+    if (shown.current === view.tracks) return;
+    shown.current = view.tracks;
+    holdHiddenPanes();
+  }, [view.tracks]);
+  return view;
 }
 function Loading({ status }: { status: string }) {
   if (status === 'error') return (
@@ -89,6 +102,7 @@ export function Home() {
   const { history, favorites, last } = useSession();
   useOnline(); useSettings((s) => s.youtube); useSettings((s) => s.offlineMode); useLibrary((s) => s.downloaded);
 
+  const queue = useMemo(() => ids(tracks), [tracks]);
   const byId = (list: string[]) => list.flatMap((id) => tracks.find((t) => t.id === id) ?? []);
   const recent = byId(history).slice(0, RECENT_ROWS_MAX);
   const hero = tracks.find((t) => t.id === currentId) ?? tracks.find((t) => t.id === last?.id) ?? quickPicks(tracks, favorites, history, 1)[0];
@@ -96,7 +110,7 @@ export function Home() {
   const isCurrent = !!hero && hero.id === currentId;
   const resumed = !!hero && last?.id === hero.id && last.position > 1;
   const progress = hero && last?.id === hero.id && hero.duration ? Math.min(100, (last.position / hero.duration) * 100) : 0;
-  const heroAction = () => { if (!hero) return; if (isCurrent) toggle(); else playTrack(hero.id, ids(tracks)); };
+  const heroAction = () => { if (!hero) return; if (isCurrent) toggle(); else playTrack(hero.id, queue); };
   const running = isCurrent && playing;
 
   return (
@@ -140,18 +154,19 @@ export function Home() {
       <OfflineNotice />
       <InstallBanner />
       {!!recent.length && <section className="section"><div className="section__head"><h2>Baru diputar</h2><Link to="/pustaka" className="section__more">Pustaka</Link></div>
-        <div className="list list--grid">{recent.map((t) => <SongRow key={t.id} track={t} queue={ids(tracks)} />)}</div></section>}
+        <div className="list list--grid">{recent.map((t) => <SongRow key={t.id} track={t} queue={queue} />)}</div></section>}
     </div>
   );
 }
 
 type Filter = 'semua' | 'disukai' | 'offline' | Genre;
 export function Library() {
-  const { tracks, status } = useTracks();
+  const { tracks, status } = useDeferredTracks();
   const downloaded = useLibrary((s) => s.downloaded);
   const [f, setF] = useState<Filter>('semua');
   const favorites = useSession((s) => s.favorites);
-  const list = tracks.filter((t) => f === 'semua' || (f === 'disukai' ? favorites.includes(t.id) : f === 'offline' ? downloaded.has(t.id) : hasGenre(t, f)));
+  const list = useMemo(() => tracks.filter((t) => f === 'semua' || (f === 'disukai' ? favorites.includes(t.id) : f === 'offline' ? downloaded.has(t.id) : hasGenre(t, f))), [tracks, f, favorites, downloaded]);
+  const queue = useMemo(() => ids(list), [list]);
   return (
     <div className="page">
       <PageSky weather={f !== 'semua' && f !== 'disukai' && f !== 'offline' ? weatherFor(f) : 'dusk'} title="Pustaka" sub={status === 'ready' ? `${list.length} lagu` : undefined} />
@@ -164,20 +179,22 @@ export function Library() {
       </div>
       <OfflineNotice />
       <Loading status={status} />
-      {status === 'ready' && (list.length ? <div className="list list--grid">{list.map((t) => <SongRow key={t.id} track={t} queue={ids(list)} showAlbum />)}</div>
+      {status === 'ready' && (list.length ? <div className="list list--grid">{list.map((t) => <SongRow key={t.id} track={t} queue={queue} showAlbum />)}</div>
         : <Empty title="Belum ada lagu di sini">{f === 'offline' ? 'Unduh lagu supaya bisa didengar tanpa internet.' : f === 'disukai' ? 'Ketuk ikon hati di sebelah lagu untuk menyimpannya di sini.' : 'Coba filter lain.'}</Empty>)}
     </div>
   );
 }
 
 export function Downloads() {
-  const { tracks, status } = useTracks();
+  const { tracks, status } = useDeferredTracks();
   const { downloaded, busy, download, remove } = useLibrary();
   const { offlineMode, set } = useSettings();
   const online = useOnline();
   const [est, setEst] = useState<{ usage: number; quota: number } | null>(null);
   useEffect(() => { void storageEstimate().then(setEst); }, [downloaded]);
-  const mine = tracks.filter((t) => downloaded.has(t.id));
+  const mine = useMemo(() => tracks.filter((t) => downloaded.has(t.id)), [tracks, downloaded]);
+  const mineQueue = useMemo(() => ids(mine), [mine]);
+  const allQueue = useMemo(() => ids(tracks), [tracks]);
   const rest = tracks.filter((t) => !downloaded.has(t.id) && !isYoutube(t));
   const used = mine.reduce((n, t) => n + t.size, 0);
   return (
@@ -199,11 +216,11 @@ export function Downloads() {
       {status === 'ready' && <>
         <section className="section"><h2>Di perangkat</h2>
           {mine.length ? <div className="list">{mine.map((t) => (
-            <div key={t.id} style={{ display: 'flex', alignItems: 'center' }}><div style={{ flex: 1, minWidth: 0 }}><SongRow track={t} queue={ids(mine)} /></div>
+            <div key={t.id} style={{ display: 'flex', alignItems: 'center' }}><div style={{ flex: 1, minWidth: 0 }}><SongRow track={t} queue={mineQueue} /></div>
               <button type="button" className="icon-btn" aria-label={`Hapus unduhan ${t.title}`} onClick={() => void remove(t)}><Icon name="trash" /></button></div>))}</div>
             : <Empty title="Belum ada unduhan">Unduh lagu di bawah supaya bisa diputar tanpa internet.</Empty>}</section>
         {!!rest.length && <section className="section"><h2>Bisa diunduh</h2><div className="list">{rest.map((t) => (
-          <div key={t.id} style={{ display: 'flex', alignItems: 'center' }}><div style={{ flex: 1, minWidth: 0 }}><SongRow track={t} queue={ids(tracks)} /></div>
+          <div key={t.id} style={{ display: 'flex', alignItems: 'center' }}><div style={{ flex: 1, minWidth: 0 }}><SongRow track={t} queue={allQueue} /></div>
             <button type="button" className="icon-btn" disabled={busy.has(t.id) || !online || !canDownload(t)} aria-label={canDownload(t) ? `Unduh ${t.title} (${formatSize(t.size)})` : `${t.title} tidak boleh diunduh`} onClick={() => void download(t)}>{busy.has(t.id) ? <span className="ring" /> : <Icon name="download" />}</button></div>))}</div></section>}
       </>}
     </div>
@@ -271,14 +288,20 @@ export function Search({ active = true }: { active?: boolean }) {
     return () => { clearTimeout(timer); ctl.abort(); };
   }, [term, q, genre, key, addTracks, active]);
 
-  const inGenre = useMemo(() => (genre ? tracks.filter((t) => hasGenre(t, genre)) : tracks), [tracks, genre]);
-  const results = useMemo(() => !term ? [] : inGenre.flatMap((t) => {
-    const m = matchTrack(t, term, lyr[t.id] ?? []);
+  // Satu potret yang menyusul di belakang ketikan: kolom dan filter langsung merespons, isi halaman dirender di sela-sela.
+  // Semua masukan ditunda bersama supaya kata, hasil, dan status selalu cocok satu sama lain.
+  const live = useMemo(() => ({ q, term, key, genre, tracks, status, lyr, found, remote }), [q, term, key, genre, tracks, status, lyr, found, remote]);
+  const view = useDeferredValue(live);
+  const inGenre = useMemo(() => { const g = view.genre; return g ? view.tracks.filter((t) => hasGenre(t, g)) : view.tracks; }, [view.tracks, view.genre]);
+  const genreQueue = useMemo(() => ids(inGenre), [inGenre]);
+  const results = useMemo(() => !view.term ? [] : inGenre.flatMap((t) => {
+    const m = matchTrack(t, view.term, view.lyr[t.id] ?? []);
     if (m) return [{ t, line: m.kind === 'lyric' ? m.line : undefined }];
-    return t.source === 'jamendo' && found.key === key && found.ids.has(t.id) ? [{ t, line: undefined }] : [];
-  }), [term, inGenre, lyr, found, key]);
+    return t.source === 'jamendo' && view.found.key === view.key && view.found.ids.has(t.id) ? [{ t, line: undefined }] : [];
+  }), [view.term, inGenre, view.lyr, view.found, view.key]);
+  const resultQueue = useMemo(() => results.map((r) => r.t.id), [results]);
 
-  const ready = status === 'ready' && !youtube; // isi mode Warnada
+  const ready = view.status === 'ready' && !youtube; // isi mode Warnada
   const skyWeather = weatherFor(genre ?? results[0]?.t.genre ?? 'lofi');
   const submit = (e: React.FormEvent) => { e.preventDefault(); addRecentSearch(q); inputRef.current?.blur(); };
   const onKeyDown = (e: React.KeyboardEvent) => { if (e.key === 'Escape') { if (q) setQ(''); else inputRef.current?.blur(); } };
@@ -318,10 +341,10 @@ export function Search({ active = true }: { active?: boolean }) {
         </div>
       </div>}
       <OfflineNotice />
-      <Loading status={status} />
-      {status === 'ready' && youtube && <YoutubeSearch />}
+      <Loading status={view.status} />
+      {view.status === 'ready' && youtube && <YoutubeSearch />}
 
-      {ready && !term && !genre && (
+      {ready && !view.term && !view.genre && (
         <>
           {!!recent.length && (
             <section className="section" aria-labelledby="recent-h">
@@ -340,35 +363,35 @@ export function Search({ active = true }: { active?: boolean }) {
         </>
       )}
 
-      {ready && !term && genre && (
+      {ready && !view.term && view.genre && (
         <section className="section" aria-labelledby="browse-h">
           <div className="section__head">
-            <h2 id="browse-h">{GENRE_LABEL[genre]} · {inGenre.length} lagu</h2>
-            {!!inGenre.length && <button type="button" className="wd-btn wd-btn--accent search__playall" onClick={() => playTrack(inGenre[0].id, ids(inGenre))}><Icon name="play" />Putar semua</button>}
+            <h2 id="browse-h">{GENRE_LABEL[view.genre]} · {inGenre.length} lagu</h2>
+            {!!inGenre.length && <button type="button" className="wd-btn wd-btn--accent search__playall" onClick={() => playTrack(inGenre[0].id, genreQueue)}><Icon name="play" />Putar semua</button>}
           </div>
-          {inGenre.length ? <div className="list list--grid">{inGenre.map((t) => <SongRow key={t.id} track={t} queue={ids(inGenre)} />)}</div>
+          {inGenre.length ? <div className="list list--grid">{inGenre.map((t) => <SongRow key={t.id} track={t} queue={genreQueue} />)}</div>
             : <Empty title="Belum ada lagu">Genre ini belum punya lagu.</Empty>}
         </section>
       )}
 
-      {ready && !!term && (
+      {ready && !!view.term && (
         <section className="section" aria-label="Hasil pencarian">
           <p className="caption" role="status" aria-live="polite">
-            {remote === 'loading' && !results.length ? 'Mencari…' : `${results.length} hasil untuk “${q.trim()}”${genre ? ` di ${GENRE_LABEL[genre]}` : ''}`}
-            {remote === 'loading' && !!results.length && ' · mencari di Jamendo…'}
-            {remote === 'error' && ' · pencarian Jamendo gagal, hasil lokal tetap ditampilkan'}
+            {view.remote === 'loading' && !results.length ? 'Mencari…' : `${results.length} hasil untuk “${view.q.trim()}”${view.genre ? ` di ${GENRE_LABEL[view.genre]}` : ''}`}
+            {view.remote === 'loading' && !!results.length && ' · mencari di Jamendo…'}
+            {view.remote === 'error' && ' · pencarian Jamendo gagal, hasil lokal tetap ditampilkan'}
           </p>
           {!!results.length && (
             <div className="list list--grid" onClickCapture={() => addRecentSearch(q)}>{results.map(({ t, line }) => (
-              <div key={t.id}><SongRow track={t} queue={ids(results.map((r) => r.t))} highlight={q} />
-                {line && <p className="snippet"><Icon name="mic" width={14} height={14} />“<Highlight text={line} term={q} />”</p>}</div>))}</div>
+              <div key={t.id}><SongRow track={t} queue={resultQueue} highlight={view.q} />
+                {line && <p className="snippet"><Icon name="mic" width={14} height={14} />“<Highlight text={line} term={view.q} />”</p>}</div>))}</div>
           )}
-          {!results.length && remote !== 'loading' && (
+          {!results.length && view.remote !== 'loading' && (
             <div className="empty">
               <h2>Tidak ketemu</h2>
-              <p>Tidak ada hasil untuk “{q.trim()}”{genre ? ` di ${GENRE_LABEL[genre]}` : ''}. Coba kata lain atau ejaan yang lebih pendek.</p>
+              <p>Tidak ada hasil untuk “{view.q.trim()}”{view.genre ? ` di ${GENRE_LABEL[view.genre]}` : ''}. Coba kata lain atau ejaan yang lebih pendek.</p>
               <div className="btn-row">
-                {genre && <button type="button" className="wd-btn wd-btn--ghost" onClick={() => setGenre(null)}>Cari di semua genre</button>}
+                {view.genre && <button type="button" className="wd-btn wd-btn--ghost" onClick={() => setGenre(null)}>Cari di semua genre</button>}
                 <button type="button" className="wd-btn wd-btn--ghost" onClick={() => setQ('')}>Hapus pencarian</button>
               </div>
             </div>
