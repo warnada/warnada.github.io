@@ -32,6 +32,20 @@ export const SkyMini = memo(function SkyMini({ weather }: { weather: Weather }) 
   );
 });
 
+/** Langit bulat kecil untuk tombol pilih suasana. */
+export const SkyOrb = memo(function SkyOrb({ weather }: { weather: Weather }) {
+  return (
+    <span className="sky-orb" style={VARS[weather]} aria-hidden="true">
+      <svg viewBox="0 0 48 48" focusable="false">
+        <circle cx="32" cy="17" r="7.5" className="sk-sun" />
+        <Cloud x={-1} y={6} s={0.36} cls="sk-cloud" />
+        <path d="M0 34Q13 26 26 32T48 30V48H0Z" className="sk-h1" />
+        <path d="M0 41Q16 34 30 39T48 38V48H0Z" className="sk-h3" />
+      </svg>
+    </span>
+  );
+});
+
 const VB_W = 400;
 const HILL_Y = [0.76, 0.84, 0.92] as const;
 const hillPath = (vbH: number, i: number) => {

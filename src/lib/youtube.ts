@@ -43,6 +43,15 @@ export const linkErrorMessage = (reason: 'invalid' | 'playlist'): string => reas
   ? 'Itu link playlist. Buka salah satu videonya, lalu salin link video itu.'
   : 'Link YouTube tidak dikenali. Contoh: https://youtu.be/xxxxxxxxxxx';
 
+const LOOKS_LIKE_LINK = /^(https?:\/\/|((www|m|music)\.)?(youtube\.com|youtu\.be)(\/|$))/i;
+export type YoutubeInput = { kind: 'video'; videoId: string } | { kind: 'badLink'; reason: 'invalid' | 'playlist' } | { kind: 'term' };
+/** Kolom cari menerima kata dan link sekaligus. Link yang rusak ditolak, supaya tidak memakai jatah pencarian. */
+export function readYoutubeInput(input: string): YoutubeInput {
+  const link = parseYoutubeLink(input);
+  if (link.ok) return { kind: 'video', videoId: link.videoId };
+  return link.reason === 'playlist' || LOOKS_LIKE_LINK.test(input.trim()) ? { kind: 'badLink', reason: link.reason } : { kind: 'term' };
+}
+
 /** Durasi 0 = tidak diketahui (oEmbed tidak memberi durasi). Genre YouTube tidak diketahui; 'pop' hanya menentukan warna langit dan tidak ikut filter genre (lihat hasGenre). */
 export function youtubeTrack(videoId: string, title: string, artist: string, fetchedAt: number, duration = 0): Track {
   return {

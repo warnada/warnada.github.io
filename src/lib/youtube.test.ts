@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { linkErrorMessage, lookupVideo, missingYoutubeIds, parseSavedYoutube, parseYoutubeLink, videoIdOf, YOUTUBE_MAX_AGE_MS, youtubeTrack, youtubeTracks } from './youtube';
+import { linkErrorMessage, lookupVideo, missingYoutubeIds, parseSavedYoutube, parseYoutubeLink, readYoutubeInput, videoIdOf, YOUTUBE_MAX_AGE_MS, youtubeTrack, youtubeTracks } from './youtube';
 import { parseSavedTracks, tracksToSave } from './saved';
 import { hasGenre } from './library';
 
 const ID = 'M7lc1UVf-VE';
 const reply = (status: number, body: unknown = {}) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+
+describe('readYoutubeInput', () => {
+  it('membedakan link, link rusak, dan kata', () => {
+    expect(readYoutubeInput(` https://youtu.be/${ID}?si=abc `)).toEqual({ kind: 'video', videoId: ID });
+    expect(readYoutubeInput(`youtube.com/watch?v=${ID}`)).toEqual({ kind: 'video', videoId: ID });
+    expect(readYoutubeInput('https://www.youtube.com/playlist?list=PL1')).toEqual({ kind: 'badLink', reason: 'playlist' });
+    for (const bad of ['https://youtu.be/x', 'youtube.com', 'm.youtube.com/abc', 'https://example.com/lagu']) expect(readYoutubeInput(bad)).toEqual({ kind: 'badLink', reason: 'invalid' });
+    for (const term of ['sheila on 7', 'dan', 'youtube rewind', 'a.b', '']) expect(readYoutubeInput(term)).toEqual({ kind: 'term' });
+  });
+});
 
 describe('parseYoutubeLink', () => {
   it.each([

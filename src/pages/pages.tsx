@@ -4,7 +4,7 @@ import { GENRES, GENRE_LABEL, type Genre, type Track } from '@/lib/types';
 import { formatSize } from '@/lib/format';
 import { loadLyrics } from '@/lib/catalog';
 import { cacheSupported, canDownload, storageEstimate } from '@/lib/offline';
-import { canPlay, needsConsent, playTrack, toggle, usePlayer } from '@/audio/engine';
+import { canPlay, playTrack, toggle, usePlayer } from '@/audio/engine';
 import { useOnline } from '@/audio/hooks';
 import { jamendo, useLibrary } from '@/store/library';
 import { useSession } from '@/store/session';
@@ -13,17 +13,17 @@ import { hasGenre } from '@/lib/library';
 import { isYoutube } from '@/lib/youtube';
 import { greetingFor, quickPicks } from '@/lib/home';
 import { useSettings } from '@/store/settings';
-import { Art, Chip, Highlight, Skeleton, SongRow, Switch } from '@/components/parts';
+import { Chip, Highlight, Skeleton, SongRow, Switch } from '@/components/parts';
 import { Wada } from '@/components/Wada';
-import { PageSky, SkyMini, TimedSky } from '@/components/Sky';
-import { SKY, weatherFor } from '@/lib/sky';
+import { PageSky, SkyMini, SkyOrb, TimedSky } from '@/components/Sky';
+import { SKY, weatherFor, weatherOf, type Weather } from '@/lib/sky';
+import { MOODS, moodOf, moodQueue } from '@/lib/mood';
 import { Icon } from '@/components/Icon';
 import { InstallBanner } from '@/components/Overlays';
 import { YoutubeMark } from '@/components/Video';
 import { canBrowseYoutube } from '@/store/youtube';
-import { YoutubeSearch, YoutubeSearchBar } from './YoutubeSearch';
+import { useYoutubeSearching, YoutubeSearch, YoutubeSearchBar } from './YoutubeSearch';
 
-const CAROUSEL_MAX = 12;
 const RECENT_ROWS_MAX = 3;
 const SEARCH_DEBOUNCE_MS = 400;
 const URL_SYNC_MS = 500;
@@ -58,6 +58,26 @@ function Loading({ status }: { status: string }) {
   return null;
 }
 
+/** Wada langsung memutar lagu dari langit yang dipilih. */
+function playMood(tracks: Track[], weather: Weather) {
+  const list = tracks.filter((t) => moodOf(t) === weather && canPlay(t));
+  const { currentId, playing, buffering } = usePlayer.getState();
+  if (!playing && !buffering && list.some((t) => t.id === currentId)) { toggle(); return; } // langit yang sedang dijeda: lanjutkan
+  const queue = moodQueue(ids(list), currentId, Math.random());
+  if (queue.length) playTrack(queue[0], queue);
+}
+
+function MoodPicker({ tracks, active }: { tracks: Track[]; active: Weather | null }) {
+  return (
+    <div className="moods" role="group" aria-label="Pilih langit">
+      {MOODS.map(({ weather, label }) => (
+        <button key={weather} type="button" className="mood" aria-pressed={active === weather} disabled={!tracks.some((t) => moodOf(t) === weather && canPlay(t))} onClick={() => playMood(tracks, weather)}>
+          <SkyOrb weather={weather} />{label}
+        </button>))}
+    </div>
+  );
+}
+
 export function Home() {
   const { tracks, status } = useTracks();
   const currentId = usePlayer((s) => s.currentId);
@@ -68,9 +88,8 @@ export function Home() {
 
   const byId = (list: string[]) => list.flatMap((id) => tracks.find((t) => t.id === id) ?? []);
   const recent = byId(history).slice(0, RECENT_ROWS_MAX);
-  const liked = byId(favorites).slice(0, CAROUSEL_MAX);
-  const shelf = quickPicks(tracks, favorites, history, CAROUSEL_MAX);
-  const hero = tracks.find((t) => t.id === currentId) ?? tracks.find((t) => t.id === last?.id) ?? shelf[0];
+  const hero = tracks.find((t) => t.id === currentId) ?? tracks.find((t) => t.id === last?.id) ?? quickPicks(tracks, favorites, history, 1)[0];
+  const weather = hero && weatherOf(hero);
   const isCurrent = !!hero && hero.id === currentId;
   const resumed = !!hero && last?.id === hero.id && last.position > 1;
   const progress = hero && last?.id === hero.id && hero.duration ? Math.min(100, (last.position / hero.duration) * 100) : 0;
@@ -79,23 +98,21 @@ export function Home() {
 
   return (
     <div className="page home">
-      <OfflineNotice />
-      <InstallBanner />
       <Loading status={status} />
       {status === 'ready' && !hero && <Empty title="Belum ada lagu">Katalog masih kosong.</Empty>}
       {!hero && status !== 'ready' && (
         <header className="home__hello">
           <Wada size={64} mood="happy" />
-          <div><p className="hello__greet">{greetingFor(new Date().getHours())}</p><h1>Mau dengar apa?</h1></div>
+          <div><p className="hello__greet">{greetingFor(new Date().getHours())}</p><h1>Lagi ngerasa apa?</h1></div>
         </header>
       )}
-      {hero && (
-        <section className="lhero" data-genre={hero.genre} aria-label="Langit hari ini">
-          <TimedSky className="lhero__sky" weather={weatherFor(hero.genre)} vbH={500} baseFrac={0.7} trackId={hero.id} duration={hero.duration} fallbackT={progress / 100}>
+      {hero && weather && (
+        <section className="lhero" data-weather={weather} aria-label="Langit hari ini">
+          <TimedSky className="lhero__sky" weather={weather} vbH={500} baseFrac={0.7} trackId={hero.id} duration={hero.duration} fallbackT={progress / 100}>
             <div className="lhero__text">
               <p className="hello__greet">{greetingFor(new Date().getHours())}</p>
-              <h1>{SKY[weatherFor(hero.genre)].title}</h1>
-              <p className="lhero__sub">{isYoutube(hero) ? 'Lagu dari YouTube' : `Langit ini memutar ${GENRE_LABEL[hero.genre]}`}</p>
+              <h1>Lagi ngerasa apa?</h1>
+              <p className="lhero__sub">Pilih langitnya, Wada putarkan lagunya</p>
             </div>
             <Wada className="lhero__wada" size={80} mood={running ? 'sing' : 'happy'} bounce={running} />
           </TimedSky>
@@ -104,7 +121,7 @@ export function Home() {
               <button type="button" className="continue__play" aria-label={running ? 'Jeda' : resumed || isCurrent ? 'Lanjutkan' : 'Putar'} onClick={heroAction}><Icon name={running ? 'pause' : 'play'} /></button>
               <Link to="/putar" className="continue__open" aria-label={`Buka pemutar: ${hero.title}`}>
                 <span className="continue__text">
-                  <span className="overline">{isCurrent ? 'Sedang mengudara' : resumed ? 'Terakhir diputar' : `Mix harian · ${tracks.length} lagu`}</span>
+                  <span className="overline">{isYoutube(hero) ? 'Dari YouTube' : SKY[weather].title}</span>
                   <span className="continue__title" style={{ display: 'block' }}>{hero.title}</span>
                   <span className="caption" style={{ display: 'block' }}>{hero.artist}</span>
                 </span>
@@ -114,27 +131,13 @@ export function Home() {
         </section>
       )}
       {loadingRemote && <p className="caption" role="status">Memuat lagu dari Jamendo…</p>}
-      {!!tracks.length && <>
-        <section className="section" aria-labelledby="mood-h"><div className="section__head"><h2 id="mood-h">Suasana</h2><Link to="/cari" className="section__more">Jelajahi</Link></div>
-          <div className="chips">{GENRES.map((g) => <Link key={g} to={`/cari?genre=${g}`} className="wd-chip wd-chip--dot"><i style={{ background: SKY[weatherFor(g)].sun }} aria-hidden="true" />{GENRE_LABEL[g]}</Link>)}</div></section>
-        <Shelf title="Untukmu" tracks={shelf} all={tracks} />
-        {!!recent.length && <section className="section"><div className="section__head"><h2>Baru diputar</h2><Link to="/pustaka" className="section__more">Pustaka</Link></div>
-          <div className="list list--grid">{recent.map((t) => <SongRow key={t.id} track={t} queue={ids(tracks)} />)}</div></section>}
-        {!!liked.length && <Shelf title="Disukai" tracks={liked} all={tracks} more={{ to: '/pustaka', label: 'Lihat semua' }} />}
-      </>}
+      {!!tracks.length && <MoodPicker tracks={tracks} active={hero ? moodOf(hero) : null} />}
+      {/* di bawah langit: di HP langit naik ke balik topbar, jadi apa pun di atasnya tertimpa */}
+      <OfflineNotice />
+      <InstallBanner />
+      {!!recent.length && <section className="section"><div className="section__head"><h2>Baru diputar</h2><Link to="/pustaka" className="section__more">Pustaka</Link></div>
+        <div className="list list--grid">{recent.map((t) => <SongRow key={t.id} track={t} queue={ids(tracks)} />)}</div></section>}
     </div>
-  );
-}
-
-function Shelf({ title, tracks, all, more }: { title: string; tracks: Track[]; all: Track[]; more?: { to: string; label: string } }) {
-  return (
-    <section className="section">
-      <div className="section__head"><h2>{title}</h2>{more && <Link to={more.to} className="section__more">{more.label}</Link>}</div>
-      <div className="hscroll">{tracks.map((t) => (
-        <button key={t.id} type="button" className="card" disabled={!canPlay(t) && !needsConsent(t)} onClick={() => playTrack(t.id, ids(all))}>
-          <Art genre={t.genre} src={t.artwork} /><span className="card__title">{t.title}</span><span className="caption">{needsConsent(t) ? 'Perlu persetujuan' : t.artist}</span>
-        </button>))}</div>
-    </section>
   );
 }
 
@@ -211,6 +214,7 @@ export function Search({ active = true }: { active?: boolean }) {
   const [params, setParams] = useSearchParams();
   const genre = readGenre(params.get('genre'));
   const youtube = active && readSource(params.get('sumber')) === 'youtube';
+  const searching = useYoutubeSearching() && youtube;
   const [q, setQ] = useState(params.get('q') ?? '');
   const inputRef = useRef<HTMLInputElement>(null);
   const recent = useSession((s) => s.recentSearches);
@@ -289,12 +293,12 @@ export function Search({ active = true }: { active?: boolean }) {
   }, []);
 
   return (
-    <div className="page search">
-      <PageSky weather={skyWeather} title="Cari di langit" sub={youtube ? (canBrowseYoutube ? 'Cari lagu atau artis di YouTube' : 'Putar lagu dari link YouTube') : 'Judul, artis, atau potongan lirik'} />
-      <div className="seg search__source" role="group" aria-label="Sumber lagu">
+    <div className="page search" data-source={youtube ? 'youtube' : 'warnada'}>
+      {!searching && <PageSky weather={skyWeather} title={youtube ? 'Mau dengar apa?' : 'Cari di langit'} sub={!youtube ? 'Judul, artis, atau potongan lirik' : canBrowseYoutube ? undefined : 'Putar lagu dari link YouTube'} />}
+      {!searching && <div className="seg search__source" role="group" aria-label="Sumber lagu">
         <button type="button" aria-pressed={!youtube} onClick={() => setSource('warnada')}>Warnada</button>
         <button type="button" aria-pressed={youtube} onClick={() => setSource('youtube')}><YoutubeMark />YouTube</button>
-      </div>
+      </div>}
       {youtube && <YoutubeSearchBar />}
       {!youtube && <div className="searchhead">
         <form role="search" onSubmit={submit}>

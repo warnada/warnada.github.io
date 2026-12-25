@@ -14,7 +14,7 @@ export function searchNotice(kind: BrowseError, now: number, timeZone?: string):
     case 'network': return { title: 'YouTube tidak bisa dihubungi', body: 'Cek koneksi atau pemblokir iklan, lalu cari lagi.' };
     case 'offline': return { title: 'Kamu sedang offline', body: 'Pencarian YouTube perlu internet.' };
     case 'offlineMode': return { title: 'Mode offline aktif', body: OFFLINE_MODE };
-    case 'link': return { title: 'Itu link, bukan kata pencarian', body: 'Tempel di kolom link di bawah ini, lalu tekan Putar.' };
+    case 'link': return { title: 'Itu link, bukan kata pencarian', body: 'Tempel link satu video di kolom cari, lalu tekan Putar.' };
     case 'short': return { title: 'Kata terlalu pendek', body: `Ketik minimal ${TERM_MIN} huruf.` };
     case 'failed': return { title: 'Pencarian gagal', body: 'YouTube sedang bermasalah. Coba lagi nanti.' };
   }
