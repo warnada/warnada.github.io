@@ -8,6 +8,8 @@ import { createJamendoSource } from '@/lib/jamendo';
 import { JAMENDO_CLIENT_ID, LICENSE_POLICY } from '@/config';
 import { adoptGenres } from '@/lib/saved';
 import { lookupVideo, missingYoutubeIds, YOUTUBE_ID_PREFIX } from '@/lib/youtube';
+import { PLAYLISTS_KEY, usePlaylists } from './playlists';
+import { forgetYoutubeQueue } from './queue';
 import { forgetYoutubeTracks, readSavedTracks, saveTracks } from './saved';
 import { useSettings } from './settings';
 import { useSession } from './session';
@@ -93,16 +95,26 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   forgetYoutube() {
     forgetYoutubeTracks();
     forgetYoutubeBrowse();
+    forgetYoutubeQueue();
     set((s) => ({ tracks: s.tracks.filter((t) => t.source !== 'youtube') }));
-    useSession.getState().forget((id) => id.startsWith(YOUTUBE_ID_PREFIX));
+    const fromYoutube = (id: string) => id.startsWith(YOUTUBE_ID_PREFIX);
+    useSession.getState().forget(fromYoutube);
+    usePlaylists.getState().forget(fromYoutube);
   }
 }));
 
-/** Ambil ulang data video yang masih dipakai tetapi simpanannya sudah lewat 30 hari. Video yang sudah dihapus dilewati. */
-async function refreshYoutube() {
-  if (!useSettings.getState().youtube || !navigator.onLine) return;
+const playlistIds = () => usePlaylists.getState().lists.flatMap((p) => p.ids);
+
+/** Ambil ulang data video yang masih dipakai tetapi simpanannya sudah lewat 30 hari. */
+function refreshYoutube() {
   const { favorites, history, last } = useSession.getState();
-  const ids = missingYoutubeIds([...(last ? [last.id] : []), ...history, ...favorites], useLibrary.getState().tracks).slice(0, REFRESH_MAX);
+  return refreshVideos([...(last ? [last.id] : []), ...history, ...favorites, ...playlistIds()], REFRESH_MAX);
+}
+
+/** Lengkapi data video yang hilang dari koleksi. Video yang sudah dihapus dilewati. */
+export async function refreshVideos(used: string[], max = Infinity) {
+  if (!useSettings.getState().youtube || !navigator.onLine) return;
+  const ids = missingYoutubeIds(used, useLibrary.getState().tracks).slice(0, max);
   for (let i = 0; i < ids.length; i += REFRESH_BATCH) {
     const found = await Promise.allSettled(ids.slice(i, i + REFRESH_BATCH).map((id) => lookupVideo(id)));
     if (!useSettings.getState().youtube) return; // persetujuan dicabut selama menunggu
@@ -118,8 +130,16 @@ function persistSavedTracks() {
   const { status, tracks, downloaded } = useLibrary.getState();
   if (status !== 'ready') return;
   const { favorites, history, last } = useSession.getState();
-  saveTracks(tracks, new Set([...downloaded, ...favorites, ...history, ...(last ? [last.id] : [])]));
+  saveTracks(tracks, new Set([...downloaded, ...favorites, ...history, ...(last ? [last.id] : []), ...playlistIds()]));
 }
 useLibrary.subscribe((s, p) => { if (s.status !== p.status || s.tracks !== p.tracks || s.downloaded !== p.downloaded) persistSavedTracks(); });
 // posisi putar berubah tiap beberapa detik; hanya perubahan daftar lagu yang perlu disimpan
 useSession.subscribe((s, p) => { if (s.favorites !== p.favorites || s.history !== p.history || s.last?.id !== p.last?.id) persistSavedTracks(); });
+usePlaylists.subscribe((s, p) => { if (s.lists !== p.lists) persistSavedTracks(); });
+
+/** Playlist diubah di tab lain: pakai versi itu, supaya perubahan berikutnya di sini tidak menimpanya dengan salinan lama. */
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => {
+  if (e.key !== null && e.key !== PLAYLISTS_KEY) return;
+  void usePlaylists.persist.rehydrate();
+  if (useLibrary.getState().status === 'ready') useLibrary.getState().addTracks(readSavedTracks());
+});
