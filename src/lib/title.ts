@@ -7,6 +7,6 @@ export function pageTitle(pathname: string, now: NowPlaying | null): string {
   if (now?.playing) return `▶ ${now.title} · ${now.artist}`;
   if (pathname === '/') return HOME_TITLE;
   if (pathname === '/putar') return 'Pemutar · Warnada';
-  const t = TITLES[pathname];
+  const t = pathname.startsWith('/playlist/') ? 'Playlist' : TITLES[pathname];
   return t ? `${t} · Warnada` : 'Halaman tidak ditemukan · Warnada';
 }

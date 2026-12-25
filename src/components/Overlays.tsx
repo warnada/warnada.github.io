@@ -4,7 +4,7 @@ import { useSettings } from '@/store/settings';
 import { dismissToast, useUi } from '@/store/ui';
 import { GOOGLE_PRIVACY_URL, YOUTUBE_TERMS_URL } from '@/lib/youtube';
 import { AccentSwatches, Switch } from './parts';
-import { QueueList } from './Player';
+import { QueueList, SaveQueue } from './Player';
 import { SheetFrame } from './Sheet';
 import { Icon } from './Icon';
 
@@ -114,7 +114,7 @@ export function QueueSheet() {
   if (!open) return null;
   return (
     <SheetFrame labelId="antrean-h" onClose={closeQueue}>
-      <h2 id="antrean-h">Antrean</h2>
+      <div className="sheet__head"><h2 id="antrean-h">Antrean</h2><SaveQueue /></div>
       <QueueList large />
       <button type="button" className="wd-btn wd-btn--ghost" onClick={closeQueue}>Tutup</button>
     </SheetFrame>

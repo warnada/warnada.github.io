@@ -66,3 +66,11 @@ export function sanitizePlaylists(raw: unknown): Playlist[] {
   }
   return out.slice(0, PLAYLIST_MAX);
 }
+
+/** Lagu di `first` (disukai, lalu riwayat) lebih dulu, sisanya sesuai urutan koleksi. */
+export function suggestOrder<T extends { id: string }>(tracks: T[], first: string[]): T[] {
+  const byId = new Map(tracks.map((t) => [t.id, t]));
+  const wanted = [...new Set(first)].flatMap((id) => byId.get(id) ?? []);
+  const taken = new Set(wanted);
+  return [...wanted, ...tracks.filter((t) => !taken.has(t))];
+}

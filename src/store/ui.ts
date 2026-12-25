@@ -1,14 +1,19 @@
 import { create } from 'zustand';
 import type { Track } from '@/lib/types';
 
-/** Isi lembar daftar. Lagunya dibawa utuh supaya judulnya tetap tampil walau daftar asalnya berganti. */
-export type ListSheet = { kind: 'track'; track: Track };
+/** Isi lembar daftar. Lagunya dibawa utuh supaya tetap tampil dan tersimpan walau daftar asalnya berganti. */
+export type ListSheet =
+  /** menu lagu; `playlistId` bila dibuka dari halaman playlist */
+  | { kind: 'track'; track: Track; playlistId?: string }
+  /** nama playlist: ganti nama bila ada `playlistId`, selain itu buat baru berisi `tracks` */
+  | { kind: 'name'; playlistId?: string; tracks?: Track[] }
+  | { kind: 'add' | 'playlist'; playlistId: string };
 
 interface UiState {
   toast: { id: number; text: string; action?: { label: string; run: () => void } } | null;
   themeSheet: boolean;
   queueSheet: boolean;
-  /** menu lagu; null = tertutup */
+  /** menu lagu atau playlist; null = tertutup */
   listSheet: ListSheet | null;
   /** lembar persetujuan YouTube */
   youtubeSheet: boolean;

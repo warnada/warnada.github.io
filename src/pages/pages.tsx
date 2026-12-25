@@ -23,6 +23,7 @@ import { Icon } from '@/components/Icon';
 import { InstallBanner } from '@/components/Overlays';
 import { SleepRow } from '@/components/Sleep';
 import { BekalCard } from '@/components/Bekal';
+import { PlaylistShelf } from '@/components/Playlist';
 import { Trail } from '@/components/Trail';
 import { YoutubeMark } from '@/components/Video';
 import { canBrowseYoutube } from '@/store/youtube';
@@ -65,7 +66,7 @@ function useDeferredTracks() {
   }, [view.tracks]);
   return view;
 }
-function Loading({ status }: { status: string }) {
+export function Loading({ status }: { status: string }) {
   if (status === 'error') return (
     <div className="empty" role="alert"><h2>Katalog belum bisa dimuat</h2><p>Cek koneksimu, lalu coba lagi.</p>
       <button type="button" className="wd-btn wd-btn--accent" onClick={() => void useLibrary.getState().retry()}>Coba lagi</button></div>
@@ -171,6 +172,7 @@ export function Library() {
     <div className="page">
       <PageSky weather={f !== 'semua' && f !== 'disukai' && f !== 'offline' ? weatherFor(f) : 'dusk'} title="Pustaka" sub={status === 'ready' ? `${list.length} lagu` : undefined} />
       <Trail />
+      <PlaylistShelf />
       <div className="chips" role="group" aria-label="Filter">
         <Chip active={f === 'semua'} onClick={() => setF('semua')}>Semua</Chip>
         <Chip active={f === 'disukai'} onClick={() => setF('disukai')}>Disukai</Chip>

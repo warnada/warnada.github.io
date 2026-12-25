@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addToPlaylist, cleanName, dropTracks, insertPlaylist, moveTo, newPlaylistId, PLAYLIST_MAX, PLAYLIST_NAME_MAX, PLAYLIST_TRACKS_MAX, removeFromPlaylist, renamePlaylist, reorderPlaylist, sanitizePlaylists, type Playlist } from './playlists';
+import { addToPlaylist, cleanName, dropTracks, insertPlaylist, moveTo, newPlaylistId, PLAYLIST_MAX, PLAYLIST_NAME_MAX, PLAYLIST_TRACKS_MAX, removeFromPlaylist, renamePlaylist, reorderPlaylist, sanitizePlaylists, suggestOrder, type Playlist } from './playlists';
 
 const lists: Playlist[] = [{ id: 'p1', name: 'Pagi', ids: ['a', 'b', 'c'] }, { id: 'p2', name: 'Malam', ids: ['yt-x', 'a'] }];
 const ids = (l: Playlist[], id = 'p1') => l.find((p) => p.id === id)?.ids;
@@ -74,5 +74,13 @@ describe('sanitizePlaylists', () => {
     const raw = [null, 5, { id: 'p1' }, { id: 'a/b', name: 'x', ids: [] }, { id: 'p1', name: 'Ok', ids: ['a', 3, 'a', ''] }, { id: 'p1', name: 'Kembar', ids: [] }, { id: 'p2', name: 'Tanpa lagu', ids: 'rusak' }];
     expect(sanitizePlaylists(raw)).toEqual([{ id: 'p1', name: 'Ok', ids: ['a'] }, { id: 'p2', name: 'Tanpa lagu', ids: [] }]);
     expect(sanitizePlaylists('rusak')).toEqual([]);
+  });
+});
+
+describe('suggestOrder', () => {
+  it('disukai dan riwayat dulu tanpa kembar, id yang tidak dikenal dilewati', () => {
+    const t = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
+    expect(suggestOrder(t, ['c', 'x', 'b', 'c']).map((x) => x.id)).toEqual(['c', 'b', 'a', 'd']);
+    expect(suggestOrder(t, [])).toEqual(t);
   });
 });

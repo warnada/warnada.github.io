@@ -73,12 +73,14 @@ export function RowArt({ track }: { track: Track }) {
   );
 }
 
-export function MenuButton({ track, className = '' }: { track: Track; className?: string }) {
-  return <button type="button" className={`icon-btn more ${className}`} aria-haspopup="dialog" aria-label={`Menu ${track.title}`} onClick={() => openListSheet({ kind: 'track', track })}><Icon name="more" /></button>;
+export function MenuButton({ track, playlistId, className = '' }: { track: Track; playlistId?: string; className?: string }) {
+  return <button type="button" className={`icon-btn more ${className}`} aria-haspopup="dialog" aria-label={`Menu ${track.title}`} onClick={() => openListSheet({ kind: 'track', track, playlistId })}><Icon name="more" /></button>;
 }
 
-/** `sourceShown`: daftarnya sudah berlabel sumber, jadi "YouTube" tidak diulang di tiap baris. `queue` harus larik yang stabil (useMemo) agar memo bekerja. `menu={false}` untuk baris yang sudah punya tombol lain. */
-export const SongRow = memo(function SongRow({ track, queue, showAlbum, highlight, sourceShown, menu = true }: { track: Track; queue: string[]; showAlbum?: boolean; highlight?: string; sourceShown?: boolean; menu?: boolean }) {
+interface SongProps { track: Track; queue: string[]; showAlbum?: boolean; highlight?: string; sourceShown?: boolean }
+
+/** Tombol putar satu lagu. `sourceShown`: daftarnya sudah berlabel sumber, jadi "YouTube" tidak diulang di tiap baris. `queue` harus larik yang stabil (useMemo) agar memo bekerja. */
+export const SongButton = memo(function SongButton({ track, queue, showAlbum, highlight, sourceShown }: SongProps) {
   const downloaded = useLibrary((s) => s.downloaded.has(track.id));
   const current = usePlayer((s) => s.currentId === track.id);
   useSettings((s) => s.youtube); useOnline(); useSettings((s) => s.offlineMode); // re-render saat status berubah
@@ -87,15 +89,23 @@ export const SongRow = memo(function SongRow({ track, queue, showAlbum, highligh
   const consent = needsConsent(track);
   const detail = consent ? 'Perlu persetujuan' : !playable ? (videoId ? 'Perlu internet' : 'Belum diunduh') : videoId ? (sourceShown ? null : 'YouTube') : showAlbum ? track.album : formatTime(track.duration);
   return (
+    <button type="button" className="wd-row" disabled={!playable && !consent} aria-current={current} onClick={() => playTrack(track.id, queue)}>
+      <RowArt track={track} />
+      <span className="wd-row__text">
+        <span className="wd-row__title"><Highlight text={track.title} term={highlight} /></span>
+        <span className="wd-row__meta"><Highlight text={track.artist} term={highlight} />{detail && ` · ${detail}`}</span>
+      </span>
+      <span className="wd-row__end">{downloaded && <Icon name="check" aria-label="Tersedia offline" role="img" />}</span>
+    </button>
+  );
+});
+
+/** `menu={false}` untuk baris yang sudah punya tombol lain. */
+export const SongRow = memo(function SongRow({ menu = true, ...song }: SongProps & { menu?: boolean }) {
+  const { track } = song;
+  return (
     <div className="row-wrap">
-      <button type="button" className="wd-row" disabled={!playable && !consent} aria-current={current} onClick={() => playTrack(track.id, queue)}>
-        <RowArt track={track} />
-        <span className="wd-row__text">
-          <span className="wd-row__title"><Highlight text={track.title} term={highlight} /></span>
-          <span className="wd-row__meta"><Highlight text={track.artist} term={highlight} />{detail && ` · ${detail}`}</span>
-        </span>
-        <span className="wd-row__end">{downloaded && <Icon name="check" aria-label="Tersedia offline" role="img" />}</span>
-      </button>
+      <SongButton {...song} />
       <span className="row-acts"><FavoriteButton id={track.id} title={track.title} />{menu && <MenuButton track={track} className="icon-btn--slim" />}</span>
     </div>
   );

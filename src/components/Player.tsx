@@ -8,7 +8,7 @@ import { formatTime } from '@/lib/format';
 import { cycleRepeat, currentTrack, moveQueueItem, next, playTrack, prev, removeQueueItem, seek, toggle, toggleShuffle, trackById, usePlayer } from '@/audio/engine';
 import { useLyricIndex, useTime } from '@/audio/hooks';
 import { useLibrary } from '@/store/library';
-import { useUi } from '@/store/ui';
+import { openListSheet, useUi } from '@/store/ui';
 import { useSwipe } from '@/lib/useSwipe';
 import { Art, FavoriteButton, MenuButton, RowArt } from './parts';
 import { SortHandle, useSortable } from './Sort';
@@ -186,7 +186,7 @@ export function LyricPanel() {
         <VideoSlot track={track} />
         <div><strong>{track.title}</strong><div className="caption">{track.artist}</div></div>
         <YoutubeSource track={track} />
-        <h2>Antrean</h2>
+        <div className="section__head"><h2>Antrean</h2><SaveQueue /></div>
         <div className="lyricpanel__queue"><QueueList /></div>
       </div>
     </aside>
@@ -206,12 +206,21 @@ export function LyricPanel() {
           </div>
           <Lyrics />
         </>
-      ) : <div className="lyricpanel__queue"><QueueList /></div>}
+      ) : <><div className="lyricpanel__save"><SaveQueue /></div><div className="lyricpanel__queue"><QueueList /></div></>}
     </aside>
   );
 }
 
 /** Daftar antrean: ketuk untuk memutar, × untuk menghapus, pegangan untuk mengurutkan. Lagu yang sedang diputar tidak bisa dihapus. `large` = gambar video ukuran penuh. */
+/** Lagu yang datanya tidak dikenal dilewati. */
+const queueTracks = () => usePlayer.getState().queue.flatMap((id) => trackById(id) ?? []);
+
+export function SaveQueue() {
+  const empty = usePlayer((s) => !s.queue.length);
+  if (empty) return null;
+  return <button type="button" className="section__more" onClick={() => openListSheet({ kind: 'name', tracks: queueTracks() })}>Simpan jadi playlist</button>;
+}
+
 export function QueueList({ large = false }: { large?: boolean }) {
   const queue = usePlayer((s) => s.queue);
   const currentId = usePlayer((s) => s.currentId);
