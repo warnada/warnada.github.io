@@ -15,6 +15,7 @@ import { ConsentSheet, QueueSheet, ThemeSheet, Toast, useInstall } from '@/compo
 import { ListSheet } from '@/components/ListSheet';
 import { SleepSheet } from '@/components/Sleep';
 import { ReceivedLetter, SendSheet } from '@/components/Letter';
+import { MiniWindow } from '@/components/MiniWindow';
 import { VideoStage } from '@/components/Video';
 import { TabPager } from '@/components/TabPager';
 import { PlaylistPage } from '@/pages/PlaylistPage';
@@ -148,6 +149,7 @@ export default function App() {
         <Route path="*" element={<Shell />} />
       </Routes>
       <VideoStage />
+      <MiniWindow />
       <ThemeSheet />
       <QueueSheet />
       <ListSheet />

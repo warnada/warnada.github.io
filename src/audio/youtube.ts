@@ -22,27 +22,38 @@ const API_URL = 'https://www.youtube.com/iframe_api';
 const API_TIMEOUT_MS = 15000;
 const STATES: Record<number, VideoState> = { 0: 'ended', 1: 'playing', 2: 'paused', 3: 'loading' };
 
-let api: Promise<YtNamespace> | null = null;
-function loadApi(): Promise<YtNamespace> {
-  api ??= new Promise<YtNamespace>((resolve, reject) => {
-    const w = window as YtWindow;
-    const script = document.createElement('script');
-    const fail = () => { clearTimeout(timer); api = null; script.remove(); reject(new Error('iframe api')); }; // boleh dicoba lagi
-    const timer = window.setTimeout(fail, API_TIMEOUT_MS);
+/** Satu API per jendela: pemutar hanya mendengar pesan yang masuk ke jendela tempat API-nya dimuat. */
+const apis = new WeakMap<Document, Promise<YtNamespace>>();
+function loadApi(doc: Document): Promise<YtNamespace> {
+  const known = apis.get(doc);
+  if (known) return known;
+  const api = new Promise<YtNamespace>((resolve, reject) => {
+    const w = doc.defaultView as YtWindow;
+    const script = doc.createElement('script');
+    const fail = () => { clearTimeout(timer); apis.delete(doc); script.remove(); reject(new Error('iframe api')); }; // boleh dicoba lagi
+    const timer = setTimeout(fail, API_TIMEOUT_MS);
     w.onYouTubeIframeAPIReady = () => { clearTimeout(timer); if (w.YT) resolve(w.YT); else fail(); };
     script.onerror = fail;
     script.src = API_URL;
-    document.head.append(script);
+    doc.head.append(script);
   });
+  apis.set(doc, api);
   return api;
 }
 
-let host: HTMLElement | null = null;
-export const setYoutubeHost = (el: HTMLElement | null) => { host = el; };
+let stageHost: HTMLElement | null = null;
+let miniHost: HTMLElement | null = null;
+export const setYoutubeHost = (el: HTMLElement | null) => { stageHost = el; };
+/** Tempat pemutar di jendela mini; menang atas yang di halaman. Lepas dulu pemutarnya sebelum mengganti tempat. */
+export const setMiniHost = (el: HTMLElement | null) => { miniHost = el; };
+export const inMini = () => !!miniHost;
+const currentHost = () => miniHost ?? stageHost;
 
 export function createYoutube(handlers: YoutubeHandlers) {
   let player: YtPlayer | null = null;
   let ready = false;
+  /** Video ini sudah pernah berputar. Sebelum itu pemutar melaporkan detik 0, bukan posisi yang diminta. */
+  let started = false;
   let wanted: { videoId: string; startSeconds: number } | null = null;
   /** Bagian dari volume pilihan pengguna di pemutar YouTube: 1 = tidak diubah. */
   let level = 1;
@@ -60,25 +71,27 @@ export function createYoutube(handlers: YoutubeHandlers) {
     wanted = null; ready = false;
     try { player?.destroy(); } catch { /* iframe sudah hilang */ }
     player = null;
-    host?.replaceChildren();
+    currentHost()?.replaceChildren();
   };
   const fail = (code: number | null) => { stop(); handlers.onError(code); };
 
   async function load(videoId: string, startSeconds = 0) {
     const mine = wanted = { videoId, startSeconds };
+    started = false;
     if (player) { if (ready) player.loadVideoById(mine); return; } // belum siap: onReady memakai wanted terbaru
-    let YT: YtNamespace;
-    try { YT = await loadApi(); } catch { if (wanted === mine) fail(null); return; }
-    if (wanted !== mine) return; // sudah diganti lagu lain selama menunggu
+    const host = currentHost();
     if (!host) { fail(null); return; }
-    const el = document.createElement('div');
+    let YT: YtNamespace;
+    try { YT = await loadApi(host.ownerDocument); } catch { if (wanted === mine) fail(null); return; }
+    if (wanted !== mine) return; // sudah diganti lagu lain selama menunggu
+    const el = host.ownerDocument.createElement('div');
     host.replaceChildren(el);
     const current: YtPlayer = new YT.Player(el, {
       host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%',
       playerVars: { playsinline: 1, rel: 0, origin: location.origin },
       events: {
         onReady: () => { if (player !== current || !wanted) return; ready = true; applyLevel(); current.loadVideoById(wanted); },
-        onStateChange: (e: { data: number }) => { const s = STATES[e.data]; if (player === current && ready && s) handlers.onState(s); },
+        onStateChange: (e: { data: number }) => { const s = STATES[e.data]; if (player !== current || !ready || !s) return; if (s === 'playing') started = true; handlers.onState(s); },
         onError: (e: { data: number }) => { if (player === current) fail(e.data); },
         onAutoplayBlocked: () => { if (player === current) handlers.onBlocked(); }
       }
@@ -92,8 +105,8 @@ export function createYoutube(handlers: YoutubeHandlers) {
     play: () => { if (ready) player?.playVideo(); },
     pause: () => { if (ready) player?.pauseVideo(); },
     setLevel: (next: number) => { if (next !== level) { level = next; applyLevel(); } },
-    seek: (sec: number) => { if (ready) player?.seekTo(sec, true); else if (wanted) wanted.startSeconds = sec; },
-    time: () => (ready ? player?.getCurrentTime() ?? 0 : wanted?.startSeconds ?? 0),
+    seek: (sec: number) => { if (wanted && !started) wanted.startSeconds = sec; if (ready) player?.seekTo(sec, true); },
+    time: () => (ready && started ? player?.getCurrentTime() ?? 0 : wanted?.startSeconds ?? 0),
     duration: () => (ready ? player?.getDuration() ?? 0 : 0)
   };
 }

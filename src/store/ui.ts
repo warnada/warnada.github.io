@@ -27,11 +27,13 @@ interface UiState {
   videoSlot: HTMLElement | null;
   /** tempat video di lembar yang sedang terbuka; menang atas videoSlot */
   sheetSlot: HTMLElement | null;
+  /** jendela mini yang memuat video YouTube; null = tertutup */
+  mini: Window | null;
   lyricsPanel: boolean;
   panelTab: 'lyrics' | 'queue';
   setUi: (p: Partial<Omit<UiState, 'setUi'>>) => void;
 }
-export const useUi = create<UiState>((set) => ({ toast: null, themeSheet: false, queueSheet: false, listSheet: null, youtubeSheet: false, sleepSheet: false, letterTrack: null, letterOpen: false, videoSlot: null, sheetSlot: null, lyricsPanel: true, panelTab: 'lyrics', setUi: (p) => set(p) }));
+export const useUi = create<UiState>((set) => ({ toast: null, themeSheet: false, queueSheet: false, listSheet: null, youtubeSheet: false, sleepSheet: false, letterTrack: null, letterOpen: false, videoSlot: null, sheetSlot: null, mini: null, lyricsPanel: true, panelTab: 'lyrics', setUi: (p) => set(p) }));
 
 /** Ada lembar atau layar penuh yang terbuka di atas halaman. */
 export const sheetOpen = (s: Pick<UiState, 'themeSheet' | 'queueSheet' | 'listSheet' | 'youtubeSheet' | 'sleepSheet' | 'letterTrack' | 'letterOpen'>) => s.themeSheet || s.queueSheet || !!s.listSheet || s.youtubeSheet || s.sleepSheet || !!s.letterTrack || s.letterOpen;

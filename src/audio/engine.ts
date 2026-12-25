@@ -43,27 +43,31 @@ let keepStopped = false;
 const jumpListeners = new Set<() => void>();
 const jumped = () => jumpListeners.forEach((cb) => cb());
 const onYoutube = () => isYoutube(currentTrack());
-/** Aturan YouTube: video hanya boleh diputar saat terlihat. */
-const videoVisible = () => !document.hidden && !videoCovered(useUi.getState());
+/** Aturan YouTube: video hanya boleh diputar saat terlihat, di halaman ini atau di jendela mini. */
+const videoVisible = () => { const ui = useUi.getState(); return ui.mini ? !ui.mini.document.hidden : !document.hidden && !videoCovered(ui); };
+const videoHidden = () => (useUi.getState().mini?.document ?? document).hidden;
+const videoActive = () => { const { video } = usePlayer.getState(); return video === 'playing' || video === 'loading'; };
 const canResumeVideo = () => !keepStopped && usePlayer.getState().video !== 'off' && videoVisible();
 
 let askedId = 0;
+/** Tawaran yang menetap sampai video berputar lagi. */
+const offer = (text: string) => { askedId = toast(text, { label: 'Lanjutkan', run: () => { if (usePlayer.getState().video !== 'playing') toggle(); } }, 0); };
+/** Video baru kembali dari jendela mini. Bila jendelanya ditutup lewat tombol X, Chrome meminta klik lagi di halaman. */
+let cameBack = false;
 const away = createAway({
   pause: () => pauseVideo(),
   resume: () => yt.play(),
   canResume: canResumeVideo,
   isPaused: () => usePlayer.getState().video === 'paused',
-  ask: () => {
-    askedId = toast(`Musik YouTube dijeda saat kamu keluar. Lanjut dari ${formatTime(getTime())}.`, { label: 'Lanjutkan', run: () => { if (usePlayer.getState().video === 'paused') toggle(); } }, 0);
-  },
+  ask: () => offer(`Musik YouTube dijeda saat kamu keluar. Lanjut dari ${formatTime(getTime())}.`),
   unask: () => { if (askedId) dismissToast(askedId); askedId = 0; }
 });
 
 const yt = createYoutube({
   onState: (s) => {
     const was = usePlayer.getState().video;
-    if (s === 'playing' && !videoVisible()) { if (document.hidden) away.startedHidden(); yt.pause(); return; }
-    if (s === 'playing') away.settle();
+    if (s === 'playing' && !videoVisible()) { if (videoHidden()) away.startedHidden(); yt.pause(); return; }
+    if (s === 'playing') { cameBack = false; away.settle(); }
     usePlayer.setState({ video: s, playing: s === 'playing' || (s === 'loading' && usePlayer.getState().playing), buffering: s === 'loading' });
     if (s === 'playing') { usePlayer.setState({ duration: yt.duration() || 0 }); jumped(); }
     if (s === 'paused' && was !== 'paused') savePosition(true);
@@ -76,7 +80,12 @@ const yt = createYoutube({
     if (code === null) toast('Pemutar YouTube gagal dimuat. Cek koneksi atau pemblokir iklan, lalu coba lagi.');
     else toast(playerErrorMessage(code), videoId ? { label: 'Buka di YouTube', run: () => window.open(watchUrl(videoId), '_blank') } : undefined, 8000);
   },
-  onBlocked: () => { usePlayer.setState({ playing: false, buffering: false }); if (!away.blocked()) toast('Ketuk videonya untuk mulai memutar.'); }
+  onBlocked: () => {
+    usePlayer.setState({ playing: false, buffering: false });
+    if (away.blocked() || useUi.getState().mini) return; // jendela mini punya ajakan sendiri
+    if (cameBack) offer(`Video sudah kembali ke halaman. Lanjut dari ${formatTime(getTime())}.`);
+    else toast('Ketuk videonya untuk mulai memutar.');
+  }
 });
 
 export const getTime = () => (onYoutube() ? (yt.loaded() ? yt.time() : resumeAt) : audio.currentTime);
@@ -127,7 +136,7 @@ export function playTrack(id: string, queue?: string[]) {
 function playVideo(videoId: string, at = 0) {
   audio.pause();
   resumeAt = at;
-  useUi.setState({ sleepSheet: false, letterTrack: null, letterOpen: false }); // layar tidur dan surat menutupi video, jadi ditutup dulu
+  if (!useUi.getState().mini) useUi.setState({ sleepSheet: false, letterTrack: null, letterOpen: false }); // layar tidur dan surat menutupi video, jadi ditutup dulu
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = null; // iframe YouTube mengatur miliknya sendiri
   usePlayer.setState({ video: 'loading', playing: false, buffering: true, duration: 0 });
   void yt.load(videoId, at);
@@ -136,8 +145,38 @@ function playVideo(videoId: string, at = 0) {
 function stopVideo() {
   if (usePlayer.getState().video === 'off') return;
   yt.stop();
+  cameBack = false;
   away.settle();
   usePlayer.setState({ video: 'off' });
+}
+/** Jendela mini ditutup saat aplikasi tidak terlihat: video ini diputar lagi begitu aplikasi dibuka. */
+let playOnReturn: string | null = null;
+/** Pindahkan video ke tempat lain (halaman <-> jendela mini). Pemutarnya dimuat ulang, jadi posisinya dibawa. */
+export function moveVideo(place: () => void, play = videoActive()) {
+  const { currentId, video } = usePlayer.getState();
+  const videoId = currentId && videoIdOf(currentId);
+  if (!videoId || video === 'off') { place(); return; }
+  meter.sync();
+  savePosition(true);
+  const at = getTime();
+  stopVideo();
+  place();
+  away.drop();
+  resumeAt = at;
+  if (play && videoVisible()) { cameBack = !useUi.getState().mini; playVideo(videoId, at); return; }
+  if (play && videoHidden()) playOnReturn = currentId;
+  usePlayer.setState({ playing: false, buffering: false });
+}
+const returnListeners = new Set<() => void>();
+/** Dipanggil saat pengguna kembali dan video yang dijeda karena ditinggalkan diminta lanjut. */
+export const onVideoReturn = (cb: () => void) => { returnListeners.add(cb); };
+/** Jendela yang memuat video disembunyikan atau tampil lagi. */
+export function videoVisibility() {
+  if (videoHidden()) { savePosition(true); away.hide(); return; }
+  const id = playOnReturn;
+  playOnReturn = null;
+  if (id && id === usePlayer.getState().currentId && usePlayer.getState().video === 'off' && videoVisible()) { cameBack = true; toggle(); return; }
+  if (away.show()) returnListeners.forEach((cb) => cb());
 }
 /** Jeda sementara saat video tertutup lembar atau tab disembunyikan. true = tadinya sedang diputar. */
 export function pauseVideo(): boolean {
@@ -154,6 +193,7 @@ export function setVolume(level: number) { audio.volume = level; yt.setLevel(lev
 /** Berhenti tanpa membalik keadaan seperti toggle(): lagu yang sudah dijeda tetap dijeda. */
 export function stopPlaying() {
   keepStopped = true;
+  playOnReturn = null;
   audio.pause();
   const { video } = usePlayer.getState();
   if (video === 'playing') yt.pause();
@@ -167,6 +207,7 @@ export function stopPlaying() {
 export function dropYoutube() {
   const wasYoutube = onYoutube();
   stopVideo();
+  useUi.getState().mini?.close();
   usePlayer.setState((s) => ({ queue: s.queue.filter((id) => !videoIdOf(id)), upNext: s.upNext.filter((id) => !videoIdOf(id)), ...(wasYoutube ? { currentId: null, playing: false, buffering: false, duration: 0 } : {}) }));
 }
 
@@ -288,7 +329,7 @@ const HEARD_EVERY_MS = 10_000;
 usePlayer.subscribe(() => { if (meter.changed()) meter.sync(); });
 setInterval(meter.sync, HEARD_EVERY_MS);
 addEventListener('pagehide', meter.sync);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { savePosition(true); away.hide(); } else away.show(); });
+document.addEventListener('visibilitychange', () => { if (useUi.getState().mini) savePosition(true); else videoVisibility(); }); // di jendela mini, yang menentukan adalah jendela itu
 onAudio('timeupdate', () => {
   savePosition();
   if (!('mediaSession' in navigator) || !audio.duration) return;

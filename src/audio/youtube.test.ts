@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface Events { onReady: () => void; onStateChange: (e: { data: number }) => void; onError: (e: { data: number }) => void; onAutoplayBlocked: () => void }
-interface FakePlayer { events: Events; loadVideoById: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn>; getVolume: () => number; setVolume: ReturnType<typeof vi.fn> }
+interface FakePlayer { events: Events; getCurrentTime: () => number; seekTo: ReturnType<typeof vi.fn>; loadVideoById: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn>; getVolume: () => number; setVolume: ReturnType<typeof vi.fn> }
 interface FakeScript { onerror?: () => void; remove: () => void; src?: string }
 
 let scripts: FakeScript[];
@@ -10,14 +10,20 @@ let win: { YT?: unknown; onYouTubeIframeAPIReady?: () => void; setTimeout: typeo
 
 const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
 const apiReady = async () => {
-  win.YT = { Player: class { constructor(_el: unknown, o: { events: Events }) { const p = { events: o.events, loadVideoById: vi.fn(), destroy: vi.fn(), getVolume: () => 60, setVolume: vi.fn() }; players.push(p); return p; } } };
+  win.YT = { Player: class { constructor(_el: unknown, o: { events: Events }) { const p = { events: o.events, loadVideoById: vi.fn(), destroy: vi.fn(), getVolume: () => 60, setVolume: vi.fn(), getCurrentTime: () => 0, seekTo: vi.fn() }; players.push(p); return p; } } };
   win.onYouTubeIframeAPIReady?.();
   await flush();
 };
 
+/** Tempat pemutar di dokumen milik sebuah jendela. */
+const hostIn = (view: object) => {
+  const ownerDocument = { defaultView: view, createElement: () => ({ remove: vi.fn() }), head: { append: (s: FakeScript) => scripts.push(s) } };
+  return { replaceChildren: vi.fn(), ownerDocument } as unknown as HTMLElement;
+};
+
 async function setup() {
   const mod = await import('./youtube'); // modul baru tiap tes: janji pemuatan API disimpan di tingkat modul
-  mod.setYoutubeHost({ replaceChildren: vi.fn() } as unknown as HTMLElement);
+  mod.setYoutubeHost(hostIn(win));
   const on = { onState: vi.fn(), onError: vi.fn(), onBlocked: vi.fn() };
   return { yt: mod.createYoutube(on), on };
 }
@@ -28,7 +34,6 @@ beforeEach(() => {
   win = { setTimeout };
   vi.stubGlobal('window', win);
   vi.stubGlobal('location', { origin: 'https://warnada.github.io' });
-  vi.stubGlobal('document', { createElement: () => ({ remove: vi.fn() }), head: { append: (s: FakeScript) => scripts.push(s) } });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -75,6 +80,21 @@ describe('createYoutube', () => {
     expect(players[0].loadVideoById.mock.calls).toEqual([[{ videoId: 'BBBBBBBBBBB', startSeconds: 0 }]]);
   });
 
+  it('sebelum video berputar, posisi yang dilaporkan adalah yang diminta, bukan 0', async () => {
+    const { yt } = await setup();
+    void yt.load('AAAAAAAAAAA', 88);
+    await apiReady();
+    players[0].events.onReady();
+    expect(yt.time()).toBe(88);
+    yt.seek(40);
+    expect(yt.time()).toBe(40);
+    players[0].events.onStateChange({ data: 1 });
+    players[0].getCurrentTime = () => 41;
+    expect(yt.time()).toBe(41);
+    void yt.load('BBBBBBBBBBB');
+    expect(yt.time()).toBe(0); // bukan sisa posisi lagu sebelumnya
+  });
+
   it('dihentikan selama API dimuat: tidak ada pemutar yang dibuat', async () => {
     const { yt, on } = await setup();
     void yt.load('AAAAAAAAAAA'); yt.stop();
@@ -110,5 +130,26 @@ describe('createYoutube', () => {
     players[0].events.onError({ data: 150 });
     expect(on.onState).toHaveBeenCalledTimes(1);
     expect(on.onError).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('jendela mini', () => {
+  it('API dimuat di jendela mini, dan dipakai lagi setelah kembali ke halaman', async () => {
+    const mod = await import('./youtube');
+    const page = hostIn(win); const mini = hostIn({ setTimeout });
+    const { yt } = await setup();
+    mod.setYoutubeHost(page);
+    void yt.load('AAAAAAAAAAA'); await apiReady();
+    expect(scripts).toHaveLength(1);
+    yt.stop(); mod.setMiniHost(mini);
+    expect(mod.inMini()).toBe(true);
+    void yt.load('AAAAAAAAAAA', 42);
+    expect(scripts).toHaveLength(2);
+    yt.stop();
+    expect(mini.replaceChildren).toHaveBeenCalled();
+    mod.setMiniHost(null);
+    void yt.load('AAAAAAAAAAA', 42); await flush();
+    expect(scripts).toHaveLength(2);
+    expect(players).toHaveLength(2);
   });
 });

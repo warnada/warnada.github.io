@@ -10,7 +10,22 @@ function setup({ playing = true, canResume = true, paused = true } = {}) {
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 
+describe('pindah jendela', () => {
+  it('jeda lama dilupakan: kembali ke aplikasi tidak memutar apa pun', () => {
+    const { deps, away } = setup();
+    away.hide(); away.drop();
+    expect(away.show()).toBe(false);
+    expect(deps.resume).not.toHaveBeenCalled();
+  });
+});
+
 describe('kembali ke aplikasi', () => {
+  it('memberi tahu apakah video diminta lanjut', () => {
+    const { away } = setup();
+    expect(away.show()).toBe(false);
+    away.hide();
+    expect(away.show()).toBe(true);
+  });
   it('tadinya diputar: dilanjutkan, dan tidak bertanya bila berhasil', () => {
     const { deps, away } = setup();
     away.hide(); away.show();
