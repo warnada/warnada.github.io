@@ -127,7 +127,7 @@ function Browse() {
 }
 
 function Rows({ tracks }: { tracks: Track[] }) {
-  const ids = tracks.map((t) => t.id);
+  const ids = useMemo(() => tracks.map((t) => t.id), [tracks]);
   return <div className="list list--grid">{tracks.map((t) => <SongRow key={t.id} track={t} queue={ids} sourceShown />)}</div>;
 }
 
