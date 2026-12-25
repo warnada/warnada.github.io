@@ -14,9 +14,10 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <script src="/theme-boot.js"></script>
+    <link rel="preload" href="/catalog.json" as="fetch" crossorigin="anonymous" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><p class="boot" role="status">Menyiapkan musik…</p></div>
     <noscript>Warnada membutuhkan JavaScript.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
