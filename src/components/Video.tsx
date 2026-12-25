@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getTime, pauseVideo, resumeVideo, toggle, usePlayer } from '@/audio/engine';
+import { canMini, closeMini, toggleMini } from '@/audio/mini';
 import { setYoutubeHost } from '@/audio/youtube';
 import { useUi, videoCovered } from '@/store/ui';
 import { thumbUrl, videoIdOf, watchUrl } from '@/lib/youtube';
@@ -17,7 +18,8 @@ export function VideoStage() {
   const video = usePlayer((s) => s.video);
   const sheetSlot = useUi((s) => s.sheetSlot);
   const slot = useUi((s) => s.sheetSlot ?? s.videoSlot);
-  const covered = useUi(videoCovered);
+  const mini = useUi((s) => !!s.mini);
+  const covered = useUi((s) => !s.mini && videoCovered(s));
   const box = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
 
@@ -49,7 +51,7 @@ export function VideoStage() {
   }, [slot]);
 
   // menempel di bawah hanya selama diputar; saat dijeda daftar lagu kembali lega dan mini player tetap ada
-  const mode = video === 'off' ? 'off' : sheetSlot ? 'sheet' : slot ? 'slot' : video === 'playing' || video === 'loading' ? 'dock' : 'off';
+  const mode = video === 'off' || mini ? 'off' : sheetSlot ? 'sheet' : slot ? 'slot' : video === 'playing' || video === 'loading' ? 'dock' : 'off';
   return <div ref={box} className={`vstage vstage--${mode}`}><div ref={host} className="vstage__host" /></div>;
 }
 
@@ -74,7 +76,8 @@ function useSlot(key: 'videoSlot' | 'sheetSlot') {
 export function useSheetVideo(): boolean {
   const video = usePlayer((s) => s.video);
   const [shown, setShown] = useState(false);
-  const next = video !== 'off' && (shown || video === 'playing' || video === 'loading');
+  const mini = useUi((s) => !!s.mini);
+  const next = video !== 'off' && !mini && (shown || video === 'playing' || video === 'loading');
   if (next !== shown) setShown(next);
   return next;
 }
@@ -82,19 +85,28 @@ export function useSheetVideo(): boolean {
 /** Tempat video di atas isi lembar, supaya musik tidak berhenti selama lembar terbuka. */
 export const SheetVideo = () => <div ref={useSlot('sheetSlot')} className="vslot" />;
 
+/** Gambar video sekaligus tombol putar, selama pemutarnya belum dimuat. */
+export function VideoPoster({ track }: { track: Track }) {
+  const videoId = videoIdOf(track.id);
+  if (!videoId) return null;
+  return (
+    <button type="button" className="vslot__poster" aria-label={`Putar video ${track.title}`} onClick={toggle}>
+      <img src={thumbUrl(videoId)} alt="" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.hidden = true; }} />
+      <span className="vslot__play" aria-hidden="true"><Icon name="play" /></span>
+    </button>
+  );
+}
+
 /** Tempat video di sebuah halaman. Sebelum video dimuat berisi gambar video untuk mulai memutar. */
 export function VideoSlot({ track }: { track: Track }) {
   const ref = useSlot('videoSlot');
   const off = usePlayer((s) => s.video === 'off');
-  const videoId = videoIdOf(track.id);
+  const mini = useUi((s) => !!s.mini);
   return (
     <div ref={ref} className="vslot">
-      {off && videoId && (
-        <button type="button" className="vslot__poster" aria-label={`Putar video ${track.title}`} onClick={toggle}>
-          <img src={thumbUrl(videoId)} alt="" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.hidden = true; }} />
-          <span className="vslot__play" aria-hidden="true"><Icon name="play" /></span>
-        </button>
-      )}
+      {mini
+        ? <div className="vslot__mini"><Icon name="mini" /><span>Video tampil di jendela mini</span><button type="button" className="wd-btn wd-btn--accent" onClick={closeMini}>Kembalikan ke sini</button></div>
+        : off && <VideoPoster track={track} />}
     </div>
   );
 }
@@ -104,9 +116,10 @@ export const YoutubeMark = () => <img className="ytmark" src={`${import.meta.env
 
 /** Sumber video: wajib tampil di dekat pemutar. */
 export function YoutubeSource({ track }: { track: Track }) {
+  const mini = useUi((s) => !!s.mini);
   const videoId = videoIdOf(track.id);
   if (!videoId) return null;
   // detik terakhir baru diketahui saat link disentuh
   const keepTime = (e: React.SyntheticEvent<HTMLAnchorElement>) => { e.currentTarget.href = watchUrl(videoId, getTime()); };
-  return <p className="ytsource caption"><YoutubeMark /><span><a href={watchUrl(videoId)} onPointerDown={keepTime} onClick={keepTime} target="_blank" rel="noopener noreferrer">Buka di YouTube</a> · hanya online</span></p>;
+  return <p className="ytsource caption"><YoutubeMark /><span><a href={watchUrl(videoId)} onPointerDown={keepTime} onClick={keepTime} target="_blank" rel="noopener noreferrer">Buka di YouTube</a> · hanya online</span>{canMini && <button type="button" className="ytsource__mini" aria-label="Jendela mini" title="Jendela mini" aria-pressed={mini} onClick={toggleMini}><Icon name="mini" /><span>Jendela mini</span></button>}</p>;
 }
