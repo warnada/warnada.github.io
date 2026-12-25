@@ -7,10 +7,12 @@ import { isOffline, useSettings } from '@/store/settings';
 import { useSession } from '@/store/session';
 import { useSleep } from '@/store/sleep';
 import { recordHeard } from '@/store/trail';
-import { sheetOpen, toast, useUi } from '@/store/ui';
+import { dismissToast, toast, useUi, videoCovered } from '@/store/ui';
 import { useYoutubeBrowse } from '@/store/youtube';
 import { isYoutube, playerErrorMessage, videoIdOf, watchUrl } from '@/lib/youtube';
 import { moodOf } from '@/lib/mood';
+import { formatTime } from '@/lib/format';
+import { createAway } from './away';
 import { createMeter } from './meter';
 import { createYoutube, type VideoState } from './youtube';
 
@@ -38,12 +40,26 @@ const jumpListeners = new Set<() => void>();
 const jumped = () => jumpListeners.forEach((cb) => cb());
 const onYoutube = () => isYoutube(currentTrack());
 /** Aturan YouTube: video hanya boleh diputar saat terlihat. */
-const videoVisible = () => !document.hidden && !sheetOpen(useUi.getState());
+const videoVisible = () => !document.hidden && !videoCovered(useUi.getState());
+const canResumeVideo = () => !keepStopped && usePlayer.getState().video !== 'off' && videoVisible();
+
+let askedId = 0;
+const away = createAway({
+  pause: () => pauseVideo(),
+  resume: () => yt.play(),
+  canResume: canResumeVideo,
+  isPaused: () => usePlayer.getState().video === 'paused',
+  ask: () => {
+    askedId = toast(`Musik YouTube dijeda saat kamu keluar. Lanjut dari ${formatTime(getTime())}.`, { label: 'Lanjutkan', run: () => { if (usePlayer.getState().video === 'paused') toggle(); } }, 0);
+  },
+  unask: () => { if (askedId) dismissToast(askedId); askedId = 0; }
+});
 
 const yt = createYoutube({
   onState: (s) => {
     const was = usePlayer.getState().video;
-    if (s === 'playing' && !videoVisible()) { yt.pause(); return; }
+    if (s === 'playing' && !videoVisible()) { if (document.hidden) away.startedHidden(); yt.pause(); return; }
+    if (s === 'playing') away.settle();
     usePlayer.setState({ video: s, playing: s === 'playing' || (s === 'loading' && usePlayer.getState().playing), buffering: s === 'loading' });
     if (s === 'playing') { usePlayer.setState({ duration: yt.duration() || 0 }); jumped(); }
     if (s === 'paused' && was !== 'paused') savePosition(true);
@@ -56,7 +72,7 @@ const yt = createYoutube({
     if (code === null) toast('Pemutar YouTube gagal dimuat. Cek koneksi atau pemblokir iklan, lalu coba lagi.');
     else toast(playerErrorMessage(code), videoId ? { label: 'Buka di YouTube', run: () => window.open(watchUrl(videoId), '_blank') } : undefined, 8000);
   },
-  onBlocked: () => { usePlayer.setState({ playing: false, buffering: false }); toast('Ketuk videonya untuk mulai memutar.'); }
+  onBlocked: () => { usePlayer.setState({ playing: false, buffering: false }); if (!away.blocked()) toast('Ketuk videonya untuk mulai memutar.'); }
 });
 
 export const getTime = () => (onYoutube() ? (yt.loaded() ? yt.time() : resumeAt) : audio.currentTime);
@@ -100,7 +116,7 @@ export function playTrack(id: string, queue?: string[]) {
 function playVideo(videoId: string, at = 0) {
   audio.pause();
   resumeAt = at;
-  useUi.setState({ queueSheet: false, sleepSheet: false, letterTrack: null, letterOpen: false }); // antrean, layar tidur, dan surat menutupi video, jadi ditutup dulu
+  useUi.setState({ sleepSheet: false, letterTrack: null, letterOpen: false }); // layar tidur dan surat menutupi video, jadi ditutup dulu
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = null; // iframe YouTube mengatur miliknya sendiri
   usePlayer.setState({ video: 'loading', playing: false, buffering: true, duration: 0 });
   void yt.load(videoId, at);
@@ -109,6 +125,7 @@ function playVideo(videoId: string, at = 0) {
 function stopVideo() {
   if (usePlayer.getState().video === 'off') return;
   yt.stop();
+  away.settle();
   usePlayer.setState({ video: 'off' });
 }
 /** Jeda sementara saat video tertutup lembar atau tab disembunyikan. true = tadinya sedang diputar. */
@@ -120,7 +137,7 @@ export function pauseVideo(): boolean {
   return true;
 }
 /** Tidak menunggu status 'paused': lembar bisa ditutup sebelum YouTube sempat melaporkan jedanya. */
-export const resumeVideo = () => { if (!keepStopped && usePlayer.getState().video !== 'off' && videoVisible()) yt.play(); };
+export const resumeVideo = () => { if (canResumeVideo()) yt.play(); };
 /** Volume 0 sampai 1 untuk kedua pemutar. */
 export function setVolume(level: number) { audio.volume = level; yt.setLevel(level); }
 /** Berhenti tanpa membalik keadaan seperti toggle(): lagu yang sudah dijeda tetap dijeda. */
@@ -231,7 +248,7 @@ const HEARD_EVERY_MS = 10_000;
 usePlayer.subscribe(() => { if (meter.changed()) meter.sync(); });
 setInterval(meter.sync, HEARD_EVERY_MS);
 addEventListener('pagehide', meter.sync);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { savePosition(true); pauseVideo(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { savePosition(true); away.hide(); } else away.show(); });
 onAudio('timeupdate', () => {
   savePosition();
   if (!('mediaSession' in navigator) || !audio.duration) return;

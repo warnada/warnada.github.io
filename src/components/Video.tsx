@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
-import { pauseVideo, resumeVideo, toggle, usePlayer } from '@/audio/engine';
+import { useEffect, useRef, useState } from 'react';
+import { getTime, pauseVideo, resumeVideo, toggle, usePlayer } from '@/audio/engine';
 import { setYoutubeHost } from '@/audio/youtube';
-import { sheetOpen, useUi } from '@/store/ui';
+import { useUi, videoCovered } from '@/store/ui';
 import { thumbUrl, videoIdOf, watchUrl } from '@/lib/youtube';
 import type { Track } from '@/lib/types';
 import { Icon } from './Icon';
@@ -11,18 +11,19 @@ const SETTLE_MS = 600;
 
 /**
  * Satu-satunya tempat iframe YouTube. Dipasang di luar Routes dan tidak pernah dipindah di DOM (memindah iframe = memuat ulang video);
- * yang berubah hanya posisinya: menutupi VideoSlot di halaman, atau menempel di bawah bila halaman tidak punya slot.
+ * yang berubah hanya posisinya: menutupi VideoSlot di lembar atau halaman, atau menempel di bawah bila tidak ada slot.
  */
 export function VideoStage() {
   const video = usePlayer((s) => s.video);
-  const slot = useUi((s) => s.videoSlot);
-  const covered = useUi(sheetOpen);
+  const sheetSlot = useUi((s) => s.sheetSlot);
+  const slot = useUi((s) => s.sheetSlot ?? s.videoSlot);
+  const covered = useUi(videoCovered);
   const box = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => { setYoutubeHost(host.current); return () => setYoutubeHost(null); }, []);
 
-  useEffect(() => { // lembar menutupi video, jadi video dijeda selama lembar terbuka
+  useEffect(() => { // video dijeda selama tertutup lembar izin, layar tidur, atau surat
     if (!covered || !pauseVideo()) return;
     return resumeVideo;
   }, [covered]);
@@ -48,26 +49,44 @@ export function VideoStage() {
   }, [slot]);
 
   // menempel di bawah hanya selama diputar; saat dijeda daftar lagu kembali lega dan mini player tetap ada
-  const mode = video === 'off' ? 'off' : slot ? 'slot' : video === 'playing' || video === 'loading' ? 'dock' : 'off';
+  const mode = video === 'off' ? 'off' : sheetSlot ? 'sheet' : slot ? 'slot' : video === 'playing' || video === 'loading' ? 'dock' : 'off';
   return <div ref={box} className={`vstage vstage--${mode}`}><div ref={host} className="vstage__host" /></div>;
 }
 
-/** Tempat video di sebuah halaman. Sebelum video dimuat berisi gambar video untuk mulai memutar. */
-export function VideoSlot({ track }: { track: Track }) {
+/** Daftarkan elemen sebagai tempat video selama ia punya ukuran. */
+function useSlot(key: 'videoSlot' | 'sheetSlot') {
   const ref = useRef<HTMLDivElement>(null);
-  const off = usePlayer((s) => s.video === 'off');
-  const videoId = videoIdOf(track.id);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const release = () => { if (useUi.getState().videoSlot === el) useUi.setState({ videoSlot: null }); };
+    const release = () => { if (useUi.getState()[key] === el) useUi.setState({ [key]: null }); };
     // panel kanan disembunyikan lewat CSS di layar sempit: slot tanpa ukuran tidak dipakai
-    const update = () => { if (el.offsetWidth > 0) useUi.setState({ videoSlot: el }); else release(); };
+    const update = () => { if (el.offsetWidth > 0) useUi.setState({ [key]: el }); else release(); };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => { ro.disconnect(); release(); };
-  }, []);
+  }, [key]);
+  return ref;
+}
+
+/** Lembar perlu menampilkan video: sejak video berputar, dan tetap begitu saat dijeda supaya isi lembar tidak melompat. */
+export function useSheetVideo(open: boolean): boolean {
+  const video = usePlayer((s) => s.video);
+  const [shown, setShown] = useState(false);
+  const next = open && video !== 'off' && (shown || video === 'playing' || video === 'loading');
+  if (next !== shown) setShown(next);
+  return next;
+}
+
+/** Tempat video di atas isi lembar, supaya musik tidak berhenti selama lembar terbuka. */
+export const SheetVideo = () => <div ref={useSlot('sheetSlot')} className="vslot" />;
+
+/** Tempat video di sebuah halaman. Sebelum video dimuat berisi gambar video untuk mulai memutar. */
+export function VideoSlot({ track }: { track: Track }) {
+  const ref = useSlot('videoSlot');
+  const off = usePlayer((s) => s.video === 'off');
+  const videoId = videoIdOf(track.id);
   return (
     <div ref={ref} className="vslot">
       {off && videoId && (
@@ -87,5 +106,7 @@ export const YoutubeMark = () => <img className="ytmark" src={`${import.meta.env
 export function YoutubeSource({ track }: { track: Track }) {
   const videoId = videoIdOf(track.id);
   if (!videoId) return null;
-  return <p className="ytsource caption"><YoutubeMark /><span><a href={watchUrl(videoId)} target="_blank" rel="noopener noreferrer">Buka di YouTube</a> · hanya online</span></p>;
+  // detik terakhir baru diketahui saat link disentuh
+  const keepTime = (e: React.SyntheticEvent<HTMLAnchorElement>) => { e.currentTarget.href = watchUrl(videoId, getTime()); };
+  return <p className="ytsource caption"><YoutubeMark /><span><a href={watchUrl(videoId)} onPointerDown={keepTime} onClick={keepTime} target="_blank" rel="noopener noreferrer">Buka di YouTube</a> · hanya online</span></p>;
 }

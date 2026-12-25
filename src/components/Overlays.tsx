@@ -5,6 +5,7 @@ import { dismissToast, useUi } from '@/store/ui';
 import { GOOGLE_PRIVACY_URL, YOUTUBE_TERMS_URL } from '@/lib/youtube';
 import { AccentSwatches, Switch } from './parts';
 import { QueueList } from './Player';
+import { SheetVideo, useSheetVideo } from './Video';
 import { Icon } from './Icon';
 
 export function Toast() {
@@ -14,7 +15,7 @@ export function Toast() {
     <div className="toast wd-glass wd-glass--pop" role="status" aria-live="polite">
       <span>{t.text}</span>
       {t.action && <button type="button" className="wd-btn wd-btn--accent" style={{ minHeight: 36, padding: '0 14px' }} onClick={() => { t.action!.run(); dismissToast(); }}>{t.action.label}</button>}
-      <button type="button" className="icon-btn" style={{ width: 36, height: 36 }} aria-label="Tutup" onClick={dismissToast}><Icon name="close" width={18} height={18} /></button>
+      <button type="button" className="icon-btn" style={{ width: 36, height: 36 }} aria-label="Tutup" onClick={() => dismissToast()}><Icon name="close" width={18} height={18} /></button>
     </div>
   );
 }
@@ -22,6 +23,7 @@ export function Toast() {
 export function ThemeSheet() {
   const open = useUi((s) => s.themeSheet);
   const s = useSettings();
+  const video = useSheetVideo(open);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === 'Escape' && useUi.setState({ themeSheet: false });
@@ -30,7 +32,8 @@ export function ThemeSheet() {
   if (!open) return null;
   const close = () => useUi.setState({ themeSheet: false });
   return (
-    <div className="sheet-backdrop" onClick={close}>
+    <div className={`sheet-backdrop ${video ? 'sheet-backdrop--video' : ''}`} onClick={close}>
+      {video && <SheetVideo />}
       <div className="sheet wd-glass wd-glass--pop" role="dialog" aria-modal="true" aria-labelledby="tema-h" onClick={(e) => e.stopPropagation()}>
         <h2 id="tema-h">Warna aksen</h2>
         <AccentSwatches value={s.accent} onPick={(accent) => s.set({ accent, followGenre: false })} />
@@ -116,6 +119,7 @@ export function InstallBanner() {
 
 export function QueueSheet() {
   const open = useUi((s) => s.queueSheet);
+  const video = useSheetVideo(open);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === 'Escape' && useUi.setState({ queueSheet: false });
@@ -124,7 +128,8 @@ export function QueueSheet() {
   if (!open) return null;
   const close = () => useUi.setState({ queueSheet: false });
   return (
-    <div className="sheet-backdrop" onClick={close}>
+    <div className={`sheet-backdrop ${video ? 'sheet-backdrop--video' : ''}`} onClick={close}>
+      {video && <SheetVideo />}
       <div className="sheet wd-glass wd-glass--pop" role="dialog" aria-modal="true" aria-labelledby="antrean-h" onClick={(e) => e.stopPropagation()}>
         <h2 id="antrean-h">Antrean</h2>
         <QueueList />

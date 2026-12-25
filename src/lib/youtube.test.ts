@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { linkErrorMessage, lookupVideo, missingYoutubeIds, parseSavedYoutube, parseYoutubeLink, readYoutubeInput, videoIdOf, YOUTUBE_MAX_AGE_MS, youtubeTrack, youtubeTracks } from './youtube';
+import { linkErrorMessage, lookupVideo, missingYoutubeIds, parseSavedYoutube, parseYoutubeLink, readYoutubeInput, videoIdOf, watchUrl, YOUTUBE_MAX_AGE_MS, youtubeTrack, youtubeTracks } from './youtube';
 import { parseSavedTracks, tracksToSave } from './saved';
 import { hasGenre } from './library';
 
 const ID = 'M7lc1UVf-VE';
 const reply = (status: number, body: unknown = {}) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+
+describe('watchUrl', () => {
+  it('membawa detik terakhir, tanpa pecahan', () => { expect(watchUrl(ID, 83.7)).toBe(`https://www.youtube.com/watch?v=${ID}&t=83s`); });
+  it('dari awal: link polos', () => { for (const at of [undefined, 0, 0.6, NaN]) expect(watchUrl(ID, at)).toBe(`https://www.youtube.com/watch?v=${ID}`); });
+});
 
 describe('readYoutubeInput', () => {
   it('membedakan link, link rusak, dan kata', () => {

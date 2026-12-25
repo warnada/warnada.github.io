@@ -738,6 +738,21 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
   .vstage--dock~.toast{right:calc(var(--dock-w) + 32px)}
 }
 .vslot{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;flex-shrink:0;border-radius:var(--radius-md);overflow:hidden;background:#14121a}
+:where(.full.lw--video)~.toast{bottom:calc(10px + env(safe-area-inset-bottom))} /* tidak menutupi tombol putar; :where supaya aturan .letter dan lembar tetap menang */
+@media (max-height:700px) and (max-width:899px) and (orientation:portrait){:where(.full.lw--video~.vstage--slot)~.toast{bottom:auto;top:calc(env(safe-area-inset-top) + 64px)}} /* layar pendek: di atas video */
+/* lembar dengan video: video di atas, isi lembar di bawahnya, tidak pernah bertumpuk */
+.sheet-backdrop--video{flex-direction:column;align-items:center;justify-content:flex-end;padding-top:env(safe-area-inset-top)}
+.sheet-backdrop--video .vslot{width:min(100%,520px);border-radius:0}
+.sheet-backdrop--video .sheet{flex:0 1 auto;min-height:0;max-height:none}
+.vstage--sheet{z-index:51;border-radius:0;box-shadow:none}
+.vstage--sheet~.toast{z-index:52;bottom:calc(20px + env(safe-area-inset-bottom))}
+@media (max-width:600px){.sheet-backdrop--video .sheet{flex-grow:1}}
+@media (max-height:520px) and (orientation:landscape){
+  .sheet-backdrop--video{flex-direction:row;justify-content:center;padding-top:0}
+  .sheet-backdrop--video .vslot{width:50%}
+  .sheet-backdrop--video .sheet{flex:0 1 50%;align-self:stretch;border-radius:0}
+  .vstage--sheet~.toast{left:50%;max-width:calc(50vw - 24px)}
+}
 .vslot__poster{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;padding:0;border:0;background:none;color:#fff;cursor:pointer}
 .vslot__poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .vslot__play{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:rgba(20,18,26,.78)}
