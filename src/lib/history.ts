@@ -16,7 +16,7 @@ export function toggleId(list: string[], id: string, max = FAVORITES_MAX): strin
   return list.includes(id) ? list.filter((x) => x !== id) : [id, ...list].slice(0, max);
 }
 
-const cleanIds = (raw: unknown, max: number): string[] => {
+export const cleanIds = (raw: unknown, max: number): string[] => {
   const seen = new Set<string>();
   return (Array.isArray(raw) ? raw : [])
     .filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length < 100 && !seen.has(x) && !!seen.add(x))

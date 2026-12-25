@@ -8,6 +8,7 @@ describe('pageTitle', () => {
     expect(pageTitle('/unduhan', null)).toBe('Unduhan · Warnada');
     expect(pageTitle('/cari', null)).toBe('Cari · Warnada');
     expect(pageTitle('/privasi', null)).toBe('Kebijakan Privasi · Warnada');
+    expect(pageTitle('/playlist/pl-1', null)).toBe('Playlist · Warnada');
     expect(pageTitle('/ngawur', null)).toBe('Halaman tidak ditemukan · Warnada');
   });
   it('saat memutar, judul tab menampilkan lagu', () => {

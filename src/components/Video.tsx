@@ -70,11 +70,11 @@ function useSlot(key: 'videoSlot' | 'sheetSlot') {
   return ref;
 }
 
-/** Lembar perlu menampilkan video: sejak video berputar, dan tetap begitu saat dijeda supaya isi lembar tidak melompat. */
-export function useSheetVideo(open: boolean): boolean {
+/** Lembar yang terbuka perlu menampilkan video: sejak video berputar, dan tetap begitu saat dijeda supaya isi lembar tidak melompat. */
+export function useSheetVideo(): boolean {
   const video = usePlayer((s) => s.video);
   const [shown, setShown] = useState(false);
-  const next = open && video !== 'off' && (shown || video === 'playing' || video === 'loading');
+  const next = video !== 'off' && (shown || video === 'playing' || video === 'loading');
   if (next !== shown) setShown(next);
   return next;
 }

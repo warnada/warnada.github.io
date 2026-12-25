@@ -12,10 +12,12 @@ import { LyricPanel, MiniPlayer, PlayerBar } from '@/components/Player';
 import { Nav } from '@/components/parts';
 import { Icon } from '@/components/Icon';
 import { ConsentSheet, QueueSheet, ThemeSheet, Toast, useInstall } from '@/components/Overlays';
+import { ListSheet } from '@/components/ListSheet';
 import { SleepSheet } from '@/components/Sleep';
 import { ReceivedLetter, SendSheet } from '@/components/Letter';
 import { VideoStage } from '@/components/Video';
 import { TabPager } from '@/components/TabPager';
+import { PlaylistPage } from '@/pages/PlaylistPage';
 import { Privacy } from '@/pages/Privacy';
 import { readGenre } from '@/lib/search';
 import { resolveAccent } from '@/lib/style';
@@ -117,6 +119,7 @@ function Shell() {
         {tab >= 0 ? <TabPager index={tab} /> : (
         <Routes>
           <Route path="jelajah" element={<JelajahRedirect />} />
+          <Route path="playlist/:id" element={<PlaylistPage />} />
           <Route path="privasi" element={<Privacy />} />
           <Route path="*" element={<div className="page"><h1>Halaman tidak ditemukan</h1><Link to="/" className="wd-btn wd-btn--accent" style={{ alignSelf: 'flex-start' }}>Ke Beranda</Link></div>} />
         </Routes>
@@ -147,6 +150,7 @@ export default function App() {
       <VideoStage />
       <ThemeSheet />
       <QueueSheet />
+      <ListSheet />
       <SendSheet />
       <ReceivedLetter />
       <ConsentSheet />

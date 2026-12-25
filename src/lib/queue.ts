@@ -9,6 +9,8 @@ export interface QueueContext {
   auto: boolean;
   isPlayable: (id: string) => boolean;
   random: () => number;
+  /** lagu dari "Putar berikutnya", yang terdekat di depan: saat acak, ini menang atas pilihan acak */
+  upNext?: string[];
 }
 
 export type QueueDecision = { type: 'play'; id: string } | { type: 'restart' } | { type: 'stop' };
@@ -21,6 +23,8 @@ export function pickNext(ctx: QueueContext, dir: 1 | -1): QueueDecision {
   if (auto && repeat === 'one') return { type: 'restart' };
 
   if (shuffle && playable.length > 1) {
+    const chosen = dir === 1 ? ctx.upNext?.find((id) => id !== currentId && playable.includes(id)) : undefined;
+    if (chosen) return { type: 'play', id: chosen };
     const pool = playable.filter((id) => id !== currentId);
     return { type: 'play', id: pool[Math.floor(ctx.random() * pool.length)] };
   }
@@ -33,4 +37,23 @@ export function pickNext(ctx: QueueContext, dir: 1 | -1): QueueDecision {
 export function removeFromQueue(queue: string[], currentId: string | null, id: string): string[] {
   if (id === currentId || !queue.includes(id)) return queue;
   return queue.filter((x) => x !== id);
+}
+
+/** Letakkan lagu tepat setelah yang sedang diputar; yang sudah ada di antrean dipindah, bukan digandakan. */
+export function insertNext(queue: string[], currentId: string, id: string): string[] {
+  if (id === currentId) return queue;
+  const rest = queue.filter((x) => x !== id);
+  const at = rest.indexOf(currentId) + 1;
+  return [...rest.slice(0, at), id, ...rest.slice(at)];
+}
+
+/** Letakkan lagu di akhir antrean; yang sudah ada dipindah, bukan digandakan. */
+export const appendLast = (queue: string[], currentId: string, id: string): string[] => (id === currentId ? queue : [...queue.filter((x) => x !== id), id]);
+
+export const QUEUE_SAVED_MAX = 1000;
+/** Bagian antrean yang disimpan: selalu memuat lagu yang sedang diputar. */
+export function queueWindow(queue: string[], currentId: string, max = QUEUE_SAVED_MAX): string[] {
+  if (queue.length <= max) return queue;
+  const start = Math.min(Math.max(0, queue.indexOf(currentId) - Math.floor(max / 2)), queue.length - max);
+  return queue.slice(start, start + max);
 }

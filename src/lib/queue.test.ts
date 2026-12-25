@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickNext, removeFromQueue } from './queue';
+import { appendLast, insertNext, pickNext, queueWindow, removeFromQueue } from './queue';
 
 const base = { queue: ['a', 'b', 'c'], currentId: 'b', shuffle: false, repeat: 'off' as const, auto: false, isPlayable: () => true, random: () => 0 };
 
@@ -27,6 +27,40 @@ describe('pickNext', () => {
       expect(res).toMatchObject({ type: 'play' });
       expect((res as { id: string }).id).not.toBe('b');
     }
+  });
+  it('acak: "Putar berikutnya" menang atas pilihan acak, kecuali tidak bisa diputar atau sudah keluar dari antrean', () => {
+    const ctx = { ...base, shuffle: true, random: () => 0 };
+    expect(pickNext({ ...ctx, upNext: ['c', 'a'] }, 1)).toEqual({ type: 'play', id: 'c' });
+    expect(pickNext({ ...ctx, upNext: ['c', 'a'], auto: true }, 1)).toEqual({ type: 'play', id: 'c' });
+    expect(pickNext({ ...ctx, upNext: ['c'], isPlayable: (id) => id !== 'c' }, 1)).toEqual({ type: 'play', id: 'a' });
+    expect(pickNext({ ...ctx, upNext: ['zzz', 'b'] }, 1)).toEqual({ type: 'play', id: 'a' });
+    expect(pickNext({ ...ctx, upNext: ['c'] }, -1)).toEqual({ type: 'play', id: 'a' });
+  });
+  it('ulangi satu lagu tetap menang atas "Putar berikutnya"', () => {
+    expect(pickNext({ ...base, shuffle: true, auto: true, repeat: 'one', upNext: ['c'] }, 1)).toEqual({ type: 'restart' });
+  });
+});
+
+describe('insertNext dan appendLast', () => {
+  it('lagu baru masuk, lagu lama dipindah tanpa kembar', () => {
+    expect(insertNext(['a', 'b', 'c'], 'a', 'x')).toEqual(['a', 'x', 'b', 'c']);
+    expect(insertNext(['a', 'b', 'c'], 'a', 'c')).toEqual(['a', 'c', 'b']);
+    expect(insertNext(['a', 'b', 'c'], 'c', 'a')).toEqual(['b', 'c', 'a']);
+    expect(appendLast(['a', 'b', 'c'], 'a', 'b')).toEqual(['a', 'c', 'b']);
+    expect(appendLast(['a'], 'a', 'x')).toEqual(['a', 'x']);
+  });
+  it('lagu yang sedang diputar tidak dipindah', () => {
+    const q = ['a', 'b'];
+    expect(insertNext(q, 'a', 'a')).toBe(q);
+    expect(appendLast(q, 'a', 'a')).toBe(q);
+  });
+});
+
+describe('queueWindow', () => {
+  const q = Array.from({ length: 10 }, (_, i) => `t${i}`);
+  it('antrean pendek utuh; yang panjang dipotong dengan lagu aktif tetap di dalam', () => {
+    expect(queueWindow(q, 't3', 10)).toBe(q);
+    for (const id of q) { const w = queueWindow(q, id, 4); expect(w).toHaveLength(4); expect(w).toContain(id); }
   });
 });
 

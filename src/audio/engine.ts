@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import type { Track } from '@/lib/types';
 import { assetUrl, mediaUrl } from '@/lib/catalog';
-import { pickNext, removeFromQueue, type Repeat } from '@/lib/queue';
+import { appendLast, insertNext, pickNext, QUEUE_SAVED_MAX, removeFromQueue, type Repeat } from '@/lib/queue';
+import { moveTo } from '@/lib/playlists';
 import { useLibrary } from '@/store/library';
+import { lastQueue, queuedTrack, saveQueue } from '@/store/queue';
 import { isOffline, useSettings } from '@/store/settings';
 import { useSession } from '@/store/session';
 import { useSleep } from '@/store/sleep';
@@ -19,6 +21,8 @@ import { createYoutube, type VideoState } from './youtube';
 interface PlayerState {
   currentId: string | null;
   queue: string[];
+  /** lagu dari "Putar berikutnya" yang belum diputar, yang terdekat di depan */
+  upNext: string[];
   playing: boolean;
   buffering: boolean;
   duration: number;
@@ -27,7 +31,7 @@ interface PlayerState {
   /** status video YouTube; 'off' = pemutar YouTube tidak dimuat */
   video: 'off' | VideoState;
 }
-export const usePlayer = create<PlayerState>(() => ({ currentId: null, queue: [], playing: false, buffering: false, duration: 0, shuffle: false, repeat: 'off', video: 'off' }));
+export const usePlayer = create<PlayerState>(() => ({ currentId: null, queue: [], upNext: [], playing: false, buffering: false, duration: 0, shuffle: false, repeat: 'off', video: 'off' }));
 
 const audio = new Audio();
 audio.preload = 'metadata';
@@ -77,11 +81,12 @@ const yt = createYoutube({
 
 export const getTime = () => (onYoutube() ? (yt.loaded() ? yt.time() : resumeAt) : audio.currentTime);
 export { isOffline };
-/** Koleksi dulu, lalu hasil cari dan daftar populer YouTube. */
-export const trackById = (id: string | null) => (id ? useLibrary.getState().tracks.find((t) => t.id === id) ?? useYoutubeBrowse.getState().pool.get(id) : undefined);
-/** Masukkan satu lagu dari hasil cari atau daftar populer YouTube ke koleksi, saat diputar atau disukai. */
+const outsideTrack = (id: string) => useYoutubeBrowse.getState().pool.get(id) ?? queuedTrack(id);
+/** Koleksi dulu, lalu hasil cari dan daftar populer YouTube, lalu antrean yang dipulihkan. */
+export const trackById = (id: string | null) => (id ? useLibrary.getState().tracks.find((t) => t.id === id) ?? outsideTrack(id) : undefined);
+/** Masukkan satu lagu dari luar koleksi (hasil cari, daftar populer, antrean lama) ke koleksi, saat diputar, disukai, atau masuk playlist. */
 export function adoptTrack(id: string) {
-  const t = useYoutubeBrowse.getState().pool.get(id);
+  const t = outsideTrack(id);
   if (t) useLibrary.getState().addTracks([t]); // lagu yang sudah ada di koleksi dilewati addTracks
 }
 export const currentTrack = () => trackById(usePlayer.getState().currentId);
@@ -94,16 +99,22 @@ export function canPlay(t: Track): boolean {
 /** Lagu YouTube yang hanya tertahan persetujuan (belum setuju, atau teksnya diperbarui): bisa diketuk untuk membuka lembar izin. */
 export const needsConsent = (t: Track): boolean => isYoutube(t) && !isOffline() && !useSettings.getState().youtube;
 
+/** true = bisa diputar sekarang. Bila tidak, pengguna diberi tahu sebabnya. */
+function ready(t: Track): boolean {
+  if (needsConsent(t)) { useUi.setState({ youtubeSheet: true }); return false; }
+  if (canPlay(t)) return true;
+  toast(isYoutube(t) ? 'Lagu YouTube hanya bisa diputar saat online.' : 'Mode offline aktif. Unduh lagunya dulu, ya.');
+  return false;
+}
+
 export function playTrack(id: string, queue?: string[]) {
   const t = trackById(id);
-  if (!t) return;
-  if (needsConsent(t)) { useUi.setState({ youtubeSheet: true }); return; }
-  if (!canPlay(t)) { toast(isYoutube(t) ? 'Lagu YouTube hanya bisa diputar saat online.' : 'Mode offline aktif. Unduh lagunya dulu, ya.'); return; }
+  if (!t || !ready(t)) return;
   adoptTrack(id);
   meter.sync(); // posisi masih milik lagu lama
-  if (queue) usePlayer.setState({ queue });
-  else if (!usePlayer.getState().queue.includes(id)) usePlayer.setState({ queue: [id] });
-  usePlayer.setState({ currentId: id, buffering: true });
+  const now = usePlayer.getState();
+  const list = queue ?? (now.queue.includes(id) ? now.queue : [id]);
+  usePlayer.setState({ currentId: id, buffering: true, queue: list, upNext: list === now.queue ? now.upNext.filter((x) => x !== id) : [] });
   useSession.getState().played(id);
   const videoId = isYoutube(t) ? videoIdOf(id) : null;
   if (videoId) { playVideo(videoId); return; }
@@ -156,7 +167,7 @@ export function stopPlaying() {
 export function dropYoutube() {
   const wasYoutube = onYoutube();
   stopVideo();
-  usePlayer.setState((s) => ({ queue: s.queue.filter((id) => !videoIdOf(id)), ...(wasYoutube ? { currentId: null, playing: false, buffering: false, duration: 0 } : {}) }));
+  usePlayer.setState((s) => ({ queue: s.queue.filter((id) => !videoIdOf(id)), upNext: s.upNext.filter((id) => !videoIdOf(id)), ...(wasYoutube ? { currentId: null, playing: false, buffering: false, duration: 0 } : {}) }));
 }
 
 export function toggle() {
@@ -189,16 +200,45 @@ function jumpTo(sec: number) {
 }
 
 function step(dir: 1 | -1, auto = false) {
-  const { queue, currentId, shuffle, repeat } = usePlayer.getState();
+  const { queue, upNext, currentId, shuffle, repeat } = usePlayer.getState();
   const isPlayable = (id: string) => { const t = trackById(id); return !!t && canPlay(t); };
-  const d = pickNext({ queue, currentId, shuffle, repeat, auto, isPlayable, random: Math.random }, dir);
+  const d = pickNext({ queue, upNext, currentId, shuffle, repeat, auto, isPlayable, random: Math.random }, dir);
   if (d.type === 'play') playTrack(d.id);
   else if (d.type === 'restart') { seek(0); if (onYoutube()) yt.play(); else void audio.play(); }
   else if (auto) usePlayer.setState({ playing: false });
 }
 export const next = () => step(1);
 export const prev = () => { if (getTime() > 3) seek(0); else step(-1); };
-export const removeQueueItem = (id: string) => usePlayer.setState((s) => ({ queue: removeFromQueue(s.queue, s.currentId, id) }));
+export const removeQueueItem = (id: string) => usePlayer.setState((s) => ({ queue: removeFromQueue(s.queue, s.currentId, id), upNext: s.upNext.filter((x) => x !== id) }));
+export const moveQueueItem = (id: string, overId: string) => usePlayer.setState((s) => ({ queue: moveTo(s.queue, id, overId) }));
+
+/** Antrekan satu lagu. Belum ada lagu aktif = langsung diputar. */
+function enqueue(id: string, where: 'next' | 'last') {
+  const t = trackById(id);
+  if (!t || !ready(t)) return;
+  const { currentId, queue } = usePlayer.getState();
+  if (!currentId) { playTrack(id, [id]); return; }
+  if (id === currentId) { toast('Lagu ini sedang diputar.'); return; }
+  if (where === 'next') {
+    usePlayer.setState((s) => ({ queue: insertNext(queue, currentId, id), upNext: [id, ...s.upNext.filter((x) => x !== id)] }));
+    toast(`“${t.title}” diputar berikutnya`);
+    return;
+  }
+  usePlayer.setState((s) => ({ queue: appendLast(queue, currentId, id), upNext: s.upNext.filter((x) => x !== id) }));
+  toast(queue.includes(id) ? `“${t.title}” dipindah ke akhir antrean` : `“${t.title}” masuk antrean`);
+}
+export const playNext = (id: string) => enqueue(id, 'next');
+export const addToQueue = (id: string) => enqueue(id, 'last');
+
+/** Putar satu daftar (playlist): dari atas, atau mulai dari lagu acak dengan mode acak menyala. */
+export function playList(ids: string[], shuffle: boolean) {
+  const known = ids.flatMap((id) => trackById(id) ?? []);
+  const playable = known.filter(canPlay);
+  const t = playable[shuffle ? Math.floor(Math.random() * playable.length) : 0] ?? known[0];
+  if (!t) { toast('Belum ada lagu yang bisa diputar.'); return; }
+  if (playable.length) usePlayer.setState({ shuffle });
+  playTrack(t.id, ids);
+}
 export const toggleShuffle = () => usePlayer.setState((s) => ({ shuffle: !s.shuffle }));
 export const cycleRepeat = () => usePlayer.setState((s) => ({ repeat: s.repeat === 'off' ? 'all' : s.repeat === 'all' ? 'one' : 'off' }));
 
@@ -255,12 +295,19 @@ onAudio('timeupdate', () => {
   try { navigator.mediaSession.setPositionState({ duration: audio.duration, position: audio.currentTime, playbackRate: audio.playbackRate }); } catch { /* abaikan */ }
 });
 
+// antrean diingat untuk saat aplikasi dibuka lagi; antrean yang sangat panjang disimpan sebagian, jadi ikut bergeser bersama lagunya
+usePlayer.subscribe((s, p) => {
+  if (s.currentId && (s.queue !== p.queue || (s.currentId !== p.currentId && s.queue.length > QUEUE_SAVED_MAX))) saveQueue(s.queue, s.currentId, trackById);
+});
+
 /** Pulihkan lagu terakhir (dalam keadaan jeda) di posisi terakhirnya. false = tidak ada yang bisa dipulihkan. */
 export function restoreLast(): boolean {
   const { last } = useSession.getState();
   const t = last ? trackById(last.id) : undefined;
-  if (!last || !t || usePlayer.getState().currentId || !canPlay(t)) return false;
-  usePlayer.setState({ currentId: t.id, queue: useLibrary.getState().tracks.map((x) => x.id) });
+  const { status, tracks } = useLibrary.getState();
+  if (status !== 'ready' || !last || !t || usePlayer.getState().currentId || !canPlay(t)) return false;
+  const saved = lastQueue();
+  usePlayer.setState({ currentId: t.id, queue: saved.includes(t.id) ? saved : tracks.map((x) => x.id) });
   if (isYoutube(t)) { resumeAt = last.position; return true; } // video baru dimuat saat pengguna menekan putar
   audio.src = mediaUrl(t.audio);
   audio.addEventListener('loadedmetadata', () => { audio.currentTime = Math.min(last.position, audio.duration || last.position); }, { once: true });

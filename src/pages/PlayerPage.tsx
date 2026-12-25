@@ -4,7 +4,7 @@ import { currentTrack, next, prev, trackById, usePlayer } from '@/audio/engine';
 import { useLibrary } from '@/store/library';
 import { SendButton } from '@/components/Letter';
 import { sheetOpen, useUi } from '@/store/ui';
-import { FavoriteButton } from '@/components/parts';
+import { FavoriteButton, MenuButton } from '@/components/parts';
 import { TimedSky } from '@/components/Sky';
 import { SKY, weatherOf } from '@/lib/sky';
 import { GENRE_LABEL } from '@/lib/types';
@@ -86,6 +86,7 @@ export default function PlayerPage() {
             ? <span className="icon-btn" role="img" aria-label="Tersedia offline" style={{ color: 'var(--accent-strong)' }}><Icon name="check" /></span>
             : <button type="button" className="icon-btn" disabled={busy || !online || !canDownload(track)} aria-label={canDownload(track) ? `Unduh ${track.title} untuk offline` : 'Lagu ini tidak boleh diunduh'} onClick={() => void useLibrary.getState().download(track)}>{busy ? <span className="ring" /> : <Icon name="download" />}</button>}
           <button type="button" className="icon-btn" aria-label="Antrean" onClick={() => useUi.setState({ queueSheet: true })}><Icon name="queue" /></button>
+          {video && <MenuButton track={track} />}
           {!video && <button type="button" className="icon-btn" aria-label={lyricsView ? 'Tampilkan langit' : 'Tampilkan lirik penuh'} aria-pressed={lyricsView} style={lyricsView ? { color: 'var(--accent-strong)' } : undefined} onClick={() => setLyricsView((v) => !v)}><Icon name="mic" /></button>}
         </div>
       </div>
@@ -120,12 +121,12 @@ export default function PlayerPage() {
   );
 }
 
-/** Lagu berikutnya di antrean (bila urutan tidak diacak). Ketuk untuk membuka antrean. */
+/** Lagu berikutnya di antrean. Saat diacak hanya lagu dari "Putar berikutnya" yang sudah pasti. Ketuk untuk membuka antrean. */
 function NextUp() {
-  const { queue, currentId, shuffle, repeat } = usePlayer();
+  const { queue, upNext, currentId, shuffle, repeat } = usePlayer();
   useLibrary((s) => s.tracks);
   const i = currentId ? queue.indexOf(currentId) : -1;
-  const nextId = i < 0 || shuffle ? undefined : queue[i + 1] ?? (repeat === 'all' && queue.length > 1 ? queue[0] : undefined);
+  const nextId = i < 0 ? undefined : shuffle ? upNext.find((x) => x !== currentId && queue.includes(x)) : queue[i + 1] ?? (repeat === 'all' && queue.length > 1 ? queue[0] : undefined);
   const t = trackById(nextId ?? null);
   if (!t) return null;
   return (

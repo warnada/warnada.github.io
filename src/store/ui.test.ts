@@ -1,17 +1,29 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dismissToast, sheetOpen, toast, useUi, videoCovered } from './ui';
+import type { Track } from '@/lib/types';
+import { closeListSheet, dismissToast, openListSheet, sheetOpen, toast, useUi, videoCovered } from './ui';
 
-const closed = { themeSheet: false, queueSheet: false, youtubeSheet: false, sleepSheet: false, letterTrack: null, letterOpen: false };
+const listSheet = { kind: 'track' as const, track: { id: 'yt-a' } as Track };
+const closed = { themeSheet: false, queueSheet: false, listSheet: null, youtubeSheet: false, sleepSheet: false, letterTrack: null, letterOpen: false };
 
 describe('videoCovered', () => {
-  it('antrean dan warna aksen menampilkan videonya sendiri, jadi tidak menutupi', () => {
-    for (const open of [{ queueSheet: true }, { themeSheet: true }]) {
+  it('antrean, menu lagu, dan warna aksen menampilkan videonya sendiri, jadi tidak menutupi', () => {
+    for (const open of [{ queueSheet: true }, { listSheet }, { themeSheet: true }]) {
       expect(sheetOpen({ ...closed, ...open })).toBe(true);
       expect(videoCovered({ ...closed, ...open })).toBe(false);
     }
   });
   it('lembar izin, layar tidur, dan surat menutupi', () => {
     for (const open of [{ youtubeSheet: true }, { sleepSheet: true }, { letterOpen: true }]) expect(videoCovered({ ...closed, ...open })).toBe(true);
+  });
+});
+
+describe('openListSheet', () => {
+  it('menggantikan lembar antrean, tidak menumpuk di atasnya', () => {
+    useUi.setState({ queueSheet: true });
+    openListSheet(listSheet);
+    expect(useUi.getState()).toMatchObject({ queueSheet: false, listSheet });
+    closeListSheet();
+    expect(sheetOpen(useUi.getState())).toBe(false);
   });
 });
 
