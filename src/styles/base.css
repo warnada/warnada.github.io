@@ -835,3 +835,47 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 .mood[aria-pressed="true"] .sky-orb{border-color:var(--ink)}
 @media (max-width:374px){.mood{font-size:11px}}
 @container main (min-width:700px){.mood{font-size:14px;gap:8px}.sky-orb{width:72px;height:72px}}
+
+/* Tidur bareng Wada: baris Beranda + layar malam penuh */
+.sleeprow{display:flex;align-items:center;gap:12px;width:100%;max-width:560px;min-height:56px;padding:6px 18px 6px 10px;border:0;border-radius:20px;background:var(--chip);color:var(--ink);font:700 15px var(--font-sans);text-align:left;cursor:pointer}
+.sleeprow span{display:block}
+.sleeprow small{margin-left:auto;color:var(--ink-muted);font:700 13px var(--font-sans);white-space:nowrap}
+.night{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(180deg,var(--n-top),var(--n-bot) 70%);color:var(--n-ink);text-align:center;animation:fade-only .3s ease-out}
+.night__stars i{position:absolute;border-radius:50%;background:#fff;opacity:.7}
+.night__close.night__close{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:3;width:48px;height:48px;color:inherit}
+.night__head{position:relative;flex:none;padding:calc(env(safe-area-inset-top) + 64px) 20px 0}
+.night__head h2{margin:0;font:600 30px/1.1 var(--font-display)}
+.night__head p{margin:8px 0 0;font:600 15px/1.4 var(--font-sans);opacity:.9}
+.night__scene{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.night__arc{position:relative;z-index:1;flex:0 1 230px;min-height:0;width:100%;max-width:430px;margin-bottom:12px;overflow:visible}
+.night__path{fill:none;stroke:var(--n-ink);stroke-width:4;stroke-linecap:round;stroke-dasharray:.01 9;opacity:.45}
+.night__moon{transition:transform .5s linear}
+.night__big{fill:var(--n-ink);text-anchor:middle;font:600 48px var(--font-display);font-variant-numeric:tabular-nums}
+.night__big--word{font-size:34px}
+.night__small{fill:var(--n-ink);text-anchor:middle;font:700 14px var(--font-sans);opacity:.85}
+.night__hills{position:absolute;left:0;bottom:0;width:100%;height:min(46%,230px)}
+.night__wada{position:relative;z-index:1;flex:0 1 170px;min-height:84px;aspect-ratio:1;margin-bottom:10px}
+.night__wada .wada{display:block;width:100%;height:100%}
+.night__zzz i{position:absolute;font:600 20px/1 var(--font-display);animation:night-z 3s ease-in-out infinite}
+.night__zzz i:nth-child(1){left:92%;top:14%}
+.night__zzz i:nth-child(2){left:101%;top:-2%;font-size:27px;animation-delay:.4s}
+.night__zzz i:nth-child(3){left:113%;top:-22%;font-size:35px;animation-delay:.8s}
+@keyframes night-z{50%{opacity:.35}}
+.night__front{position:absolute;left:0;bottom:-1px;z-index:2;width:100%;height:36px}
+.night__foot{position:relative;z-index:2;flex:none;padding:20px 16px calc(env(safe-area-inset-bottom) + 20px);background:var(--n-front)}
+.night__picks{display:flex;gap:8px;max-width:520px;margin:0 auto}
+.night__foot button{min-height:48px;border:0;border-radius:24px;background:none;color:inherit;font:700 14px var(--font-sans);white-space:nowrap;cursor:pointer}
+.night__picks button{flex:1;padding:0 4px;background:rgba(255,255,255,.14)}
+.night__picks button[aria-pressed="true"]{background:var(--n-ink);color:var(--n-front)}
+.night__foot button:disabled{opacity:.4;cursor:default}
+.night__cancel{margin-top:12px;padding:0 28px}
+.night__foot .night__cancel:disabled{visibility:hidden}
+.night button:focus-visible{outline:3px solid var(--n-ink);outline-offset:2px}
+@media (max-width:360px){.night__picks{gap:6px}.night__foot .night__picks button{font-size:13px}.night__head p{font-size:14px}}
+@media (max-height:700px){.night__head{padding-top:calc(env(safe-area-inset-top) + 22px)}.night__head h2{font-size:25px;padding-inline:44px}.night__foot{padding-block:12px calc(env(safe-area-inset-bottom) + 10px)}.night__cancel{margin-top:4px}}
+@media (max-height:520px) and (orientation:landscape){
+  .night{display:grid;grid-template:auto 1fr/1fr 1fr;background:linear-gradient(90deg,transparent 50%,var(--n-front) 50%),linear-gradient(180deg,var(--n-top),var(--n-bot) 70%)}
+  .night__scene{grid-column:1;grid-row:1/3}
+  .night__head{grid-column:2;grid-row:1;padding-top:calc(env(safe-area-inset-top) + 48px)}
+  .night__foot{grid-column:2;grid-row:2;align-self:center}
+}

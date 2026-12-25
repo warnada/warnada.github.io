@@ -20,6 +20,7 @@ import { SKY, weatherFor, weatherOf, type Weather } from '@/lib/sky';
 import { MOODS, moodOf, moodQueue } from '@/lib/mood';
 import { Icon } from '@/components/Icon';
 import { InstallBanner } from '@/components/Overlays';
+import { SleepRow } from '@/components/Sleep';
 import { YoutubeMark } from '@/components/Video';
 import { canBrowseYoutube } from '@/store/youtube';
 import { useYoutubeSearching, YoutubeSearch, YoutubeSearchBar } from './YoutubeSearch';
@@ -132,6 +133,7 @@ export function Home() {
       )}
       {loadingRemote && <p className="caption" role="status">Memuat lagu dari Jamendo…</p>}
       {!!tracks.length && <MoodPicker tracks={tracks} active={hero ? moodOf(hero) : null} />}
+      {!!tracks.length && <SleepRow />}
       {/* di bawah langit: di HP langit naik ke balik topbar, jadi apa pun di atasnya tertimpa */}
       <OfflineNotice />
       <InstallBanner />

@@ -5,6 +5,8 @@ interface YtPlayer {
   loadVideoById(o: { videoId: string; startSeconds?: number }): void;
   playVideo(): void; pauseVideo(): void; seekTo(sec: number, allowSeekAhead: boolean): void;
   getCurrentTime(): number; getDuration(): number; destroy(): void;
+  /** 0 sampai 100 */
+  getVolume(): number; setVolume(volume: number): void;
 }
 interface YtNamespace { Player: new (el: HTMLElement, o: object) => YtPlayer }
 type YtWindow = Window & { YT?: YtNamespace; onYouTubeIframeAPIReady?: () => void };
@@ -42,6 +44,17 @@ export function createYoutube(handlers: YoutubeHandlers) {
   let player: YtPlayer | null = null;
   let ready = false;
   let wanted: { videoId: string; startSeconds: number } | null = null;
+  /** Bagian dari volume pilihan pengguna di pemutar YouTube: 1 = tidak diubah. */
+  let level = 1;
+  let userVolume = 100;
+  let dimmed = false;
+
+  const applyLevel = () => {
+    if (!ready || !player || (level === 1 && !dimmed)) return; // selama tidak mengecil, volume milik pengguna tidak disentuh
+    if (!dimmed) userVolume = player.getVolume();
+    dimmed = level < 1;
+    player.setVolume(Math.round(userVolume * level));
+  };
 
   const stop = () => {
     wanted = null; ready = false;
@@ -64,7 +77,7 @@ export function createYoutube(handlers: YoutubeHandlers) {
       host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%',
       playerVars: { playsinline: 1, rel: 0, origin: location.origin },
       events: {
-        onReady: () => { if (player !== current || !wanted) return; ready = true; current.loadVideoById(wanted); },
+        onReady: () => { if (player !== current || !wanted) return; ready = true; applyLevel(); current.loadVideoById(wanted); },
         onStateChange: (e: { data: number }) => { const s = STATES[e.data]; if (player === current && ready && s) handlers.onState(s); },
         onError: (e: { data: number }) => { if (player === current) fail(e.data); },
         onAutoplayBlocked: () => { if (player === current) handlers.onBlocked(); }
@@ -78,6 +91,7 @@ export function createYoutube(handlers: YoutubeHandlers) {
     loaded: () => !!wanted,
     play: () => { if (ready) player?.playVideo(); },
     pause: () => { if (ready) player?.pauseVideo(); },
+    setLevel: (next: number) => { if (next !== level) { level = next; applyLevel(); } },
     seek: (sec: number) => { if (ready) player?.seekTo(sec, true); else if (wanted) wanted.startSeconds = sec; },
     time: () => (ready ? player?.getCurrentTime() ?? 0 : wanted?.startSeconds ?? 0),
     duration: () => (ready ? player?.getDuration() ?? 0 : 0)

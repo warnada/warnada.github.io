@@ -5,6 +5,7 @@ import { pickNext, removeFromQueue, type Repeat } from '@/lib/queue';
 import { useLibrary } from '@/store/library';
 import { isOffline, useSettings } from '@/store/settings';
 import { useSession } from '@/store/session';
+import { useSleep } from '@/store/sleep';
 import { sheetOpen, toast, useUi } from '@/store/ui';
 import { useYoutubeBrowse } from '@/store/youtube';
 import { isYoutube, playerErrorMessage, videoIdOf, watchUrl } from '@/lib/youtube';
@@ -28,6 +29,8 @@ audio.preload = 'metadata';
 
 /** Posisi lagu YouTube yang dipulihkan tetapi belum dimuat (menunggu pengguna menekan putar). */
 let resumeAt = 0;
+/** Timer tidur habis saat video tertutup lembar: menutup lembarnya tidak boleh memutar lagi. */
+let keepStopped = false;
 const jumpListeners = new Set<() => void>();
 const jumped = () => jumpListeners.forEach((cb) => cb());
 const onYoutube = () => isYoutube(currentTrack());
@@ -92,7 +95,8 @@ export function playTrack(id: string, queue?: string[]) {
 
 function playVideo(videoId: string, at = 0) {
   audio.pause();
-  useUi.setState({ queueSheet: false }); // antrean menutupi video, jadi ditutup dulu
+  resumeAt = at;
+  useUi.setState({ queueSheet: false, sleepSheet: false }); // antrean dan layar tidur menutupi video, jadi ditutup dulu
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = null; // iframe YouTube mengatur miliknya sendiri
   usePlayer.setState({ video: 'loading', playing: false, buffering: true, duration: 0 });
   void yt.load(videoId, at);
@@ -107,11 +111,26 @@ function stopVideo() {
 export function pauseVideo(): boolean {
   const { video } = usePlayer.getState();
   if (video !== 'playing' && video !== 'loading') return false;
+  keepStopped = false;
   yt.pause();
   return true;
 }
 /** Tidak menunggu status 'paused': lembar bisa ditutup sebelum YouTube sempat melaporkan jedanya. */
-export const resumeVideo = () => { if (usePlayer.getState().video !== 'off' && videoVisible()) yt.play(); };
+export const resumeVideo = () => { if (!keepStopped && usePlayer.getState().video !== 'off' && videoVisible()) yt.play(); };
+/** Volume 0 sampai 1 untuk kedua pemutar. */
+export function setVolume(level: number) { audio.volume = level; yt.setLevel(level); }
+/** Berhenti tanpa membalik keadaan seperti toggle(): lagu yang sudah dijeda tetap dijeda. */
+export function stopPlaying() {
+  keepStopped = true;
+  audio.pause();
+  const { video } = usePlayer.getState();
+  if (video === 'playing') yt.pause();
+  if (video !== 'loading') return;
+  resumeAt = yt.time(); // video yang masih dimuat bisa mulai sendiri setelah dijeda, jadi dilepas; tombol putar memuatnya lagi di posisi ini
+  savePosition(true);
+  stopVideo();
+  usePlayer.setState({ playing: false, buffering: false });
+}
 /** Lepas pemutar YouTube dan lagu YouTube dari antrean (saat persetujuan dicabut). */
 export function dropYoutube() {
   const wasYoutube = onYoutube();
@@ -164,7 +183,16 @@ onAudio('pause', () => usePlayer.setState({ playing: false }));
 onAudio('waiting', () => usePlayer.setState({ buffering: true }));
 onAudio('playing', () => usePlayer.setState({ buffering: false, playing: true }));
 onAudio('durationchange', () => usePlayer.setState({ duration: Number.isFinite(audio.duration) ? audio.duration : 0 }));
-function trackEnded() { const id = usePlayer.getState().currentId; if (id) useSession.getState().remember(id, 0); step(1, true); }
+function trackEnded() {
+  const id = usePlayer.getState().currentId;
+  if (id) useSession.getState().remember(id, 0);
+  if (useSleep.getState().timer?.choice === 'track') { // timer "Akhir lagu" menang atas antrean dan ulangi
+    useSleep.setState({ timer: null });
+    usePlayer.setState({ playing: false, buffering: false });
+    return;
+  }
+  step(1, true);
+}
 onAudio('ended', trackEnded);
 onAudio('error', () => {
   usePlayer.setState({ playing: false, buffering: false });

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface Events { onReady: () => void; onStateChange: (e: { data: number }) => void; onError: (e: { data: number }) => void; onAutoplayBlocked: () => void }
-interface FakePlayer { events: Events; loadVideoById: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }
+interface FakePlayer { events: Events; loadVideoById: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn>; getVolume: () => number; setVolume: ReturnType<typeof vi.fn> }
 interface FakeScript { onerror?: () => void; remove: () => void; src?: string }
 
 let scripts: FakeScript[];
@@ -10,7 +10,7 @@ let win: { YT?: unknown; onYouTubeIframeAPIReady?: () => void; setTimeout: typeo
 
 const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
 const apiReady = async () => {
-  win.YT = { Player: class { constructor(_el: unknown, o: { events: Events }) { const p = { events: o.events, loadVideoById: vi.fn(), destroy: vi.fn() }; players.push(p); return p; } } };
+  win.YT = { Player: class { constructor(_el: unknown, o: { events: Events }) { const p = { events: o.events, loadVideoById: vi.fn(), destroy: vi.fn(), getVolume: () => 60, setVolume: vi.fn() }; players.push(p); return p; } } };
   win.onYouTubeIframeAPIReady?.();
   await flush();
 };
@@ -31,6 +31,28 @@ beforeEach(() => {
   vi.stubGlobal('document', { createElement: () => ({ remove: vi.fn() }), head: { append: (s: FakeScript) => scripts.push(s) } });
 });
 afterEach(() => vi.unstubAllGlobals());
+
+describe('volume timer tidur', () => {
+  const start = async () => { const s = await setup(); void s.yt.load('AAAAAAAAAAA'); await apiReady(); return s; };
+  it('tanpa timer: volume pilihan pengguna tidak disentuh', async () => {
+    const { yt } = await start(); players[0].events.onReady(); yt.setLevel(1);
+    expect(players[0].setVolume).not.toHaveBeenCalled();
+  });
+  it('mengecil dari volume pengguna, lalu kembali ke sana', async () => {
+    const { yt } = await start(); players[0].events.onReady();
+    yt.setLevel(0.5); yt.setLevel(0.5); yt.setLevel(0.1); yt.setLevel(1);
+    expect(players[0].setVolume.mock.calls).toEqual([[30], [6], [60]]);
+  });
+  it('pemutar baru di tengah pengecilan ikut kecil sejak awal', async () => {
+    const { yt } = await start(); yt.setLevel(0.5); players[0].events.onReady();
+    expect(players[0].setVolume.mock.calls).toEqual([[30]]);
+  });
+  it('pemutar dilepas saat kecil: pemutar berikutnya kembali ke volume pengguna', async () => {
+    const { yt } = await start(); players[0].events.onReady(); yt.setLevel(0.1); yt.stop(); yt.setLevel(1);
+    void yt.load('BBBBBBBBBBB'); await flush(); players[1].events.onReady();
+    expect(players[1].setVolume.mock.calls).toEqual([[60]]);
+  });
+});
 
 describe('createYoutube', () => {
   it('ganti lagu selama API dimuat: hanya lagu terakhir yang diputar', async () => {
