@@ -10,6 +10,7 @@ import { useLibrary } from '@/store/library';
 import { useOnline } from '@/audio/hooks';
 import { useSettings } from '@/store/settings';
 import { useSession } from '@/store/session';
+import { openListSheet } from '@/store/ui';
 import { weatherOf } from '@/lib/sky';
 import { SkyMini } from './Sky';
 import { Icon } from './Icon';
@@ -58,12 +59,29 @@ export function Highlight({ text, term }: { text: string; term?: string }) {
   return <>{splitHighlight(text, term).map((s, i) => (s.hit ? <mark key={i}>{s.text}</mark> : <Fragment key={i}>{s.text}</Fragment>))}</>;
 }
 
-/** `sourceShown`: daftarnya sudah berlabel sumber, jadi "YouTube" tidak diulang di tiap baris. `queue` harus larik yang stabil (useMemo) agar memo bekerja. */
-export const SongRow = memo(function SongRow({ track, queue, showAlbum, highlight, sourceShown }: { track: Track; queue: string[]; showAlbum?: boolean; highlight?: string; sourceShown?: boolean }) {
+/** Gambar di awal baris: video YouTube dengan ukuran aturannya dan durasinya, lagu lain sampul langit. */
+export function RowArt({ track }: { track: Track }) {
+  const allowed = useSettings((s) => s.youtube);
+  const videoId = isYoutube(track) ? videoIdOf(track.id) : null;
+  if (!videoId) return <Art track={track} src={track.artwork} className="wd-row__art" />;
+  return (
+    <span className="wd-row__video">
+      <Art track={track} src={allowed ? thumbUrl(videoId) : undefined} className="wd-row__thumb" /> {/* sebelum setuju, gambarnya pun tidak diminta ke YouTube */}
+      <Icon name="play" />
+      {track.duration > 0 && <span className="wd-row__time">{formatTime(track.duration)}</span>}
+    </span>
+  );
+}
+
+export function MenuButton({ track, className = '' }: { track: Track; className?: string }) {
+  return <button type="button" className={`icon-btn more ${className}`} aria-haspopup="dialog" aria-label={`Menu ${track.title}`} onClick={() => openListSheet({ kind: 'track', track })}><Icon name="more" /></button>;
+}
+
+/** `sourceShown`: daftarnya sudah berlabel sumber, jadi "YouTube" tidak diulang di tiap baris. `queue` harus larik yang stabil (useMemo) agar memo bekerja. `menu={false}` untuk baris yang sudah punya tombol lain. */
+export const SongRow = memo(function SongRow({ track, queue, showAlbum, highlight, sourceShown, menu = true }: { track: Track; queue: string[]; showAlbum?: boolean; highlight?: string; sourceShown?: boolean; menu?: boolean }) {
   const downloaded = useLibrary((s) => s.downloaded.has(track.id));
   const current = usePlayer((s) => s.currentId === track.id);
-  const allowed = useSettings((s) => s.youtube);
-  useOnline(); useSettings((s) => s.offlineMode); // re-render saat status berubah
+  useSettings((s) => s.youtube); useOnline(); useSettings((s) => s.offlineMode); // re-render saat status berubah
   const playable = useLibrary(() => canPlay(track)); // hanya render ulang bila hasilnya berubah, bukan tiap daftar lagu bertambah
   const videoId = isYoutube(track) ? videoIdOf(track.id) : null;
   const consent = needsConsent(track);
@@ -71,20 +89,14 @@ export const SongRow = memo(function SongRow({ track, queue, showAlbum, highligh
   return (
     <div className="row-wrap">
       <button type="button" className="wd-row" disabled={!playable && !consent} aria-current={current} onClick={() => playTrack(track.id, queue)}>
-        {videoId ? (
-          <span className="wd-row__video">
-            <Art track={track} src={allowed ? thumbUrl(videoId) : undefined} className="wd-row__thumb" /> {/* sebelum setuju, gambarnya pun tidak diminta ke YouTube */}
-            <Icon name="play" />
-            {track.duration > 0 && <span className="wd-row__time">{formatTime(track.duration)}</span>}
-          </span>
-        ) : <Art track={track} src={track.artwork} className="wd-row__art" />}
+        <RowArt track={track} />
         <span className="wd-row__text">
           <span className="wd-row__title"><Highlight text={track.title} term={highlight} /></span>
           <span className="wd-row__meta"><Highlight text={track.artist} term={highlight} />{detail && ` · ${detail}`}</span>
         </span>
         <span className="wd-row__end">{downloaded && <Icon name="check" aria-label="Tersedia offline" role="img" />}</span>
       </button>
-      <FavoriteButton id={track.id} title={track.title} />
+      <span className="row-acts"><FavoriteButton id={track.id} title={track.title} />{menu && <MenuButton track={track} className="icon-btn--slim" />}</span>
     </div>
   );
 });

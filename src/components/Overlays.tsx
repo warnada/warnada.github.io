@@ -5,7 +5,7 @@ import { dismissToast, useUi } from '@/store/ui';
 import { GOOGLE_PRIVACY_URL, YOUTUBE_TERMS_URL } from '@/lib/youtube';
 import { AccentSwatches, Switch } from './parts';
 import { QueueList } from './Player';
-import { SheetVideo, useSheetVideo } from './Video';
+import { SheetFrame } from './Sheet';
 import { Icon } from './Icon';
 
 export function Toast() {
@@ -20,40 +20,31 @@ export function Toast() {
   );
 }
 
+const closeTheme = () => useUi.setState({ themeSheet: false });
 export function ThemeSheet() {
   const open = useUi((s) => s.themeSheet);
   const s = useSettings();
-  const video = useSheetVideo(open);
-  useEffect(() => {
-    if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && useUi.setState({ themeSheet: false });
-    addEventListener('keydown', k); return () => removeEventListener('keydown', k);
-  }, [open]);
   if (!open) return null;
-  const close = () => useUi.setState({ themeSheet: false });
   return (
-    <div className={`sheet-backdrop ${video ? 'sheet-backdrop--video' : ''}`} onClick={close}>
-      {video && <SheetVideo />}
-      <div className="sheet wd-glass wd-glass--pop" role="dialog" aria-modal="true" aria-labelledby="tema-h" onClick={(e) => e.stopPropagation()}>
-        <h2 id="tema-h">Warna aksen</h2>
-        <AccentSwatches value={s.accent} onPick={(accent) => s.set({ accent, followGenre: false })} />
-        <div className="seg" role="group" aria-label="Tema">
-          <button type="button" aria-pressed={s.theme === 'dark'} onClick={() => s.set({ theme: 'dark' })}><Icon name="moon" />Gelap</button>
-          <button type="button" aria-pressed={s.theme === 'light'} onClick={() => s.set({ theme: 'light' })}><Icon name="sun" />Terang</button>
-        </div>
-        <div className="setting" style={{ padding: 0 }}>
-          <div className="setting__text"><strong id="fg">Ikuti genre lagu</strong><span className="caption">Aksen berganti halus mengikuti genre lagu yang diputar.</span></div>
-          <Switch on={s.followGenre} onChange={(followGenre) => s.set({ followGenre })} labelId="fg" />
-        </div>
-        <div className="setting" style={{ padding: 0 }}>
-          <div className="setting__text"><strong id="bt">Transisi blur</strong><span className="caption">Efek buram tipis saat geser antarmenu. Lebih berat untuk HP; matikan bila terasa patah.</span></div>
-          <Switch on={s.blurTransition} onChange={(blurTransition) => s.set({ blurTransition })} labelId="bt" />
-        </div>
-        <p className="caption kbd-hint">Pintasan: Spasi putar/jeda · ←/→ ±5 detik · N/P lagu berikutnya/sebelumnya · Esc tutup pemutar</p>
-        <Link to="/privasi" className="caption sheet__link" onClick={close}>Kebijakan privasi</Link>
-        <button type="button" className="wd-btn wd-btn--ghost" onClick={close}>Selesai</button>
+    <SheetFrame labelId="tema-h" onClose={closeTheme}>
+      <h2 id="tema-h">Warna aksen</h2>
+      <AccentSwatches value={s.accent} onPick={(accent) => s.set({ accent, followGenre: false })} />
+      <div className="seg" role="group" aria-label="Tema">
+        <button type="button" aria-pressed={s.theme === 'dark'} onClick={() => s.set({ theme: 'dark' })}><Icon name="moon" />Gelap</button>
+        <button type="button" aria-pressed={s.theme === 'light'} onClick={() => s.set({ theme: 'light' })}><Icon name="sun" />Terang</button>
       </div>
-    </div>
+      <div className="setting" style={{ padding: 0 }}>
+        <div className="setting__text"><strong id="fg">Ikuti genre lagu</strong><span className="caption">Aksen berganti halus mengikuti genre lagu yang diputar.</span></div>
+        <Switch on={s.followGenre} onChange={(followGenre) => s.set({ followGenre })} labelId="fg" />
+      </div>
+      <div className="setting" style={{ padding: 0 }}>
+        <div className="setting__text"><strong id="bt">Transisi blur</strong><span className="caption">Efek buram tipis saat geser antarmenu. Lebih berat untuk HP; matikan bila terasa patah.</span></div>
+        <Switch on={s.blurTransition} onChange={(blurTransition) => s.set({ blurTransition })} labelId="bt" />
+      </div>
+      <p className="caption kbd-hint">Pintasan: Spasi putar/jeda · ←/→ ±5 detik · N/P lagu berikutnya/sebelumnya · Esc tutup pemutar</p>
+      <Link to="/privasi" className="caption sheet__link" onClick={closeTheme}>Kebijakan privasi</Link>
+      <button type="button" className="wd-btn wd-btn--ghost" onClick={closeTheme}>Selesai</button>
+    </SheetFrame>
   );
 }
 
@@ -117,24 +108,15 @@ export function InstallBanner() {
   );
 }
 
+const closeQueue = () => useUi.setState({ queueSheet: false });
 export function QueueSheet() {
   const open = useUi((s) => s.queueSheet);
-  const video = useSheetVideo(open);
-  useEffect(() => {
-    if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && useUi.setState({ queueSheet: false });
-    addEventListener('keydown', k); return () => removeEventListener('keydown', k);
-  }, [open]);
   if (!open) return null;
-  const close = () => useUi.setState({ queueSheet: false });
   return (
-    <div className={`sheet-backdrop ${video ? 'sheet-backdrop--video' : ''}`} onClick={close}>
-      {video && <SheetVideo />}
-      <div className="sheet wd-glass wd-glass--pop" role="dialog" aria-modal="true" aria-labelledby="antrean-h" onClick={(e) => e.stopPropagation()}>
-        <h2 id="antrean-h">Antrean</h2>
-        <QueueList />
-        <button type="button" className="wd-btn wd-btn--ghost" onClick={close}>Tutup</button>
-      </div>
-    </div>
+    <SheetFrame labelId="antrean-h" onClose={closeQueue}>
+      <h2 id="antrean-h">Antrean</h2>
+      <QueueList large />
+      <button type="button" className="wd-btn wd-btn--ghost" onClick={closeQueue}>Tutup</button>
+    </SheetFrame>
   );
 }

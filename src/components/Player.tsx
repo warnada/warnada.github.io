@@ -5,12 +5,13 @@ import type { Track } from '@/lib/types';
 import { isYoutube } from '@/lib/youtube';
 import { loadLyrics } from '@/lib/catalog';
 import { formatTime } from '@/lib/format';
-import { cycleRepeat, currentTrack, next, playTrack, prev, removeQueueItem, seek, toggle, toggleShuffle, trackById, usePlayer } from '@/audio/engine';
+import { cycleRepeat, currentTrack, moveQueueItem, next, playTrack, prev, removeQueueItem, seek, toggle, toggleShuffle, trackById, usePlayer } from '@/audio/engine';
 import { useLyricIndex, useTime } from '@/audio/hooks';
 import { useLibrary } from '@/store/library';
 import { useUi } from '@/store/ui';
 import { useSwipe } from '@/lib/useSwipe';
-import { Art, FavoriteButton } from './parts';
+import { Art, FavoriteButton, MenuButton, RowArt } from './parts';
+import { SortHandle, useSortable } from './Sort';
 import { VideoSlot, YoutubeSource } from './Video';
 import { Icon } from './Icon';
 
@@ -210,29 +211,36 @@ export function LyricPanel() {
   );
 }
 
-/** Daftar antrean: ketuk untuk memutar, × untuk menghapus (lagu yang sedang diputar tidak bisa dihapus). */
-export function QueueList() {
+/** Daftar antrean: ketuk untuk memutar, × untuk menghapus, pegangan untuk mengurutkan. Lagu yang sedang diputar tidak bisa dihapus. `large` = gambar video ukuran penuh. */
+export function QueueList({ large = false }: { large?: boolean }) {
   const queue = usePlayer((s) => s.queue);
   const currentId = usePlayer((s) => s.currentId);
   const playing = usePlayer((s) => s.playing);
   useLibrary((s) => s.tracks); // re-render saat koleksi berubah
   const items = queue.flatMap((id) => trackById(id) ?? []);
+  const { sorter, status } = useSortable(items.map((t) => t.id), moveQueueItem);
   if (!items.length) return <div className="empty"><h2>Antrean kosong</h2><p>Putar lagu dari Beranda atau Pustaka, dan lagu berikutnya muncul di sini.</p></div>;
   return (
-    <ol className="queue" aria-label="Antrean">
-      {items.map((t) => {
-        const isCurrent = t.id === currentId;
-        return (
-          <li key={t.id} className="row-wrap">
-            <button type="button" className="wd-row" aria-current={isCurrent} onClick={() => playTrack(t.id)}>
-              <Art track={t} src={t.artwork} className="wd-row__art" />
-              <span className="wd-row__text"><span className="wd-row__title">{t.title}</span><span className="wd-row__meta">{isCurrent ? (playing ? 'Sedang diputar' : 'Dijeda') : t.artist}</span></span>
-              {isCurrent && playing && <span className="eq" aria-hidden="true"><i /><i /><i /></span>}
-            </button>
-            {isCurrent ? <span className="icon-btn" aria-hidden="true" /> : <button type="button" className="icon-btn" aria-label={`Hapus ${t.title} dari antrean`} onClick={() => removeQueueItem(t.id)}><Icon name="close" width={18} height={18} /></button>}
-          </li>
-        );
-      })}
-    </ol>
+    <>
+      <ol data-sortable className="queue" aria-label="Antrean">
+        {items.map((t) => {
+          const isCurrent = t.id === currentId;
+          return (
+            <li key={t.id} data-id={t.id} className="row-wrap">
+              <button type="button" className="wd-row" aria-current={isCurrent} onClick={() => playTrack(t.id)}>
+                {large ? <RowArt track={t} /> : <Art track={t} src={t.artwork} className="wd-row__art" />}
+                <span className="wd-row__text"><span className="wd-row__title">{t.title}</span><span className="wd-row__meta">{isCurrent ? (playing ? 'Sedang diputar' : 'Dijeda') : t.artist}</span></span>
+                {isCurrent && playing && <span className="eq" aria-hidden="true"><i /><i /><i /></span>}
+              </button>
+              {isCurrent ? <MenuButton track={t} className="icon-btn--slim" /> : <>
+                <button type="button" className="icon-btn icon-btn--slim" aria-label={`Hapus ${t.title} dari antrean`} onClick={() => removeQueueItem(t.id)}><Icon name="close" style={{ width: 18, height: 18 }} /></button>
+                <SortHandle sorter={sorter} id={t.id} title={t.title} />
+              </>}
+            </li>
+          );
+        })}
+      </ol>
+      {status}
+    </>
   );
 }

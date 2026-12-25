@@ -1026,3 +1026,23 @@ button.trail__day{cursor:pointer}
   .trail h2{padding-top:8px}
   .trail__btn{align-self:start;justify-self:start}
 }
+
+/* =====================  Menu lagu dan urutan daftar  ===================== */
+.sheet:focus{outline:none}
+.icon-btn--slim{width:36px;flex-shrink:0}
+.more svg{stroke-width:3}
+.row-acts{display:flex;align-items:center;flex-shrink:0}
+.row-wrap:has(.wd-row__thumb)>.row-acts{flex-direction:column} /* baris video tinggi: tombol ditumpuk supaya judulnya tetap lega */
+.row-wrap:has(.wd-row__thumb)>.row-acts .icon-btn{width:44px;height:41px}
+.queue:has(.wd-row__thumb) .wd-row__title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
+.menu{display:flex;flex-direction:column;margin:0 calc(var(--space-3) * -1)}
+.menu__item{display:flex;align-items:center;gap:var(--space-4);min-height:52px;padding:0 var(--space-3);border:0;border-radius:var(--radius-md);background:transparent;font:800 16px/1.3 var(--font-sans);color:var(--ink);text-align:left;cursor:pointer}
+.menu__item:hover{background:var(--chip)}
+.menu__item svg{width:22px;height:22px;flex-shrink:0;color:var(--ink-muted)}
+.menu__head{display:flex;align-items:center;gap:var(--space-3)}
+.menu__head h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:800 16px/1.3 var(--font-sans)}
+.menu__head .wd-row__video>svg{display:none} /* di sini gambarnya bukan tombol putar */
+.grip{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+.is-sorting,.is-sorting *{cursor:grabbing}
+.is-sorting>*{transition:transform .18s var(--ease)}
+.is-sorting>[data-dragging]{position:relative;z-index:2;transition:none;border-radius:var(--radius-md);background:var(--glass-pop);box-shadow:var(--shadow-pop)}

@@ -1,10 +1,15 @@
 import { create } from 'zustand';
 import type { Track } from '@/lib/types';
 
+/** Isi lembar daftar. Lagunya dibawa utuh supaya judulnya tetap tampil walau daftar asalnya berganti. */
+export type ListSheet = { kind: 'track'; track: Track };
+
 interface UiState {
   toast: { id: number; text: string; action?: { label: string; run: () => void } } | null;
   themeSheet: boolean;
   queueSheet: boolean;
+  /** menu lagu; null = tertutup */
+  listSheet: ListSheet | null;
   /** lembar persetujuan YouTube */
   youtubeSheet: boolean;
   /** layar penuh timer tidur */
@@ -21,13 +26,17 @@ interface UiState {
   panelTab: 'lyrics' | 'queue';
   setUi: (p: Partial<Omit<UiState, 'setUi'>>) => void;
 }
-export const useUi = create<UiState>((set) => ({ toast: null, themeSheet: false, queueSheet: false, youtubeSheet: false, sleepSheet: false, letterTrack: null, letterOpen: false, videoSlot: null, sheetSlot: null, lyricsPanel: true, panelTab: 'lyrics', setUi: (p) => set(p) }));
+export const useUi = create<UiState>((set) => ({ toast: null, themeSheet: false, queueSheet: false, listSheet: null, youtubeSheet: false, sleepSheet: false, letterTrack: null, letterOpen: false, videoSlot: null, sheetSlot: null, lyricsPanel: true, panelTab: 'lyrics', setUi: (p) => set(p) }));
 
 /** Ada lembar atau layar penuh yang terbuka di atas halaman. */
-export const sheetOpen = (s: Pick<UiState, 'themeSheet' | 'queueSheet' | 'youtubeSheet' | 'sleepSheet' | 'letterTrack' | 'letterOpen'>) => s.themeSheet || s.queueSheet || s.youtubeSheet || s.sleepSheet || !!s.letterTrack || s.letterOpen;
+export const sheetOpen = (s: Pick<UiState, 'themeSheet' | 'queueSheet' | 'listSheet' | 'youtubeSheet' | 'sleepSheet' | 'letterTrack' | 'letterOpen'>) => s.themeSheet || s.queueSheet || !!s.listSheet || s.youtubeSheet || s.sleepSheet || !!s.letterTrack || s.letterOpen;
 
-/** Yang menutupi video: YouTube tidak boleh diputar di baliknya. Antrean dan warna aksen tidak termasuk karena menampilkan videonya sendiri (SheetVideo). */
+/** Yang menutupi video: YouTube tidak boleh diputar di baliknya. Antrean, menu lagu, dan warna aksen tidak termasuk karena menampilkan videonya sendiri (SheetVideo). */
 export const videoCovered = (s: Pick<UiState, 'youtubeSheet' | 'sleepSheet' | 'letterTrack' | 'letterOpen'>) => s.youtubeSheet || s.sleepSheet || !!s.letterTrack || s.letterOpen;
+
+/** Lembar antrean ikut ditutup: hanya satu lembar yang boleh memegang tempat video. */
+export const openListSheet = (listSheet: ListSheet) => useUi.setState({ listSheet, queueSheet: false });
+export const closeListSheet = () => useUi.setState({ listSheet: null });
 
 let timer: number | undefined;
 /** ms 0 = tetap tampil sampai ditutup. Mengembalikan id untuk dismissToast. */
