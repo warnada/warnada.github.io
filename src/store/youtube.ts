@@ -27,7 +27,7 @@ interface BrowseState {
   chartOpen: boolean;
   /**
    * Lagu yang pernah tampil di hasil cari atau daftar populer. Sengaja terpisah dari koleksi supaya Beranda dan Pustaka
-   * tidak ikut terisi; lagunya baru masuk koleksi saat diputar atau disukai (lihat adoptTrack di engine).
+   * tidak ikut terisi; lagunya baru masuk koleksi saat diputar, disukai, atau masuk playlist (lihat adoptTrack di engine).
    */
   pool: ReadonlyMap<string, Track>;
 }

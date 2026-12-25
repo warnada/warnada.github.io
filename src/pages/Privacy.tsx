@@ -22,7 +22,7 @@ function YoutubeConsent() {
   const renew = useSettings((s) => s.youtubeRenew);
   if (!allowed && !renew) return <p><strong>Status: YouTube tidak aktif.</strong> Warnada tidak menghubungi YouTube.</p>;
   if (!confirming && !allowed) return <>
-    <p><strong>Status: menunggu persetujuan baru.</strong> Warnada tidak menghubungi YouTube sampai kamu menyetujui kebijakan yang diperbarui. Lagu yang kamu sukai dan riwayatmu tetap tersimpan.</p>
+    <p><strong>Status: menunggu persetujuan baru.</strong> Warnada tidak menghubungi YouTube sampai kamu menyetujui kebijakan yang diperbarui. Lagu yang kamu sukai, playlist, dan riwayatmu tetap tersimpan.</p>
     <div className="btn-row">
       <button type="button" className="wd-btn wd-btn--accent" onClick={() => useUi.setState({ youtubeSheet: true })}>Baca dan setujui</button>
       <button type="button" className="wd-btn wd-btn--ghost" onClick={() => setConfirming(true)}>Hapus data YouTube</button>
@@ -33,7 +33,7 @@ function YoutubeConsent() {
   );
   return (
     <div className="privacy__confirm" role="group" aria-label={allowed ? 'Konfirmasi nonaktifkan YouTube' : 'Konfirmasi hapus data YouTube'}>
-      <p>Semua lagu YouTube dihapus dari Disukai, riwayat, dan antrean di perangkat ini.</p>
+      <p>Semua lagu YouTube dihapus dari Disukai, playlist, riwayat, dan antrean di perangkat ini.</p>
       <div className="btn-row">
         <button type="button" className="wd-btn wd-btn--solid" onClick={() => { setConfirming(false); disableYoutube(); }}>{allowed ? 'Ya, nonaktifkan' : 'Ya, hapus'}</button>
         <button type="button" className="wd-btn wd-btn--ghost" onClick={() => setConfirming(false)}>Batal</button>
@@ -45,13 +45,13 @@ function YoutubeConsent() {
 export function Privacy() {
   return (
     <article className="page privacy">
-      <header><h1>Kebijakan Privasi</h1><p className="caption">Berlaku sejak 24 Desember 2026</p></header>
+      <header><h1>Kebijakan Privasi</h1><p className="caption">Berlaku sejak 26 Desember 2026</p></header>
       <p>Warnada tidak punya akun, server sendiri, iklan, atau alat pelacak. Pengelola Warnada tidak menerima data tentang lagu yang kamu putar.</p>
 
       <section><h2>Yang disimpan di perangkatmu</h2>
         <ul>
           <li>Pengaturan tampilan dan persetujuan YouTube.</li>
-          <li>Lagu yang kamu sukai, riwayat putar, pencarian terakhir, dan posisi lagu terakhir.</li>
+          <li>Lagu yang kamu sukai, playlist beserta namanya, antrean terakhir, riwayat putar, pencarian terakhir, dan posisi lagu terakhir.</li>
           <li>Jejak langit: tanggal dan lama mendengarkan per langit, tanpa judul lagu. Gambarnya hanya keluar dari perangkat bila kamu membagikannya.</li>
           <li>Judul dan nama artis dari lagu tersebut, serta lagu yang kamu unduh.</li>
           <li>Bila YouTube aktif: kata yang kamu cari di YouTube beserta hasilnya (24 jam) dan daftar musik populer (6 jam).</li>
@@ -74,7 +74,7 @@ export function Privacy() {
           <li>Hasil pencarian dan katanya disimpan di perangkatmu paling lama 24 jam, daftar musik populer 6 jam, supaya YouTube tidak ditanya berulang. Yang lewat masanya dihapus saat Warnada dibuka lagi.</li>
           <li>Link yang kamu tempel dikirim ke YouTube untuk mengambil judul dan nama kanal.</li>
           <li>Gambar dan video dimuat langsung dari YouTube. Pemutarnya bisa menampilkan iklan, membaca data perangkat, dan menyimpan cookie atau data serupa di peramban kamu.</li>
-          <li>Judul dan nama kanal disimpan di perangkatmu paling lama 30 hari, lalu diambil ulang bila lagunya masih kamu sukai atau ada di riwayat.</li>
+          <li>Judul dan nama kanal disimpan di perangkatmu paling lama 30 hari, lalu diambil ulang bila lagunya masih kamu sukai, ada di playlist, atau ada di riwayat.</li>
         </ul>
         <YoutubeConsent /></section>
 
