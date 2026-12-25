@@ -452,7 +452,7 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 .sky-mini svg{display:block;width:100%;height:100%}
 
 /* matahari + busur */
-/* .sky__sun sengaja tanpa transition: posisinya diperbarui tiap 250 ms (di bawah 1px), transisi membuat CPU penuh selama lagu berputar */
+/* .sky__sun sengaja tanpa transition: posisinya diperbarui tiap 250 ms (sekitar .5px untuk lagu 4 menit, 2px untuk lagu 1 menit), transisi membuat CPU penuh selama lagu berputar */
 .sky__arc{fill:none;stroke:var(--sk-ink);stroke-width:4;stroke-linecap:round;stroke-dasharray:.01 3;opacity:.45}
 .sky__arc--done{stroke-dasharray:0 100;opacity:.65;stroke-width:5}
 .sky__end{fill:var(--sk-ink);opacity:.5}
@@ -712,7 +712,7 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
    memastikan tidak bisa disentuh, difokus, atau dibaca pembaca layar. */
 .pane:not(.is-active){position:absolute;left:0;right:0;top:-80px;padding-top:80px;height:calc(var(--pane-h,100dvh) + 16px);overflow:visible clip;opacity:0;pointer-events:none;contain:layout style}
 .pane:not(.is-active) *{animation-play-state:paused!important;transition:none!important}
-/* Sesaat setelah tema berganti (lib/paneHold): gaya panel tersembunyi dihitung belakangan, satu per satu */
+/* Sesaat setelah tema berganti atau daftar lagu bertambah (lib/paneHold): gaya panel tersembunyi dihitung belakangan, satu per satu */
 .pane[data-held]:not(.is-active){content-visibility:hidden}
 .pane:not(.is-active) .searchhead{position:static}
 

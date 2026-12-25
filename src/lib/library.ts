@@ -9,3 +9,8 @@ export function mergeTracks(current: Track[], incoming: Track[]): Track[] {
   const fresh = incoming.filter((t) => !seen.has(t.id) && seen.add(t.id));
   return fresh.length ? [...current, ...fresh] : current;
 }
+
+/** Kembalikan Set lama bila isinya sama, supaya komponen dan memo yang memakainya tidak dihitung ulang percuma. */
+export function keepSet<T>(prev: Set<T>, next: Set<T>): Set<T> {
+  return prev.size === next.size && [...next].every((v) => prev.has(v)) ? prev : next;
+}

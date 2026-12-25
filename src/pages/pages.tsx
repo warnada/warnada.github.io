@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { GENRES, GENRE_LABEL, type Genre, type Track } from '@/lib/types';
 import { formatSize } from '@/lib/format';
@@ -9,6 +9,7 @@ import { useOnline } from '@/audio/hooks';
 import { jamendo, useLibrary } from '@/store/library';
 import { useSession } from '@/store/session';
 import { FOCUS_SEARCH_EVENT, matchTrack, readGenre, readSource, shouldAutofocus, type SearchSource } from '@/lib/search';
+import { holdHiddenPanes } from '@/lib/paneHold';
 import { hasGenre } from '@/lib/library';
 import { isYoutube } from '@/lib/youtube';
 import { greetingFor, quickPicks } from '@/lib/home';
@@ -53,7 +54,17 @@ function useTracks() {
   return useMemo(() => ({ tracks, status }), [tracks, status]);
 }
 /** Untuk halaman berdaftar panjang: baris baru dirender di sela-sela, tidak menahan ketukan. Status ikut ditunda supaya daftar kosong tidak sempat tampil. */
-const useDeferredTracks = () => useDeferredValue(useTracks());
+function useDeferredTracks() {
+  const view = useDeferredValue(useTracks());
+  const shown = useRef(view.tracks);
+  // sebelum browser menata baris baru: panel tersembunyi ditahan dan disusulkan satu per satu, tidak sekaligus
+  useLayoutEffect(() => {
+    if (shown.current === view.tracks) return;
+    shown.current = view.tracks;
+    holdHiddenPanes();
+  }, [view.tracks]);
+  return view;
+}
 function Loading({ status }: { status: string }) {
   if (status === 'error') return (
     <div className="empty" role="alert"><h2>Katalog belum bisa dimuat</h2><p>Cek koneksimu, lalu coba lagi.</p>
