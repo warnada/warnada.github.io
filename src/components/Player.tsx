@@ -144,7 +144,7 @@ export function MiniPlayer() {
       </Link>
       <button type="button" className="icon-btn" aria-label={playing ? 'Jeda' : 'Putar'} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} /></button>
       <button type="button" className="icon-btn" aria-label="Berikutnya" onClick={next}><Icon name="next" /></button>
-      <div className="mini__progress"><i style={{ width: `${duration ? (t / duration) * 100 : 0}%` }} /></div>
+      <div className="mini__progress"><i style={{ transform: `scaleX(${duration ? Math.min(1, t / duration) : 0})` }} /></div>
     </div>
   );
 }

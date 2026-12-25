@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeLine, parseLrc } from './lrc';
+import { activeLine, lyricDelay, parseLrc } from './lrc';
 
 const src = '[ti:Judul]\n[00:05.50]Satu\n[00:10.00][00:30.25]Dua\n[01:02]\n';
 
@@ -20,4 +20,14 @@ describe('activeLine', () => {
     expect(activeLine(l, 999)).toBe(3);
   });
   it('daftar kosong', () => expect(activeLine([], 3)).toBe(-1));
+});
+
+describe('lyricDelay', () => {
+  const l = parseLrc(src);
+  it('bangun tepat saat baris berikutnya mulai', () => expect(lyricDelay(l, 5.4)).toBe(100));
+  it('dibatasi 250 ms bila baris berikutnya masih jauh atau sudah habis', () => {
+    expect(lyricDelay(l, 11)).toBe(250);
+    expect(lyricDelay(l, 999)).toBe(250);
+  });
+  it('tidak pernah nol, supaya timer tidak berputar tanpa jeda', () => expect(lyricDelay(l, 5.4999)).toBe(16));
 });

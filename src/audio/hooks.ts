@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState, useSyncExternalStore } from 'react';
-import { activeLine, type LyricLine } from '@/lib/lrc';
+import { activeLine, lyricDelay, type LyricLine } from '@/lib/lrc';
 import { getTime, onTimeJump, usePlayer } from './engine';
 
 /** Waktu putar. fast=true memakai rAF (untuk lirik); selain itu ~4x/detik. */
@@ -25,20 +25,22 @@ export function useOnline(): boolean {
   );
 }
 
-/** Indeks baris lirik aktif. Dihitung tiap frame, tetapi komponen hanya dirender ulang saat barisnya berganti. */
+/** Indeks baris lirik aktif. Timer bangun tepat saat baris berikutnya mulai; komponen hanya dirender ulang saat barisnya berganti. */
 export function useLyricIndex(lines: LyricLine[] | null): number {
   const playing = usePlayer((s) => s.playing);
   const [idx, setIdx] = useState(-1);
   useEffect(() => {
-    if (!lines) return;
-    const update = () => setIdx(activeLine(lines, getTime()));
+    if (!lines?.length) return;
+    let timer = 0;
+    const update = () => {
+      clearTimeout(timer);
+      const t = getTime();
+      setIdx(activeLine(lines, t));
+      if (playing) timer = window.setTimeout(update, lyricDelay(lines, t));
+    };
     update();
     const off = onTimeJump(update);
-    if (!playing) return off;
-    let raf = 0;
-    const loop = () => { update(); raf = requestAnimationFrame(loop); };
-    raf = requestAnimationFrame(loop);
-    return () => { off(); cancelAnimationFrame(raf); };
+    return () => { off(); clearTimeout(timer); };
   }, [lines, playing]);
-  return lines ? idx : -1;
+  return lines?.length ? idx : -1;
 }
