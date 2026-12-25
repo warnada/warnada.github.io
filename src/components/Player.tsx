@@ -139,7 +139,7 @@ export function MiniPlayer() {
   return (
     <div className="mini wd-glass wd-glass--raised">
       <Link to="/putar" className="mini__open" aria-label={`Buka pemutar: ${track.title}`} {...swipe}>
-        <Art genre={track.genre} src={track.artwork} />
+        <Art track={track} src={track.artwork} />
         <span className="wd-row__text"><span className="wd-row__title">{track.title}</span><span className="wd-row__meta">{artistLine(track)}</span></span>
       </Link>
       <button type="button" className="icon-btn" aria-label={playing ? 'Jeda' : 'Putar'} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} /></button>
@@ -160,7 +160,7 @@ export function PlayerBar() {
   return (
     <div className="playerbar wd-glass wd-glass--raised">
       <button type="button" className="playerbar__now" onClick={() => navigate('/putar')} aria-label={`Buka pemutar: ${track.title}`}>
-        <Art genre={track.genre} src={track.artwork} />
+        <Art track={track} src={track.artwork} />
         <span className="wd-row__text"><span className="wd-row__title">{track.title}</span><span className="wd-row__meta">{artistLine(track)}</span></span>
       </button>
       <div className="playerbar__mid"><Transport /><div className="playerbar__seek"><Progress compact /></div></div>
@@ -200,7 +200,7 @@ export function LyricPanel() {
       {tab === 'lyrics' ? (
         <>
           <div className="full__head" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            <Art genre={track.genre} src={track.artwork} className="wd-row__art" />
+            <Art track={track} src={track.artwork} className="wd-row__art" />
             <div><strong>{track.title}</strong><div className="caption">{track.artist}</div></div>
           </div>
           <Lyrics />
@@ -225,7 +225,7 @@ export function QueueList() {
         return (
           <li key={t.id} className="row-wrap">
             <button type="button" className="wd-row" aria-current={isCurrent} onClick={() => playTrack(t.id)}>
-              <Art genre={t.genre} src={t.artwork} className="wd-row__art" />
+              <Art track={t} src={t.artwork} className="wd-row__art" />
               <span className="wd-row__text"><span className="wd-row__title">{t.title}</span><span className="wd-row__meta">{isCurrent ? (playing ? 'Sedang diputar' : 'Dijeda') : t.artist}</span></span>
               {isCurrent && playing && <span className="eq" aria-hidden="true"><i /><i /><i /></span>}
             </button>

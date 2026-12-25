@@ -30,6 +30,8 @@ interface LibraryState {
   load: () => Promise<void>;
   retry: () => Promise<void>;
   addTracks: (incoming: Track[]) => void;
+  /** Unduh tanpa pesan; gagal atau dibatalkan = melempar. */
+  save: (t: Track, signal?: AbortSignal) => Promise<void>;
   download: (t: Track) => Promise<void>;
   remove: (t: Track) => Promise<void>;
   forgetYoutube: () => void;
@@ -67,17 +69,22 @@ export const useLibrary = create<LibraryState>((set, get) => ({
     } catch { /* katalog demo tetap jalan */ }
     finally { set({ loadingRemote: false }); }
   },
-  async download(t) {
-    if (!canDownload(t)) { toast('Penyedia tidak mengizinkan unduhan lagu ini.'); return; }
+  async save(t, signal) {
     const flag = (on: boolean) => set((s) => { const busy = new Set(s.busy); if (on) busy.add(t.id); else busy.delete(t.id); return { busy }; });
     flag(true);
     try {
-      await downloadTrack(t);
+      await downloadTrack(t, signal);
       set((s) => { const cachedKeys = new Set(s.cachedKeys).add(audioKey(t)); return { cachedKeys, downloaded: downloadedIds(s.tracks, cachedKeys) }; });
+    } finally { flag(false); }
+  },
+  async download(t) {
+    if (!canDownload(t)) { toast('Penyedia tidak mengizinkan unduhan lagu ini.'); return; }
+    try {
+      await get().save(t);
       toast(`“${t.title}” siap diputar offline`);
     } catch (e) {
       toast(downloadErrorMessage(e, { source: t.source, online: navigator.onLine }));
-    } finally { flag(false); }
+    }
   },
   async remove(t) {
     await removeTrack(t);

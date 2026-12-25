@@ -5,9 +5,13 @@ import { pickNext, removeFromQueue, type Repeat } from '@/lib/queue';
 import { useLibrary } from '@/store/library';
 import { isOffline, useSettings } from '@/store/settings';
 import { useSession } from '@/store/session';
+import { useSleep } from '@/store/sleep';
+import { recordHeard } from '@/store/trail';
 import { sheetOpen, toast, useUi } from '@/store/ui';
 import { useYoutubeBrowse } from '@/store/youtube';
 import { isYoutube, playerErrorMessage, videoIdOf, watchUrl } from '@/lib/youtube';
+import { moodOf } from '@/lib/mood';
+import { createMeter } from './meter';
 import { createYoutube, type VideoState } from './youtube';
 
 interface PlayerState {
@@ -28,6 +32,8 @@ audio.preload = 'metadata';
 
 /** Posisi lagu YouTube yang dipulihkan tetapi belum dimuat (menunggu pengguna menekan putar). */
 let resumeAt = 0;
+/** Timer tidur habis saat video tertutup lembar: menutup lembarnya tidak boleh memutar lagi. */
+let keepStopped = false;
 const jumpListeners = new Set<() => void>();
 const jumped = () => jumpListeners.forEach((cb) => cb());
 const onYoutube = () => isYoutube(currentTrack());
@@ -78,6 +84,7 @@ export function playTrack(id: string, queue?: string[]) {
   if (needsConsent(t)) { useUi.setState({ youtubeSheet: true }); return; }
   if (!canPlay(t)) { toast(isYoutube(t) ? 'Lagu YouTube hanya bisa diputar saat online.' : 'Mode offline aktif. Unduh lagunya dulu, ya.'); return; }
   adoptTrack(id);
+  meter.sync(); // posisi masih milik lagu lama
   if (queue) usePlayer.setState({ queue });
   else if (!usePlayer.getState().queue.includes(id)) usePlayer.setState({ queue: [id] });
   usePlayer.setState({ currentId: id, buffering: true });
@@ -92,7 +99,8 @@ export function playTrack(id: string, queue?: string[]) {
 
 function playVideo(videoId: string, at = 0) {
   audio.pause();
-  useUi.setState({ queueSheet: false }); // antrean menutupi video, jadi ditutup dulu
+  resumeAt = at;
+  useUi.setState({ queueSheet: false, sleepSheet: false, letterTrack: null, letterOpen: false }); // antrean, layar tidur, dan surat menutupi video, jadi ditutup dulu
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = null; // iframe YouTube mengatur miliknya sendiri
   usePlayer.setState({ video: 'loading', playing: false, buffering: true, duration: 0 });
   void yt.load(videoId, at);
@@ -107,11 +115,26 @@ function stopVideo() {
 export function pauseVideo(): boolean {
   const { video } = usePlayer.getState();
   if (video !== 'playing' && video !== 'loading') return false;
+  keepStopped = false;
   yt.pause();
   return true;
 }
 /** Tidak menunggu status 'paused': lembar bisa ditutup sebelum YouTube sempat melaporkan jedanya. */
-export const resumeVideo = () => { if (usePlayer.getState().video !== 'off' && videoVisible()) yt.play(); };
+export const resumeVideo = () => { if (!keepStopped && usePlayer.getState().video !== 'off' && videoVisible()) yt.play(); };
+/** Volume 0 sampai 1 untuk kedua pemutar. */
+export function setVolume(level: number) { audio.volume = level; yt.setLevel(level); }
+/** Berhenti tanpa membalik keadaan seperti toggle(): lagu yang sudah dijeda tetap dijeda. */
+export function stopPlaying() {
+  keepStopped = true;
+  audio.pause();
+  const { video } = usePlayer.getState();
+  if (video === 'playing') yt.pause();
+  if (video !== 'loading') return;
+  resumeAt = yt.time(); // video yang masih dimuat bisa mulai sendiri setelah dijeda, jadi dilepas; tombol putar memuatnya lagi di posisi ini
+  savePosition(true);
+  stopVideo();
+  usePlayer.setState({ playing: false, buffering: false });
+}
 /** Lepas pemutar YouTube dan lagu YouTube dari antrean (saat persetujuan dicabut). */
 export function dropYoutube() {
   const wasYoutube = onYoutube();
@@ -134,6 +157,11 @@ export function toggle() {
 export const seekBy = (delta: number) => seek(getTime() + delta);
 export const seek = (sec: number) => {
   if (!Number.isFinite(sec)) return;
+  meter.sync();
+  jumpTo(sec);
+  meter.restart();
+};
+function jumpTo(sec: number) {
   if (onYoutube()) {
     const to = Math.max(0, Math.min(sec, usePlayer.getState().duration || sec));
     if (yt.loaded()) yt.seek(to); else resumeAt = to;
@@ -141,7 +169,7 @@ export const seek = (sec: number) => {
     return;
   }
   audio.currentTime = Math.max(0, Math.min(sec, audio.duration || sec));
-};
+}
 
 function step(dir: 1 | -1, auto = false) {
   const { queue, currentId, shuffle, repeat } = usePlayer.getState();
@@ -164,7 +192,16 @@ onAudio('pause', () => usePlayer.setState({ playing: false }));
 onAudio('waiting', () => usePlayer.setState({ buffering: true }));
 onAudio('playing', () => usePlayer.setState({ buffering: false, playing: true }));
 onAudio('durationchange', () => usePlayer.setState({ duration: Number.isFinite(audio.duration) ? audio.duration : 0 }));
-function trackEnded() { const id = usePlayer.getState().currentId; if (id) useSession.getState().remember(id, 0); step(1, true); }
+function trackEnded() {
+  const id = usePlayer.getState().currentId;
+  if (id) useSession.getState().remember(id, 0);
+  if (useSleep.getState().timer?.choice === 'track') { // timer "Akhir lagu" menang atas antrean dan ulangi
+    useSleep.setState({ timer: null });
+    usePlayer.setState({ playing: false, buffering: false });
+    return;
+  }
+  step(1, true);
+}
 onAudio('ended', trackEnded);
 onAudio('error', () => {
   usePlayer.setState({ playing: false, buffering: false });
@@ -182,6 +219,18 @@ function savePosition(force = false) {
 onAudio('pause', () => savePosition(true));
 setInterval(() => { if (usePlayer.getState().video === 'playing') savePosition(); }, SAVE_EVERY_MS);
 addEventListener('pagehide', () => savePosition(true));
+
+/** Jejak langit: hitung detik yang benar-benar terdengar. */
+const meter = createMeter({
+  listening: () => { const { currentId, playing, buffering } = usePlayer.getState(); return playing && !buffering ? currentId : null; },
+  position: getTime,
+  now: Date.now,
+  record: (id, seconds) => { const t = trackById(id); if (t) recordHeard(moodOf(t) ?? 'youtube', seconds); }
+});
+const HEARD_EVERY_MS = 10_000;
+usePlayer.subscribe(() => { if (meter.changed()) meter.sync(); });
+setInterval(meter.sync, HEARD_EVERY_MS);
+addEventListener('pagehide', meter.sync);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { savePosition(true); pauseVideo(); } });
 onAudio('timeupdate', () => {
   savePosition();

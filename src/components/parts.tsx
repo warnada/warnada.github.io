@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { Fragment, type ReactNode } from 'react';
-import type { Genre, Track } from '@/lib/types';
+import type { Track } from '@/lib/types';
 import { ACCENTS, ACCENT_LABEL, type AccentName } from '@/lib/types';
 import { formatTime } from '@/lib/format';
 import { isYoutube, thumbUrl, videoIdOf } from '@/lib/youtube';
@@ -10,13 +10,13 @@ import { useLibrary } from '@/store/library';
 import { useOnline } from '@/audio/hooks';
 import { useSettings } from '@/store/settings';
 import { useSession } from '@/store/session';
-import { weatherFor } from '@/lib/sky';
+import { weatherOf } from '@/lib/sky';
 import { SkyMini } from './Sky';
 import { Icon } from './Icon';
 
-export const Art = ({ genre, src, className = '' }: { genre: Genre; src?: string; className?: string }) => (
-  <div className={`wd-art ${className}`} data-genre={genre} aria-hidden="true">
-    <SkyMini weather={weatherFor(genre)} />
+export const Art = ({ track, src, className = '' }: { track: Track; src?: string; className?: string }) => (
+  <div className={`wd-art ${className}`} aria-hidden="true">
+    <SkyMini weather={weatherOf(track)} />
     {src && <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onLoad={(e) => e.currentTarget.classList.add('is-loaded')} onError={(e) => e.currentTarget.remove()} />}
   </div>
 );
@@ -73,11 +73,11 @@ export function SongRow({ track, queue, showAlbum, highlight, sourceShown }: { t
       <button type="button" className="wd-row" disabled={!playable && !consent} aria-current={current} onClick={() => playTrack(track.id, queue)}>
         {videoId ? (
           <span className="wd-row__video">
-            <Art genre={track.genre} src={allowed ? thumbUrl(videoId) : undefined} className="wd-row__thumb" /> {/* sebelum setuju, gambarnya pun tidak diminta ke YouTube */}
+            <Art track={track} src={allowed ? thumbUrl(videoId) : undefined} className="wd-row__thumb" /> {/* sebelum setuju, gambarnya pun tidak diminta ke YouTube */}
             <Icon name="play" />
             {track.duration > 0 && <span className="wd-row__time">{formatTime(track.duration)}</span>}
           </span>
-        ) : <Art genre={track.genre} src={track.artwork} className="wd-row__art" />}
+        ) : <Art track={track} src={track.artwork} className="wd-row__art" />}
         <span className="wd-row__text">
           <span className="wd-row__title"><Highlight text={track.title} term={highlight} /></span>
           <span className="wd-row__meta"><Highlight text={track.artist} term={highlight} />{detail && ` · ${detail}`}</span>

@@ -11,6 +11,8 @@ import { LyricPanel, MiniPlayer, PlayerBar } from '@/components/Player';
 import { Nav } from '@/components/parts';
 import { Icon } from '@/components/Icon';
 import { ConsentSheet, QueueSheet, ThemeSheet, Toast, useInstall } from '@/components/Overlays';
+import { SleepSheet } from '@/components/Sleep';
+import { ReceivedLetter, SendSheet } from '@/components/Letter';
 import { VideoStage } from '@/components/Video';
 import { TabPager } from '@/components/TabPager';
 import { Privacy } from '@/pages/Privacy';
@@ -143,7 +145,10 @@ export default function App() {
       <VideoStage />
       <ThemeSheet />
       <QueueSheet />
+      <SendSheet />
+      <ReceivedLetter />
       <ConsentSheet />
+      <SleepSheet />
       <Toast />
     </>
   );

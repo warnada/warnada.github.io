@@ -23,13 +23,15 @@ interface BrowseState {
   chart: CachedList | null;
   chartLoading: boolean;
   chartError: BrowseError | null;
+  /** daftar populer sedang dibuka di halaman Cari; diingat selama aplikasi terbuka */
+  chartOpen: boolean;
   /**
    * Lagu yang pernah tampil di hasil cari atau daftar populer. Sengaja terpisah dari koleksi supaya Beranda dan Pustaka
    * tidak ikut terisi; lagunya baru masuk koleksi saat diputar atau disukai (lihat adoptTrack di engine).
    */
   pool: ReadonlyMap<string, Track>;
 }
-const EMPTY: BrowseState = { term: '', status: 'idle', results: [], error: null, failedAt: 0, chart: null, chartLoading: false, chartError: null, pool: new Map() };
+const EMPTY: BrowseState = { term: '', status: 'idle', results: [], error: null, failedAt: 0, chart: null, chartLoading: false, chartError: null, chartOpen: false, pool: new Map() };
 export const useYoutubeBrowse = create<BrowseState>(() => EMPTY);
 
 const readCache = (now: number): YoutubeCache => { try { return parseCache(JSON.parse(localStorage.getItem(KEY) ?? 'null'), now); } catch { return EMPTY_CACHE; } };

@@ -67,7 +67,7 @@ export function parseJamendoTracks(json: unknown, opts: ParseOptions): Track[] {
   return out;
 }
 
-export interface TracksQuery { tags?: string; search?: string; limit?: number; offset?: number }
+export interface TracksQuery { id?: string; tags?: string; search?: string; limit?: number; offset?: number }
 
 export function buildTracksUrl(clientId: string, q: TracksQuery): string {
   const u = new URL(API);
@@ -78,6 +78,7 @@ export function buildTracksUrl(clientId: string, q: TracksQuery): string {
   u.searchParams.set('order', q.search ? 'relevance' : 'popularity_month');
   u.searchParams.set('limit', String(limit));
   u.searchParams.set('offset', String(Math.max(0, q.offset ?? 0)));
+  if (q.id) u.searchParams.set('id', q.id);
   if (q.tags) u.searchParams.set('tags', q.tags);
   if (q.search) u.searchParams.set('search', q.search);
   return u.href;
@@ -94,6 +95,8 @@ export interface JamendoSource {
   featured(perGenre: number, signal?: AbortSignal): Promise<Track[]>;
   /** Dengan genre, hasil dibatasi tag genre itu sehingga genre setiap lagu diketahui. */
   search(query: string, signal?: AbortSignal, genre?: Genre): Promise<Track[]>;
+  /** Satu lagu dari id Warnada ("jm-123"). API tidak memberi genre, jadi pemanggil yang menentukannya. null = tidak ada. */
+  byId(trackId: string, genre: Genre): Promise<Track | null>;
 }
 
 export function createJamendoSource(clientId: string, policy: LicensePolicy): JamendoSource {
@@ -107,6 +110,11 @@ export function createJamendoSource(clientId: string, policy: LicensePolicy): Ja
       // tanpa genre, genre hasil tidak diketahui; 'pop' hanya penentu warna sampul cadangan
       const tags = genre ? GENRE_TAGS[genre] : undefined;
       return parseJamendoTracks(await getJson(buildTracksUrl(clientId, { search: query, tags, limit: 20 }), signal), { genre: genre ?? 'pop', policy });
+    },
+    async byId(trackId, genre) {
+      const id = trackId.replace(/^jm-/, '');
+      const found = parseJamendoTracks(await getJson(buildTracksUrl(clientId, { id, limit: 1 })), { genre, policy });
+      return found.find((t) => t.id === trackId) ?? null;
     }
   };
 }

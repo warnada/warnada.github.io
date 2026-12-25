@@ -43,6 +43,15 @@ export const linkErrorMessage = (reason: 'invalid' | 'playlist'): string => reas
   ? 'Itu link playlist. Buka salah satu videonya, lalu salin link video itu.'
   : 'Link YouTube tidak dikenali. Contoh: https://youtu.be/xxxxxxxxxxx';
 
+const LOOKS_LIKE_LINK = /^(https?:\/\/|((www|m|music)\.)?(youtube\.com|youtu\.be)(\/|$))/i;
+export type YoutubeInput = { kind: 'video'; videoId: string } | { kind: 'badLink'; reason: 'invalid' | 'playlist' } | { kind: 'term' };
+/** Kolom cari menerima kata dan link sekaligus. Link yang rusak ditolak, supaya tidak memakai jatah pencarian. */
+export function readYoutubeInput(input: string): YoutubeInput {
+  const link = parseYoutubeLink(input);
+  if (link.ok) return { kind: 'video', videoId: link.videoId };
+  return link.reason === 'playlist' || LOOKS_LIKE_LINK.test(input.trim()) ? { kind: 'badLink', reason: link.reason } : { kind: 'term' };
+}
+
 /** Durasi 0 = tidak diketahui (oEmbed tidak memberi durasi). Genre YouTube tidak diketahui; 'pop' hanya menentukan warna langit dan tidak ikut filter genre (lihat hasGenre). */
 export function youtubeTrack(videoId: string, title: string, artist: string, fetchedAt: number, duration = 0): Track {
   return {
@@ -63,7 +72,8 @@ export function parseSavedYoutube(raw: unknown, now: number): Track | null {
 }
 
 export class YoutubeLookupError extends Error {
-  constructor(message: string) { super(message); this.name = 'YoutubeLookupError'; }
+  /** gone = videonya memang tidak bisa dipakai; mencoba lagi tidak membantu */
+  constructor(message: string, readonly gone = false) { super(message); this.name = 'YoutubeLookupError'; }
 }
 
 /** Judul dan kanal lewat oEmbed resmi: tanpa API key dan tanpa jatah pencarian. */
@@ -71,8 +81,8 @@ export async function lookupVideo(videoId: string, now = Date.now(), get: typeof
   let res: Response;
   try { res = await get(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watchUrl(videoId))}`); }
   catch { throw new YoutubeLookupError('YouTube tidak bisa dihubungi. Cek koneksi lalu coba lagi.'); }
-  if (res.status === 401 || res.status === 403) throw new YoutubeLookupError('Video ini privat atau tidak boleh diputar di aplikasi lain.');
-  if (res.status === 400 || res.status === 404) throw new YoutubeLookupError('Video tidak ditemukan. Cek lagi link-nya.');
+  if (res.status === 401 || res.status === 403) throw new YoutubeLookupError('Video ini privat atau tidak boleh diputar di aplikasi lain.', true);
+  if (res.status === 400 || res.status === 404) throw new YoutubeLookupError('Video tidak ditemukan. Cek lagi link-nya.', true);
   if (!res.ok) throw new YoutubeLookupError('YouTube sedang bermasalah. Coba lagi nanti.');
   const json: unknown = await res.json().catch(() => null);
   if (!isRecord(json) || !isText(json.title)) throw new YoutubeLookupError('Data video dari YouTube tidak terbaca.');
