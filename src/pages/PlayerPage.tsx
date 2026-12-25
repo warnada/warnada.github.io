@@ -5,9 +5,9 @@ import { useLibrary } from '@/store/library';
 import { sheetOpen, useUi } from '@/store/ui';
 import { FavoriteButton } from '@/components/parts';
 import { TimedSky } from '@/components/Sky';
-import { SKY, weatherFor } from '@/lib/sky';
+import { SKY, weatherOf } from '@/lib/sky';
 import { GENRE_LABEL } from '@/lib/types';
-import { Wada } from '@/components/Wada';
+import { Wada, WadaHolding } from '@/components/Wada';
 import { Icon } from '@/components/Icon';
 import { CloudLyrics, Lyrics, Transport } from '@/components/Player';
 import { canDownload } from '@/lib/offline';
@@ -72,7 +72,7 @@ export default function PlayerPage() {
     <div className="full wd-stage" data-genre="lofi"><div className="full__top"><button className="icon-btn" aria-label="Tutup" onClick={back}><Icon name="chevdown" /></button></div>
       <div className="empty"><h2>Belum ada lagu</h2><p>Pilih satu lagu dari Beranda.</p></div></div>
   );
-  const weather = weatherFor(track.genre);
+  const weather = weatherOf(track);
   const video = isYoutube(track);
   const showLyrics = lyricsView && !video;
   return (
@@ -88,7 +88,12 @@ export default function PlayerPage() {
           {!video && <button type="button" className="icon-btn" aria-label={lyricsView ? 'Tampilkan langit' : 'Tampilkan lirik penuh'} aria-pressed={lyricsView} style={lyricsView ? { color: 'var(--accent-strong)' } : undefined} onClick={() => setLyricsView((v) => !v)}><Icon name="mic" /></button>}
         </div>
       </div>
-      <div className="lw__stage">{video ? <VideoSlot track={track} /> : <>
+      <div className="lw__stage">{video ? (
+        <div className="wscene">
+          <TimedSky className="lw__sky" weather={weather} vbH={600} baseFrac={0.52} trackId={track.id} duration={track.duration} scene interactive />
+          <WadaHolding mood={playing ? 'sing' : 'sleep'} bounce={playing}><VideoSlot track={track} /></WadaHolding>
+        </div>
+      ) : <>
         <TimedSky className="lw__sky" weather={weather} vbH={600} baseFrac={0.52} trackId={track.id} duration={track.duration} interactive />
         <div className="lw__clouds"><CloudLyrics /></div>
         <Wada className="lw__wada" size={96} mood={playing ? 'sing' : 'sleep'} bounce={playing} />

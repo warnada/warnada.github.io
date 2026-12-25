@@ -1,4 +1,5 @@
-import type { Genre } from './types';
+import type { Genre, Track } from './types';
+import { isYoutube } from './youtube';
 
 /** Cuaca "Langit Wada": tiap suasana (genre) punya satu langit. */
 export const WEATHERS = ['rain', 'sunny', 'sunset', 'dusk', 'aurora', 'meadow'] as const;
@@ -30,6 +31,14 @@ const GENRE_WEATHER: Record<Genre, Weather> = {
 };
 export const weatherFor = (g: Genre): Weather => GENRE_WEATHER[g];
 
+/** Langit sebuah lagu. Genre lagu YouTube tidak diketahui, jadi langitnya hiasan: dipilih dari id supaya tiap lagu selalu punya langit yang sama. */
+export function weatherOf(track: Pick<Track, 'id' | 'genre' | 'source'>): Weather {
+  if (!isYoutube(track)) return weatherFor(track.genre);
+  let hash = 0;
+  for (const c of track.id) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
+  return WEATHERS[hash % WEATHERS.length];
+}
+
 /** Geometri busur matahari dalam satuan viewBox (lebar 400). */
 export const ARC = { cx: 200, radius: 150 } as const;
 
@@ -50,3 +59,9 @@ export function timeFromX(x: number): number {
 
 /** t dari posisi waktu; aman untuk durasi 0. */
 export const fraction = (time: number, duration: number): number => (duration > 0 ? clamp01(time / duration) : 0);
+
+export type TimeSide = 'up' | 'left' | 'right';
+/** Di bawah ketinggian ini (bagian dari t) matahari dekat tepi layar, jadi tulisan waktu ditaruh di atasnya. */
+const LOW_SUN = 0.26;
+/** Letak tulisan waktu terhadap matahari: selalu di sisi luar busur supaya tidak menimpa Wada. */
+export const timeSide = (t: number): TimeSide => (t < LOW_SUN || t > 1 - LOW_SUN ? 'up' : t < 0.5 ? 'left' : 'right');

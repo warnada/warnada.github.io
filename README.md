@@ -9,7 +9,7 @@ Pemutar musik berbasis PWA dengan **lirik tersinkron**, bisa dipasang di HP dan 
 - **Bisa dipasang**: web app manifest, ikon maskable, shortcut, banner pasang (Android/desktop) dan petunjuk iOS.
 - **Update aman**: versi baru menunggu persetujuan lewat toast "Muat ulang".
 - **Cari** (menggantikan Jelajah): satu halaman untuk mencari dan menjelajah. Cari berdasarkan judul, artis, album, genre, atau **potongan lirik** (kata yang cocok disorot); pilih genre lewat chip atau ubin tanpa mengetik, lalu "Putar semua". Menyimpan pencarian terakhir, dan keadaannya ada di URL (`/cari?q=hujan&genre=jazz`) sehingga tombol Back dan tautan bekerja. Tautan lama `/jelajah` dialihkan ke sini.
-- **YouTube** (`/cari?sumber=youtube`): cari lagu, putar daftar "Musik populer di Indonesia", atau tempel link video. Diputar lewat pemutar resmi YouTube. Bisa masuk antrean dan disukai, hanya online, dan video selalu terlihat (dijeda saat tertutup lembar atau tab disembunyikan). Lihat bagian Integrasi YouTube.
+- **YouTube** (`/cari?sumber=youtube`): cari lagu, putar daftar "Musik populer di Indonesia", atau tempel link video. Diputar lewat pemutar resmi YouTube. Bisa masuk antrean dan disukai, hanya online, dan video selalu terlihat: di pemutar Wada memegang videonya, dan matahari di busur menunjukkan waktu lagu serta bisa digeser (dijeda saat tertutup lembar atau tab disembunyikan). Lihat bagian Integrasi YouTube.
 - **Melanjutkan**: riwayat putar dan lagu terakhir (beserta posisinya) dipulihkan saat aplikasi dibuka, dalam keadaan jeda.
 - **Pintasan keyboard**: Spasi putar/jeda, ←/→ ±5 detik, N/P berikutnya/sebelumnya, Esc menutup pemutar.
 - **Offline yang jelas**: banner saat offline, dan lagu yang belum diunduh diberi keterangan "Belum diunduh".
@@ -61,7 +61,7 @@ Katalog demo digabung dengan lagu Creative Commons dari [Jamendo](https://devpor
 - Judul dan kanal dari link diambil lewat oEmbed (`src/lib/youtube.ts`), tanpa key dan tanpa jatah. Data lagu disimpan paling lama 30 hari, lalu diambil ulang bila lagunya masih dipakai.
 - Satu iframe (`VideoStage`) dipasang di luar router dan hanya dipindah posisinya lewat CSS; memindahnya di DOM akan memuat ulang video.
 - Aturan YouTube yang membentuk tampilan: pemutar minimal 200x200 px dan tidak tertutup, gambar pemicu putar minimal 120x70 px, tanpa unduhan atau putar di latar belakang.
-- Genre lagu YouTube tidak diketahui. Nilai `pop` hanya untuk warna, jadi pakai `hasGenre()` untuk filter genre.
+- Genre lagu YouTube tidak diketahui. Nilai `pop` hanya untuk warna, jadi pakai `hasGenre()` untuk filter genre. Langit di halaman pemutar dipilih dari id lagu (`weatherOf()`) dan hanya hiasan.
 - Domain YouTube tercantum di CSP (`vite.config.ts`).
 
 ## Katalog & audio demo

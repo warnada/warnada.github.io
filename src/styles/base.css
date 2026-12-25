@@ -763,13 +763,48 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 .privacy h2{font:600 20px/1.2 var(--font-display)}
 .privacy__confirm{display:flex;flex-direction:column;gap:var(--space-3)}
 
-/* halaman pemutar */
-.lw--video .lw__top{color:var(--ink)}
-.lw--video .lw__stage{height:auto;padding:calc(env(safe-area-inset-top) + 68px) var(--space-4) 0}
-.lw--video .lw__sheet{margin-top:0;border-radius:0;box-shadow:none}
+/* halaman pemutar: Wada memegang video, matahari di busur = waktu lagu.
+   Semua ukuran turun dari lebar bingkai (--fw), tinggi video (--vh), dan jari-jari busur (--r). Layar pendek mengecilkan busur dan kepala Wada, bukan video. */
+.lw--video .lw__stage{height:auto;container-type:inline-size}
+.wscene{--top:calc(env(safe-area-inset-top) + 72px);--sheet:304px;--feet:28px;--edge:40px;
+  --fw:min(100cqw - 12px,720px);--vh:max(200px,(var(--fw) - 22px) * .5625);
+  --r:clamp(72px,100dvh - var(--top) - var(--vh) - var(--edge) - var(--feet) - var(--sheet),min(var(--fw) * .455,240px));
+  --base:calc(var(--top) + var(--r));
+  position:relative;overflow:hidden;padding:calc(var(--base) + 4px) 0 calc(var(--feet) + 28px)}
+.sky--scene .sky__layer--arc{inset:auto;left:50%;top:calc(var(--base) - var(--r) * 1.4);width:calc(var(--r) * 2.6667);height:calc(var(--r) * 1.7333);margin-left:calc(var(--r) * -1.3333)}
+.sky--scene .sky__arc{opacity:.4}
+.sky--scene .sky__arc--done{stroke:var(--sk-sun);opacity:1}
+.sky__time{position:absolute;left:clamp(26px,50% + var(--r) * var(--dx),100% - 26px);top:calc(var(--base) + var(--r) * var(--dy));color:var(--sk-ink);font:800 15px/1 var(--font-sans);font-variant-numeric:tabular-nums;pointer-events:none}
+.sky__time--up{transform:translate(-50%,calc(-100% - var(--r) * .2 - 2px))}
+.sky__time--left{transform:translate(calc(-100% - var(--r) * .2 - 4px),-90%)}
+.sky__time--right{transform:translate(calc(var(--r) * .2 + 4px),-90%)}
+.wadahold{position:relative;isolation:isolate;width:var(--fw);margin:0 auto;pointer-events:none}
+.wadahold__frame{position:relative;padding:22px 11px 14px;border-radius:32px;background:var(--fur)}
+.wadahold__frame .vslot{aspect-ratio:auto;height:var(--vh);min-height:0;border-radius:14px;pointer-events:auto}
+.full.lw--video~.vstage--slot{border-radius:14px}
+.wadahold>svg{position:absolute}
+.wadahold__head{--s:calc(var(--r) * 1.22);left:calc(50% - var(--s) / 2);top:calc(var(--s) * -.82);width:var(--s);height:var(--s)}
+.wadahold__head.wada--bob{animation-name:wada-hold}
+@keyframes wada-hold{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-2%) rotate(1.2deg)}}
+.wadahold__paw{top:-19px;width:52px;height:37px}
+.wadahold__paw--l{left:30px}.wadahold__paw--r{right:30px}
+.wadahold__foot{bottom:-24px;width:62px;height:36px}
+.wadahold__foot--l{left:calc(30% - 31px)}.wadahold__foot--r{left:calc(70% - 31px)}
+.wadahold__tail{right:4px;bottom:-32px;width:72px;height:48px}
+.lw--video .lw__sheet .full__meta h1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.2}
+@media (max-width:899px){.lw--video .lw__sheet .full__meta h1{font-size:23px}}
+/* ponsel pendek: video tidak boleh lebih kecil dari 200px, jadi baris Berikutnya mengalah (antrean tetap ada di tombol atas) */
+@media (max-height:700px) and (max-width:899px) and (orientation:portrait){
+  .lw--video .nextup{display:none}
+  .lw--video .lw__sheet{padding-top:14px;gap:4px}
+  .lw--video .lw__sheet .full__meta h1{font-size:20px}
+}
 @media (min-width:900px),(max-height:520px) and (orientation:landscape){
-  .lw--video .lw__stage{display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 60px) var(--space-5) var(--space-4)}
-  .lw--video .vslot{width:min(100%,calc((100dvh - 84px) * 1.7778))}
+  .wscene{--min-top:calc(env(safe-area-inset-top) + 60px);
+    --fw:min(100cqw - 32px,760px,(100dvh - var(--min-top) - var(--edge) - var(--feet) - 110px) * 1.7778 + 22px);
+    --r:clamp(72px,100dvh - var(--min-top) - var(--vh) - var(--edge) - var(--feet),min(var(--fw) * .455,240px));
+    --top:max(var(--min-top),(100dvh - var(--r) - var(--vh) - var(--edge) - var(--feet)) / 2);
+    height:100%;padding-bottom:0}
   .full.lw--video~.vstage--slot~.toast{left:52%;right:16px}
 }
 /* panel kanan desktop */

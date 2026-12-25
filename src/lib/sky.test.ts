@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARC, fraction, sunPoint, timeFromX, WEATHERS, SKY, weatherFor } from './sky';
+import { ARC, fraction, sunPoint, timeFromX, timeSide, WEATHERS, SKY, weatherFor, weatherOf } from './sky';
 import { GENRES } from './types';
 
 describe('sunPoint', () => {
@@ -38,5 +38,25 @@ describe('cuaca', () => {
   it('setiap genre punya cuaca yang terdaftar', () => {
     for (const g of GENRES) expect(WEATHERS).toContain(weatherFor(g));
     for (const w of WEATHERS) expect(SKY[w].hills).toHaveLength(3);
+  });
+});
+
+describe('weatherOf', () => {
+  const yt = (id: string) => ({ id, genre: 'pop', source: 'youtube' }) as const;
+  it('lagu biasa mengikuti genre', () => {
+    for (const genre of GENRES) expect(weatherOf({ id: 'x', genre, source: 'jamendo' })).toBe(weatherFor(genre));
+  });
+  it('lagu YouTube: langit tetap untuk id yang sama', () => {
+    expect(weatherOf(yt('yt-M7lc1UVf-VE'))).toBe(weatherOf(yt('yt-M7lc1UVf-VE')));
+  });
+  it('lagu YouTube: semua langit terpakai, tidak selalu mengikuti nilai genre', () => {
+    const seen = new Set(Array.from({ length: 200 }, (_, i) => weatherOf(yt(`yt-video${i}`))));
+    expect([...seen].sort()).toEqual([...WEATHERS].sort());
+  });
+});
+
+describe('timeSide', () => {
+  it('di atas matahari saat rendah, di sisi luar busur saat tinggi', () => {
+    expect([0, 0.25, 0.27, 0.49, 0.5, 0.73, 0.75, 1].map(timeSide)).toEqual(['up', 'up', 'left', 'left', 'right', 'right', 'up', 'up']);
   });
 });
