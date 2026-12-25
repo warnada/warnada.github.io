@@ -171,7 +171,7 @@ const Sun = memo(function Sun({ weather, vbH, baseFrac, t, duration, arc, scene,
         aria-valuemin={onScrub ? 0 : undefined} aria-valuemax={onScrub ? Math.round(duration) : undefined} aria-valuenow={onScrub ? Math.round(shown * duration) : undefined} aria-valuetext={onScrub ? label : undefined}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} onKeyDown={key}>
         {onScrub && <path d={arcD} className="sky__hit" />}
-        <g className="sky__sun" data-drag={drag !== null} style={{ transform: `translate(${p.x}px, ${p.y}px)` }}>
+        <g className="sky__sun" style={{ transform: `translate(${p.x}px, ${p.y}px)` }}>
           {scene
             ? <><circle r={29} className="sk-sun" opacity=".3" /><circle r={18.5} className="sk-sun sky__body" /></>
             : <><circle r={52} className="sk-sun" opacity=".22" /><circle r={38} className="sk-sun" opacity=".35" /><circle r={26} className="sk-sun sky__body" /></>}

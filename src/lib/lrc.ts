@@ -26,3 +26,13 @@ export function activeLine(lines: LyricLine[], t: number): number {
   }
   return ans;
 }
+
+const LYRIC_POLL_MS = 250;
+const LYRIC_MIN_MS = 16;
+
+/** Jeda (ms) sampai baris lirik perlu diperiksa lagi: tepat saat baris berikutnya mulai, paling lama LYRIC_POLL_MS agar tetap benar setelah buffering. */
+export function lyricDelay(lines: LyricLine[], t: number): number {
+  const next = lines[activeLine(lines, t) + 1];
+  if (!next) return LYRIC_POLL_MS;
+  return Math.min(LYRIC_POLL_MS, Math.max(LYRIC_MIN_MS, Math.ceil((next.time - t) * 1000)));
+}

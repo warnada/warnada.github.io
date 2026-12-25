@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Downloads, Home, Library, Search } from '@/pages/pages';
+import { releasePanes } from '@/lib/paneHold';
 import { paneX, settleMs, TAB_PATHS } from '@/lib/tabs';
 import { useAxisDrag } from '@/lib/useAxisDrag';
 import { useSettings } from '@/store/settings';
@@ -110,6 +111,7 @@ export function TabPager({ index }: { index: number }) {
     const main = el?.closest<HTMLElement>('.shell__main');
     const cur = panes.current[index];
     if (!el || !main || !cur) return null;
+    releasePanes(); // tema baru saja berganti: tetangga harus tergambar sebelum ikut digeser
     const pad = parseFloat(getComputedStyle(main).paddingLeft) || 0;
     const ses: Session = { main, scrollTop: main.scrollTop, step: cur.offsetWidth + pad * 2, panes: [...panes.current], x: 0, blur: blurAllowed(), anims: [] };
     for (const i of [index - 1, index + 1]) { const p = ses.panes[i]; if (p) paneDom.show(p); }
