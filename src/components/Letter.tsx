@@ -15,7 +15,7 @@ const LONG_MESSAGE = 40;
 const DROPS = Array.from({ length: 34 }, (_, i) => ({ x: (i * 83 + 12) % 400, y: (i * 59) % 250 }));
 const STARS = Array.from({ length: 24 }, (_, i) => ({ x: (i * 97 + 20) % 400, y: (i * i * 31) % 190 }));
 
-const Cloud = ({ at, fill }: { at: string; fill: string }) => (
+export const Cloud = ({ at, fill }: { at: string; fill: string }) => (
   <g transform={at} fill={fill}><circle cx="30" cy="34" r="16" /><circle cx="52" cy="24" r="22" /><circle cx="76" cy="32" r="17" /><rect x="18" y="32" width="72" height="20" rx="10" /></g>
 );
 

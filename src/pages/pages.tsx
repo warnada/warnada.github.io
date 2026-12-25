@@ -21,6 +21,7 @@ import { MOODS, moodOf, moodQueue } from '@/lib/mood';
 import { Icon } from '@/components/Icon';
 import { InstallBanner } from '@/components/Overlays';
 import { SleepRow } from '@/components/Sleep';
+import { BekalCard } from '@/components/Bekal';
 import { YoutubeMark } from '@/components/Video';
 import { canBrowseYoutube } from '@/store/youtube';
 import { useYoutubeSearching, YoutubeSearch, YoutubeSearchBar } from './YoutubeSearch';
@@ -180,6 +181,7 @@ export function Downloads() {
   return (
     <div className="page">
       <PageSky weather="meadow" title="Unduhan" sub={status === 'ready' ? `${mine.length} lagu di perangkat · ${formatSize(used)}` : undefined} />
+      {status === 'ready' && cacheSupported() && <BekalCard />}
       <div className="setting wd-glass">
         <Icon name="wifioff" width={26} height={26} />
         <div className="setting__text"><strong id="off">Mode offline</strong><span className="caption">Hanya memutar lagu yang sudah diunduh. Hemat kuota.{!online && ' Kamu sedang tanpa internet.'}</span></div>
