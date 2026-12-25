@@ -14,7 +14,8 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const isText = (v: unknown): v is string => typeof v === 'string' && !!v.trim() && v.length <= 200;
 export const isVideoId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{11}$/.test(v);
 export const isYoutube = (t: Pick<Track, 'source'> | undefined): boolean => t?.source === 'youtube';
-export const watchUrl = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`;
+/** at = detik mulai; di bawah satu detik diabaikan. */
+export const watchUrl = (videoId: string, at = 0) => `https://www.youtube.com/watch?v=${videoId}${at >= 1 ? `&t=${Math.floor(at)}s` : ''}`;
 export const thumbUrl = (videoId: string) => `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
 /** ID video dari ID lagu ("yt-xxxxxxxxxxx"); null bila bukan lagu YouTube. */
 export const videoIdOf = (trackId: string): string | null => {

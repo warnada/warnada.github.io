@@ -64,7 +64,7 @@ Katalog demo digabung dengan lagu Creative Commons dari [Jamendo](https://devpor
 - Hasil cari tidak masuk koleksi. Lagunya baru ditambahkan saat diputar atau disukai (`adoptTrack` di `src/audio/engine.ts`).
 - Judul dan kanal dari link diambil lewat oEmbed (`src/lib/youtube.ts`), tanpa key dan tanpa jatah. Data lagu disimpan paling lama 30 hari, lalu diambil ulang bila lagunya masih dipakai.
 - Satu iframe (`VideoStage`) dipasang di luar router dan hanya dipindah posisinya lewat CSS; memindahnya di DOM akan memuat ulang video.
-- Aturan YouTube yang membentuk tampilan: pemutar minimal 200x200 px dan tidak tertutup, gambar pemicu putar minimal 120x70 px, tanpa unduhan atau putar di latar belakang.
+- Aturan YouTube yang membentuk tampilan: pemutar minimal 200x200 px dan tidak tertutup, gambar pemicu putar minimal 120x70 px, tanpa unduhan atau putar di latar belakang. Video dijeda saat aplikasi ditinggalkan dan dilanjutkan saat dibuka lagi; antrean dan warna aksen menampilkan video di atas isinya supaya musik tidak berhenti.
 - Genre lagu YouTube tidak diketahui. Nilai `pop` hanya untuk warna, jadi pakai `hasGenre()` untuk filter genre. Langitnya dipilih dari id lagu (`weatherOf()`), sama di semua layar, dan hanya hiasan, jadi tidak ikut pilihan langit di Beranda (`moodOf()`).
 - Domain YouTube tercantum di CSP (`vite.config.ts`).
 
