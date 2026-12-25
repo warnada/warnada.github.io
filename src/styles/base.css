@@ -974,3 +974,35 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 .bekal button:disabled{opacity:.5;cursor:default}
 .bekal__bar{height:12px;border-radius:6px;overflow:hidden;background:var(--track)}
 .bekal__bar i{display:block;height:100%;border-radius:inherit;background:var(--accent-strong);transition:width .3s ease-out}
+
+/* Jejak langit: kalender di Pustaka; di layar lebar ringkasannya di samping */
+.trail{display:grid;grid-template:"title btn" "cal cal" "text text" "less less"/1fr auto;align-items:center;gap:14px 12px;width:100%;max-width:460px;margin-inline:auto}
+.trail h2,.trail-empty h2{margin:0;font:600 21px var(--font-display);outline:0}
+.trail h2{grid-area:title}
+.trail__btn{grid-area:btn;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--chip);color:var(--ink);font:700 14px var(--font-sans);cursor:pointer}
+.trail__btn--main{background:var(--solid);color:var(--solid-ink)}
+.trail__btn[aria-disabled=true]{opacity:.5}
+.trail__less{grid-area:less;justify-self:center}
+.trail__cal{grid-area:cal;min-width:0;display:grid;gap:10px}
+.trail__month{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font:700 15px var(--font-sans);min-height:44px}
+.trail__month button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer}
+.trail__grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 0;justify-items:center;font:700 12px var(--font-sans)}
+.trail__grid b{color:var(--ink-muted)}
+.trail__day{display:grid;place-items:center;width:100%;max-width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink);font:inherit}
+button.trail__day{cursor:pointer}
+.trail__day>*{display:grid;place-items:center;box-sizing:border-box;width:36px;height:36px;border-radius:50%;background:var(--chip);font-style:normal}
+.trail .sky-orb{width:36px;height:36px;padding:0;border:0;background:none}
+.trail__day.is-next>*{background:none;color:var(--ink-muted)}
+.trail__day.is-today>*{box-shadow:0 0 0 2px var(--glass-1),0 0 0 4px var(--ink)}
+.trail__day[aria-pressed=true]>*{box-shadow:0 0 0 2px var(--glass-1),0 0 0 5px #F5A3B2}
+.trail__wada{overflow:hidden}
+.trail__text{grid-area:text;margin:0;min-height:44px;font:600 15px/1.45 var(--font-sans)}
+.trail__text strong{display:block;font-weight:800}
+.trail-empty{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:28px;background:var(--glass-1);box-shadow:var(--shadow-soft)}
+.trail-empty svg{flex:none}
+.trail-empty p{margin:4px 0 0;font:600 14px/1.45 var(--font-sans)}
+@media (min-width:760px) and (min-height:521px){
+  .trail{grid-template:"cal title" auto "cal text" auto "cal btn" 1fr/minmax(0,400px) minmax(0,1fr);max-width:none;column-gap:44px}
+  .trail h2{padding-top:8px}
+  .trail__btn{align-self:start;justify-self:start}
+}

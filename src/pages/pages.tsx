@@ -22,6 +22,7 @@ import { Icon } from '@/components/Icon';
 import { InstallBanner } from '@/components/Overlays';
 import { SleepRow } from '@/components/Sleep';
 import { BekalCard } from '@/components/Bekal';
+import { Trail } from '@/components/Trail';
 import { YoutubeMark } from '@/components/Video';
 import { canBrowseYoutube } from '@/store/youtube';
 import { useYoutubeSearching, YoutubeSearch, YoutubeSearchBar } from './YoutubeSearch';
@@ -154,6 +155,7 @@ export function Library() {
   return (
     <div className="page">
       <PageSky weather={f !== 'semua' && f !== 'disukai' && f !== 'offline' ? weatherFor(f) : 'dusk'} title="Pustaka" sub={status === 'ready' ? `${list.length} lagu` : undefined} />
+      <Trail />
       <div className="chips" role="group" aria-label="Filter">
         <Chip active={f === 'semua'} onClick={() => setF('semua')}>Semua</Chip>
         <Chip active={f === 'disukai'} onClick={() => setF('disukai')}>Disukai</Chip>

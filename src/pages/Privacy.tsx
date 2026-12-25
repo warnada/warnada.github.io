@@ -52,6 +52,7 @@ export function Privacy() {
         <ul>
           <li>Pengaturan tampilan dan persetujuan YouTube.</li>
           <li>Lagu yang kamu sukai, riwayat putar, pencarian terakhir, dan posisi lagu terakhir.</li>
+          <li>Jejak langit: tanggal dan lama mendengarkan per langit, tanpa judul lagu. Gambarnya hanya keluar dari perangkat bila kamu membagikannya.</li>
           <li>Judul dan nama artis dari lagu tersebut, serta lagu yang kamu unduh.</li>
           <li>Bila YouTube aktif: kata yang kamu cari di YouTube beserta hasilnya (24 jam) dan daftar musik populer (6 jam).</li>
         </ul>

@@ -6,9 +6,12 @@ import { useLibrary } from '@/store/library';
 import { isOffline, useSettings } from '@/store/settings';
 import { useSession } from '@/store/session';
 import { useSleep } from '@/store/sleep';
+import { recordHeard } from '@/store/trail';
 import { sheetOpen, toast, useUi } from '@/store/ui';
 import { useYoutubeBrowse } from '@/store/youtube';
 import { isYoutube, playerErrorMessage, videoIdOf, watchUrl } from '@/lib/youtube';
+import { moodOf } from '@/lib/mood';
+import { createMeter } from './meter';
 import { createYoutube, type VideoState } from './youtube';
 
 interface PlayerState {
@@ -81,6 +84,7 @@ export function playTrack(id: string, queue?: string[]) {
   if (needsConsent(t)) { useUi.setState({ youtubeSheet: true }); return; }
   if (!canPlay(t)) { toast(isYoutube(t) ? 'Lagu YouTube hanya bisa diputar saat online.' : 'Mode offline aktif. Unduh lagunya dulu, ya.'); return; }
   adoptTrack(id);
+  meter.sync(); // posisi masih milik lagu lama
   if (queue) usePlayer.setState({ queue });
   else if (!usePlayer.getState().queue.includes(id)) usePlayer.setState({ queue: [id] });
   usePlayer.setState({ currentId: id, buffering: true });
@@ -153,6 +157,11 @@ export function toggle() {
 export const seekBy = (delta: number) => seek(getTime() + delta);
 export const seek = (sec: number) => {
   if (!Number.isFinite(sec)) return;
+  meter.sync();
+  jumpTo(sec);
+  meter.restart();
+};
+function jumpTo(sec: number) {
   if (onYoutube()) {
     const to = Math.max(0, Math.min(sec, usePlayer.getState().duration || sec));
     if (yt.loaded()) yt.seek(to); else resumeAt = to;
@@ -160,7 +169,7 @@ export const seek = (sec: number) => {
     return;
   }
   audio.currentTime = Math.max(0, Math.min(sec, audio.duration || sec));
-};
+}
 
 function step(dir: 1 | -1, auto = false) {
   const { queue, currentId, shuffle, repeat } = usePlayer.getState();
@@ -210,6 +219,18 @@ function savePosition(force = false) {
 onAudio('pause', () => savePosition(true));
 setInterval(() => { if (usePlayer.getState().video === 'playing') savePosition(); }, SAVE_EVERY_MS);
 addEventListener('pagehide', () => savePosition(true));
+
+/** Jejak langit: hitung detik yang benar-benar terdengar. */
+const meter = createMeter({
+  listening: () => { const { currentId, playing, buffering } = usePlayer.getState(); return playing && !buffering ? currentId : null; },
+  position: getTime,
+  now: Date.now,
+  record: (id, seconds) => { const t = trackById(id); if (t) recordHeard(moodOf(t) ?? 'youtube', seconds); }
+});
+const HEARD_EVERY_MS = 10_000;
+usePlayer.subscribe(() => { if (meter.changed()) meter.sync(); });
+setInterval(meter.sync, HEARD_EVERY_MS);
+addEventListener('pagehide', meter.sync);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { savePosition(true); pauseVideo(); } });
 onAudio('timeupdate', () => {
   savePosition();
