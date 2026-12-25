@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { currentTrack, next, prev, trackById, usePlayer } from '@/audio/engine';
 import { useLibrary } from '@/store/library';
+import { SendButton } from '@/components/Letter';
 import { sheetOpen, useUi } from '@/store/ui';
 import { FavoriteButton } from '@/components/parts';
 import { TimedSky } from '@/components/Sky';
@@ -102,6 +103,7 @@ export default function PlayerPage() {
       <div className="lw__sheet">
         <div className="full__meta">
           <div><h1>{track.title}</h1><p className="muted">{track.artist}{!video && ` · ${GENRE_LABEL[track.genre]}`}</p></div>
+          <SendButton track={track} />
           <FavoriteButton id={track.id} title={track.title} />
         </div>
         <YoutubeSource track={track} />

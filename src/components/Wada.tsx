@@ -46,7 +46,7 @@ export function Wada({ mood = 'happy', size = 64, bounce = false, className = ''
 
 const TOES = 'M-7 6V13M7 6V13';
 const BODY_COLORS = { '--fur': FUR, '--fur-edge': SHOULDER } as CSSProperties;
-const Paw = ({ className }: { className: string }) => (
+export const Paw = ({ className }: { className: string }) => (
   <svg className={className} viewBox="-26 -17 52 37" aria-hidden="true" focusable="false">
     <rect x="-24" y="-15" width="48" height="33" rx="16.5" fill={FUR} stroke={SHOULDER} strokeWidth="2.5" />
     <path d={TOES} stroke={STRIPE} strokeWidth="3" strokeLinecap="round" />

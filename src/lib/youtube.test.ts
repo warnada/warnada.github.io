@@ -60,6 +60,9 @@ describe('youtubeTracks', () => {
 describe('lookupVideo', () => {
   it('mengambil judul dan kanal', async () => expect(await lookupVideo(ID, 5, reply(200, { title: 'A', author_name: 'B' }))).toEqual(youtubeTrack(ID, 'A', 'B', 5)));
   it.each([[401, /privat/], [404, /tidak ditemukan/], [400, /tidak ditemukan/], [500, /bermasalah/]])('status %i', async (status, msg) => { await expect(lookupVideo(ID, 5, reply(status))).rejects.toThrow(msg); });
+  it.each([[404, true], [400, true], [401, true], [403, true], [500, false], [429, false]])('status %i: gone %s', async (status, gone) => {
+    await expect(lookupVideo(ID, 5, reply(status, {}))).rejects.toMatchObject({ gone });
+  });
   it('menolak balasan tanpa judul', async () => { await expect(lookupVideo(ID, 5, reply(200, {}))).rejects.toThrow(/tidak terbaca/); });
   it('koneksi putus', async () => { await expect(lookupVideo(ID, 5, (async () => { throw new TypeError('x'); }) as unknown as typeof fetch)).rejects.toThrow(/koneksi/); });
 });

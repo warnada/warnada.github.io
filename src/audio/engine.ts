@@ -96,7 +96,7 @@ export function playTrack(id: string, queue?: string[]) {
 function playVideo(videoId: string, at = 0) {
   audio.pause();
   resumeAt = at;
-  useUi.setState({ queueSheet: false, sleepSheet: false }); // antrean dan layar tidur menutupi video, jadi ditutup dulu
+  useUi.setState({ queueSheet: false, sleepSheet: false, letterTrack: null, letterOpen: false }); // antrean, layar tidur, dan surat menutupi video, jadi ditutup dulu
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = null; // iframe YouTube mengatur miliknya sendiri
   usePlayer.setState({ video: 'loading', playing: false, buffering: true, duration: 0 });
   void yt.load(videoId, at);

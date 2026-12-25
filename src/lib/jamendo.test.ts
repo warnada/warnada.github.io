@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { GENRE_TAGS, buildTracksUrl, isCommercialLicense, isTrustedMediaUrl, parseJamendoTracks, parseLicensePolicy } from './jamendo';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GENRE_TAGS, buildTracksUrl, createJamendoSource, isCommercialLicense, isTrustedMediaUrl, parseJamendoTracks, parseLicensePolicy } from './jamendo';
 
 // Fixture mengikuti skema publik Jamendo API v3.0 (results[].audio, license_ccurl, dst.).
 // CATATAN: belum diverifikasi terhadap respons langsung; jalankan `npm run check:jamendo` dengan koneksi internet.
@@ -89,6 +89,22 @@ describe('buildTracksUrl: pencarian dalam genre', () => {
     expect(u.searchParams.get('tags')).toBe('jazz');
     expect(u.searchParams.get('order')).toBe('relevance');
   });
+});
+
+describe('byId', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const reply = (results: unknown[], status = 200) => { const get = vi.fn<(url: string) => Promise<Response>>(async () => new Response(JSON.stringify(ok(results)), { status })); vi.stubGlobal('fetch', get); return get; };
+  it('meminta satu id dan memakai genre dari pemanggil', async () => {
+    const get = reply([item()]);
+    expect(await createJamendoSource('x', 'all').byId('jm-1234', 'jazz')).toMatchObject({ id: 'jm-1234', genre: 'jazz' });
+    expect(new URL(get.mock.calls[0][0]).searchParams.get('id')).toBe('1234');
+  });
+  it('null bila tidak ada, bila id lain yang datang, atau bila lisensinya ditolak', async () => {
+    reply([]); expect(await createJamendoSource('x', 'all').byId('jm-1234', 'jazz')).toBeNull();
+    reply([item({ id: '9' })]); expect(await createJamendoSource('x', 'all').byId('jm-1234', 'jazz')).toBeNull();
+    reply([item({ license_ccurl: 'https://creativecommons.org/licenses/by-nc/3.0/' })]); expect(await createJamendoSource('x', 'commercial').byId('jm-1234', 'jazz')).toBeNull();
+  });
+  it('gangguan server melempar', async () => { reply([], 500); await expect(createJamendoSource('x', 'all').byId('jm-1234', 'jazz')).rejects.toThrow(/500/); });
 });
 
 describe('parseLicensePolicy', () => {
