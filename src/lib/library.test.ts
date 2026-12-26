@@ -14,6 +14,17 @@ describe('mergeTracks', () => {
     const base = [t('a')];
     expect(mergeTracks(base, [t('a')])).toBe(base);
   });
+  it('melengkapi topik suasana lagu lama tanpa mengubah data lainnya', () => {
+    const base = [t('a'), t('b')], out = mergeTracks(base, [{ ...t('a', 'jamendo'), topicMood: 'hype' }, t('c')]);
+    expect(out).toEqual([{ ...t('a'), topicMood: 'hype' }, t('b'), t('c')]);
+    expect(out[1]).toBe(base[1]);
+    expect(base[0].topicMood).toBeUndefined();
+  });
+  it('topik yang sudah ada tidak ditimpa atau dihapus, dan array lama dipakai lagi', () => {
+    const base = [{ ...t('a'), topicMood: 'calm' as const }];
+    expect(mergeTracks(base, [{ ...t('a'), topicMood: 'hype' }])).toBe(base);
+    expect(mergeTracks(base, [t('a')])).toBe(base);
+  });
 });
 
 describe('keepSet', () => {

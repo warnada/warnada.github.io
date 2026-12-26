@@ -6,7 +6,7 @@ import { SendButton } from '@/components/Letter';
 import { sheetOpen, useUi } from '@/store/ui';
 import { FavoriteButton, MenuButton } from '@/components/parts';
 import { TimedSky } from '@/components/Sky';
-import { SKY, weatherOf } from '@/lib/sky';
+import { SKY } from '@/lib/sky';
 import { GENRE_LABEL } from '@/lib/types';
 import { Wada } from '@/components/Wada';
 import { WadaHolding } from '@/components/SceneCat';
@@ -16,6 +16,7 @@ import { Icon } from '@/components/Icon';
 import { CloudLyrics, Lyrics, Transport } from '@/components/Player';
 import { LyricCloud } from '@/components/LyricCloud';
 import { useLyricsStore } from '@/store/lyrics';
+import { useSongWeather } from '@/store/mood';
 import { canDownload } from '@/lib/offline';
 import { VideoSlot, YoutubeSource } from '@/components/Video';
 import { isYoutube } from '@/lib/youtube';
@@ -32,6 +33,7 @@ export default function PlayerPage() {
   const playing = usePlayer((s) => s.playing);
   useLibrary((s) => s.tracks);
   const track = id ? currentTrack() : undefined;
+  const weather = useSongWeather(track);
   const [lyricsView, setLyricsView] = useState(false);
   const singAlong = useLyricsStore((s) => s.on);
   const downloaded = useLibrary((s) => (id ? s.downloaded.has(id) : false));
@@ -75,11 +77,10 @@ export default function PlayerPage() {
     return () => removeEventListener('keydown', onKey, true);
   }, [back]);
 
-  if (!track) return (
+  if (!track || !weather) return (
     <div className="full wd-stage" data-genre="lofi"><div className="full__top"><button className="icon-btn" aria-label="Tutup" onClick={back}><Icon name="chevdown" /></button></div>
       <div className="empty"><h2>Belum ada lagu</h2><p>Pilih satu lagu dari Beranda.</p></div></div>
   );
-  const weather = weatherOf(track);
   const video = isYoutube(track);
   const showLyrics = lyricsView && !video;
   return (

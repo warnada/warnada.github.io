@@ -1,3 +1,5 @@
+import type { SongMood } from './scene';
+
 export const GENRES = ['lofi', 'pop', 'rock', 'jazz', 'edm', 'dangdut', 'akustik', 'klasik'] as const;
 export type Genre = (typeof GENRES)[number];
 export const GENRE_LABEL: Record<Genre, string> = { lofi: 'Lo-fi', pop: 'Pop', rock: 'Rock', jazz: 'Jazz', edm: 'EDM', dangdut: 'Dangdut', akustik: 'Akustik', klasik: 'Klasik' };
@@ -25,4 +27,6 @@ export interface Track {
   downloadable?: boolean;
   /** kapan metadata diambil (khusus YouTube: wajib diperbarui tiap 30 hari) */
   fetchedAt?: number;
+  /** suasana dari topik musik YouTube; tidak ada bila topiknya tidak menunjukkan suasana */
+  topicMood?: SongMood;
 }

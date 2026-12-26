@@ -3,11 +3,14 @@ import type { Genre, Track } from './types';
 /** Lagu YouTube tidak punya data genre, jadi tidak ikut filter genre. */
 export const hasGenre = (t: Track, genre: Genre): boolean => t.source !== 'youtube' && t.genre === genre;
 
-/** Gabungkan lagu baru ke daftar lama tanpa duplikat id. Mengembalikan array lama bila tak ada yang baru. */
+/** Gabungkan lagu baru ke daftar lama tanpa duplikat id. Lagu lama hanya dilengkapi topik suasananya (lagu dari link tidak punya). Mengembalikan array lama bila tak ada yang berubah. */
 export function mergeTracks(current: Track[], incoming: Track[]): Track[] {
   const seen = new Set(current.map((t) => t.id));
   const fresh = incoming.filter((t) => !seen.has(t.id) && seen.add(t.id));
-  return fresh.length ? [...current, ...fresh] : current;
+  const topics = new Map(incoming.flatMap((t) => (t.topicMood ? [[t.id, t.topicMood] as const] : [])));
+  const lacks = (t: Track) => !t.topicMood && topics.has(t.id);
+  const known = topics.size && current.some(lacks) ? current.map((t) => (lacks(t) ? { ...t, topicMood: topics.get(t.id) } : t)) : current;
+  return fresh.length ? [...known, ...fresh] : known;
 }
 
 /** Kembalikan Set lama bila isinya sama, supaya komponen dan memo yang memakainya tidak dihitung ulang percuma. */

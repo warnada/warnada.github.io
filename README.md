@@ -53,6 +53,7 @@ Katalog demo digabung dengan lagu Creative Commons dari [Jamendo](https://devpor
 - Atribusi (penyedia + lisensi CC, tertaut) tampil di layar pemutar. Lagu yang melarang unduhan tidak bisa diunduh.
 - Respons Jamendo diperlakukan sebagai data tidak tepercaya (`src/lib/jamendo.ts`): entri rusak dilewati, URL audio/gambar hanya dari domain Jamendo lewat HTTPS. Domain yang sama harus tercantum di CSP (`vite.config.ts`) dan service worker (`src/sw/sw.ts`).
 - Lirik lagu YouTube berasal dari [LRCLIB](https://lrclib.net) (`src/lib/lrclib.ts`), hanya diminta saat pengguna menyalakan tombol lirik di pemutar, dan hanya disimpan di memori. Dipilih versi yang judulnya cocok dengan durasi terdekat; waktunya bisa digeser per lagu.
+- Suasana lagu YouTube (`src/lib/songMood.ts`) menentukan langit dan ekspresi Wada. Ditebak dari kata irama di judul, lirik yang sedang tampil, kata perasaan di judul, lalu topik musik dari YouTube. Tebakannya bisa diganti per lagu lewat menu titik tiga.
 - Lirik tersinkron tidak disediakan Jamendo, jadi lagu Jamendo menampilkan "Lirik belum tersedia".
 - Client ID Jamendo memang publik (ikut terkirim ke browser); jangan gunakan kredensial rahasia di sini.
 

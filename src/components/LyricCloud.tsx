@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLyricIndex, useOnline } from '@/audio/hooks';
 import { findLyrics } from '@/lib/lrclib';
 import type { LyricLine } from '@/lib/lrc';
+import { moodOfLyrics } from '@/lib/songMood';
 import type { Track } from '@/lib/types';
 import { SHIFT_MAX_S, SHIFT_STEP_S, useLyricsStore } from '@/store/lyrics';
+import { useMoodStore } from '@/store/mood';
 import { Icon } from './Icon';
 
 type Found = LyricLine[] | 'loading' | 'error';
@@ -32,6 +34,7 @@ export function LyricCloud({ track }: { track: Track }) {
   const [tuning, setTuning] = useState(false);
   const lines = useMemo(() => (Array.isArray(found) ? found.map((l) => ({ ...l, time: l.time + shift })) : null), [found, shift]);
   const idx = useLyricIndex(lines);
+  useEffect(() => { if (Array.isArray(found)) useMoodStore.getState().hear(track.id, moodOfLyrics(found)); }, [found, track.id]);
   const move = (by: number) => useLyricsStore.getState().shift(track.id, by);
   let body;
   if (found === 'loading') body = <p className="songcloud__note" role="status">Mencari lirik…</p>;

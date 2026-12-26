@@ -1,3 +1,4 @@
+import { SONG_MOODS } from './scene';
 import type { Track } from './types';
 
 export const YOUTUBE_ID_PREFIX = 'yt-';
@@ -54,10 +55,10 @@ export function readYoutubeInput(input: string): YoutubeInput {
 }
 
 /** Durasi 0 = tidak diketahui (oEmbed tidak memberi durasi). Genre YouTube tidak diketahui; 'pop' hanya menentukan warna langit dan tidak ikut filter genre (lihat hasGenre). */
-export function youtubeTrack(videoId: string, title: string, artist: string, fetchedAt: number, duration = 0): Track {
+export function youtubeTrack(videoId: string, title: string, artist: string, fetchedAt: number, duration = 0, topicMood?: Track['topicMood']): Track {
   return {
     id: YOUTUBE_ID_PREFIX + videoId, title, artist, album: 'YouTube', genre: 'pop', duration, size: 0,
-    audio: watchUrl(videoId), lyrics: null, source: 'youtube', downloadable: false, fetchedAt
+    audio: watchUrl(videoId), lyrics: null, source: 'youtube', downloadable: false, fetchedAt, ...(topicMood && { topicMood })
   };
 }
 
@@ -68,8 +69,9 @@ export function parseSavedYoutube(raw: unknown, now: number): Track | null {
   const { title, artist, fetchedAt } = raw;
   const duration = typeof raw.duration === 'number' && raw.duration > 0 && raw.duration <= MAX_DURATION_S ? raw.duration : 0;
   if (!videoId || !isText(title) || !isText(artist) || typeof fetchedAt !== 'number') return null;
+  const topicMood = SONG_MOODS.find((m) => m === raw.topicMood);
   const age = now - fetchedAt;
-  return age >= 0 && age < YOUTUBE_MAX_AGE_MS ? youtubeTrack(videoId, title, artist, fetchedAt, duration) : null;
+  return age >= 0 && age < YOUTUBE_MAX_AGE_MS ? youtubeTrack(videoId, title, artist, fetchedAt, duration, topicMood) : null;
 }
 
 export class YoutubeLookupError extends Error {

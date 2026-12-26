@@ -56,6 +56,7 @@ export function Privacy() {
           <li>Judul dan nama artis dari lagu tersebut, serta lagu yang kamu unduh.</li>
           <li>Bila YouTube aktif: kata yang kamu cari di YouTube beserta hasilnya (24 jam) dan daftar musik populer (6 jam).</li>
           <li>Pilihan lirik menyala atau mati dan geseran waktu lirik per lagu. Liriknya sendiri tidak disimpan.</li>
+          <li>Suasana yang kamu pilih sendiri untuk lagu YouTube.</li>
         </ul>
         <p>Nama dan pesan di Kirim langit tidak disimpan Warnada. Isinya ada di dalam link, jadi siapa pun yang memegang link itu bisa membacanya.</p>
         <p>Semua ini hanya ada di peramban kamu. Menghapus data situs di peramban akan menghapus semuanya.</p></section>

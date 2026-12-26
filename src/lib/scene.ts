@@ -4,6 +4,8 @@ import type { Weather } from './sky';
 export const SONG_MOODS = ['sad', 'happy', 'hype', 'calm', 'electro'] as const;
 export type SongMood = (typeof SONG_MOODS)[number];
 
+export const MOOD_LABEL: Record<SongMood, string> = { sad: 'Sedih', happy: 'Ceria', hype: 'Semangat', calm: 'Tenang', electro: 'Elektronik' };
+
 const WEATHER_MOOD: Record<Weather, SongMood> = { rain: 'sad', sunny: 'happy', sunset: 'hype', dusk: 'calm', aurora: 'electro', meadow: 'calm' };
 export const moodOfWeather = (w: Weather): SongMood => WEATHER_MOOD[w];
 
