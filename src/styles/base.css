@@ -285,7 +285,7 @@ a.wd-btn{text-decoration:none}
 @keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 
 /* Beranda */
-.card{flex:0 0 clamp(140px,24cqw,200px)}
+.card{flex:0 0 clamp(140px,24cqw,200px);min-width:0} /* nama panjang dipotong, bukan melebarkan sampul */
 .card .wd-art{width:100%;height:auto;aspect-ratio:1}
 .card__title{font:700 15px/1.3 var(--font-sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .card .caption{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
