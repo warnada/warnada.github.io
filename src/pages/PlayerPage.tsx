@@ -8,7 +8,10 @@ import { FavoriteButton, MenuButton } from '@/components/parts';
 import { TimedSky } from '@/components/Sky';
 import { SKY, weatherOf } from '@/lib/sky';
 import { GENRE_LABEL } from '@/lib/types';
-import { Wada, WadaHolding } from '@/components/Wada';
+import { Wada } from '@/components/Wada';
+import { WadaHolding } from '@/components/SceneCat';
+import { SCENE_VARS, SceneGrass } from '@/components/Scenery';
+import { moodOfWeather } from '@/lib/scene';
 import { Icon } from '@/components/Icon';
 import { CloudLyrics, Lyrics, Transport } from '@/components/Player';
 import { LyricCloud } from '@/components/LyricCloud';
@@ -95,9 +98,10 @@ export default function PlayerPage() {
         </div>
       </div>
       <div className="lw__stage">{video ? (
-        <div className="wscene">
+        <div className="wscene" data-live={playing} style={SCENE_VARS[weather]}>
           <TimedSky className="lw__sky" weather={weather} vbH={600} baseFrac={0.52} trackId={track.id} duration={track.duration} scene interactive />
-          <WadaHolding mood={playing ? 'sing' : 'sleep'} bounce={playing}><VideoSlot track={track} /></WadaHolding>
+          <WadaHolding mood={moodOfWeather(weather)} playing={playing}><VideoSlot track={track} /></WadaHolding>
+          <SceneGrass />
         </div>
       ) : <>
         <TimedSky className="lw__sky" weather={weather} vbH={600} baseFrac={0.52} trackId={track.id} duration={track.duration} interactive />

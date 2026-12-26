@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { ARC, fraction, sunPoint, timeFromX, timeSide, SKY, WEATHERS, type Weather } from '@/lib/sky';
 import { formatTime } from '@/lib/format';
+import { SceneFx, SceneHills } from './Scenery';
 import { seek, usePlayer } from '@/audio/engine';
 import { useTime } from '@/audio/hooks';
 
@@ -159,7 +160,9 @@ const Sun = memo(function Sun({ weather, vbH, baseFrac, t, duration, arc, scene,
     onScrub(Math.max(0, Math.min(duration, to)));
   };
   const label = `${formatTime(shown * duration)} dari ${formatTime(duration)}`;
+  const place = { '--dx': (p.x - ARC.cx) / ARC.radius, '--dy': (p.y - baseY) / ARC.radius } as CSSProperties;
   return (<>
+    {scene && <span className="scene__glow" aria-hidden="true" style={place} />}
     <svg ref={svg} className={`sky__layer ${arc ? 'sky__layer--arc' : ''} ${onScrub ? 'sky__layer--scrub' : ''}`} {...(arc ? arcProps(baseY) : layerProps(vbH))} aria-hidden={onScrub ? undefined : true}>
       {arc && <>
         <path d={arcD} className="sky__arc" pathLength={100} />
@@ -181,7 +184,7 @@ const Sun = memo(function Sun({ weather, vbH, baseFrac, t, duration, arc, scene,
       </g>
     </svg>
     {scene && duration > 0 && (
-      <span className={`sky__time sky__time--${timeSide(shown)}`} aria-hidden="true" style={{ '--dx': (p.x - ARC.cx) / ARC.radius, '--dy': (p.y - baseY) / ARC.radius } as CSSProperties}>{formatTime(shown * duration)}</span>
+      <span className={`sky__time sky__time--${timeSide(shown)}`} aria-hidden="true" style={place}>{formatTime(shown * duration)}</span>
     )}
   </>);
 });
@@ -214,11 +217,11 @@ export function Sky({ weather, vbH, baseFrac, t, duration, live, arc = true, sce
   return (
     <div ref={ref} className={`sky ${scene ? 'sky--scene' : ''} ${className}`} style={VARS[weather]} data-weather={weather} data-live={live && visible}>
       {!scene && <BackLayer weather={weather} vbH={vbH} />}
-      {scene && <SceneClouds vbH={vbH} />}
+      {scene && <><SceneClouds vbH={vbH} /><SceneHills /></>}
       <Sun weather={weather} vbH={vbH} baseFrac={baseFrac} t={t} duration={duration} arc={arc} scene={scene} onScrub={onScrub} />
       {!scene && <CloudLayer weather={weather} vbH={vbH} />}
-      <HillLayer vbH={vbH} />
-      <Particles weather={weather} />
+      {!scene && <HillLayer vbH={vbH} />}
+      {scene ? <SceneFx weather={weather} /> : <Particles weather={weather} />}
       {children}
     </div>
   );
