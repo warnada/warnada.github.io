@@ -31,7 +31,6 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        orientation: 'portrait',
         background_color: '#FFF9F3',
         theme_color: '#FFF9F3',
         categories: ['music', 'entertainment'],
