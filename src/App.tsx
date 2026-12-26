@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import { useSettings } from '@/store/settings';
 import { useLibrary } from '@/store/library';
@@ -23,6 +23,7 @@ import { Privacy } from '@/pages/Privacy';
 import { readGenre } from '@/lib/search';
 import { resolveAccent } from '@/lib/style';
 import { tabIndex } from '@/lib/tabs';
+import { restoreTop, scrollMemory } from '@/lib/scrollMemory';
 
 const PlayerPage = lazy(() => import('@/pages/PlayerPage'));
 
@@ -103,18 +104,43 @@ function TopBar({ scrolled }: { scrolled: boolean }) {
   );
 }
 
+/** Tiap halaman kembali ke posisi gulir terakhirnya. Dipasang sebelum layar digambar, jadi tidak tampak melompat. */
+function useScrollMemory(main: React.RefObject<HTMLElement | null>) {
+  const location = useLocation();
+  const place = useRef(location);
+  const waiting = useRef(true); // posisi belum terpasang: gulir yang terjadi bukan dari pengguna, jangan disimpan
+  useLayoutEffect(() => {
+    const samePage = place.current.pathname === location.pathname;
+    place.current = location;
+    if (samePage && main.current && !waiting.current) scrollMemory.save(location, main.current.scrollTop); // saringan di URL berganti tanpa menggulir
+  }, [location, main]);
+  useEffect(() => {
+    const el = main.current;
+    if (!el) return;
+    const save = () => { if (!waiting.current) scrollMemory.save(place.current, el.scrollTop); };
+    el.addEventListener('scroll', save, { passive: true });
+    return () => el.removeEventListener('scroll', save);
+  }, [main]);
+  useLayoutEffect(() => {
+    if (!main.current) return;
+    waiting.current = true;
+    return restoreTop(main.current, scrollMemory.read(place.current), () => { waiting.current = false; });
+  }, [location.pathname, main]);
+}
+
 function Shell() {
   const hasTrack = usePlayer((s) => !!s.currentId);
   const { pathname } = useLocation();
   const sentinel = useRef<HTMLDivElement>(null);
   const scrolled = useScrolled(sentinel);
   const tab = tabIndex(pathname);
-  useEffect(() => { document.querySelector('.shell__main')?.scrollTo(0, 0); }, [pathname]);
+  const main = useRef<HTMLElement>(null);
+  useScrollMemory(main);
   return (
     <div className="shell wd-stage">
       <a href="#konten" className="skip">Lewati ke konten</a>
       <Nav />
-      <main id="konten" tabIndex={-1} className={`shell__main ${hasTrack ? '' : 'shell__main--nomini'}`}>
+      <main ref={main} id="konten" tabIndex={-1} className={`shell__main ${hasTrack ? '' : 'shell__main--nomini'}`}>
         <div ref={sentinel} className="topbar-sentinel" aria-hidden="true" />
         <TopBar scrolled={scrolled} />
         {tab >= 0 ? <TabPager index={tab} /> : (
