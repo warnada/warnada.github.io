@@ -11,6 +11,8 @@ import { GENRE_LABEL } from '@/lib/types';
 import { Wada, WadaHolding } from '@/components/Wada';
 import { Icon } from '@/components/Icon';
 import { CloudLyrics, Lyrics, Transport } from '@/components/Player';
+import { LyricCloud } from '@/components/LyricCloud';
+import { useLyricsStore } from '@/store/lyrics';
 import { canDownload } from '@/lib/offline';
 import { VideoSlot, YoutubeSource } from '@/components/Video';
 import { isYoutube } from '@/lib/youtube';
@@ -28,6 +30,7 @@ export default function PlayerPage() {
   useLibrary((s) => s.tracks);
   const track = id ? currentTrack() : undefined;
   const [lyricsView, setLyricsView] = useState(false);
+  const singAlong = useLyricsStore((s) => s.on);
   const downloaded = useLibrary((s) => (id ? s.downloaded.has(id) : false));
   const online = useOnline();
   const busy = useLibrary((s) => (id ? s.busy.has(id) : false));
@@ -77,7 +80,7 @@ export default function PlayerPage() {
   const video = isYoutube(track);
   const showLyrics = lyricsView && !video;
   return (
-    <section ref={root} className={`full lw ${video ? 'lw--video' : showLyrics ? 'lw--lyrics' : ''}`} data-genre={track.genre} data-weather={weather} aria-label="Pemutar" style={{ '--sk-ink': SKY[weather].ink, '--lw-tint': SKY[weather].tint, '--lw-tint-ink': SKY[weather].tintInk } as React.CSSProperties} {...drag}>
+    <section ref={root} className={`full lw ${video ? `lw--video ${singAlong ? 'lw--sing' : ''}` : showLyrics ? 'lw--lyrics' : ''}`} data-genre={track.genre} data-weather={weather} aria-label="Pemutar" style={{ '--sk-ink': SKY[weather].ink, '--lw-tint': SKY[weather].tint, '--lw-tint-ink': SKY[weather].tintInk } as React.CSSProperties} {...drag}>
       <div className="full__top lw__top">
         <button type="button" className="icon-btn" aria-label="Tutup pemutar" onClick={back}><Icon name="chevdown" /></button>
         <span className="lw__weather"><small>{video ? 'Diputar dari' : 'Mengudara di'}</small>{video ? 'YouTube' : SKY[weather].title}</span>
@@ -85,6 +88,7 @@ export default function PlayerPage() {
           {video ? null : downloaded
             ? <span className="icon-btn" role="img" aria-label="Tersedia offline" style={{ color: 'var(--accent-strong)' }}><Icon name="check" /></span>
             : <button type="button" className="icon-btn" disabled={busy || !online || !canDownload(track)} aria-label={canDownload(track) ? `Unduh ${track.title} untuk offline` : 'Lagu ini tidak boleh diunduh'} onClick={() => void useLibrary.getState().download(track)}>{busy ? <span className="ring" /> : <Icon name="download" />}</button>}
+          {video && <button type="button" className="icon-btn" aria-label="Lirik" aria-pressed={singAlong} style={singAlong ? { color: 'var(--accent-strong)' } : undefined} onClick={useLyricsStore.getState().toggle}><Icon name="mic" /></button>}
           <button type="button" className="icon-btn" aria-label="Antrean" onClick={() => useUi.setState({ queueSheet: true })}><Icon name="queue" /></button>
           {video && <MenuButton track={track} />}
           {!video && <button type="button" className="icon-btn" aria-label={lyricsView ? 'Tampilkan langit' : 'Tampilkan lirik penuh'} aria-pressed={lyricsView} style={lyricsView ? { color: 'var(--accent-strong)' } : undefined} onClick={() => setLyricsView((v) => !v)}><Icon name="mic" /></button>}
@@ -100,6 +104,7 @@ export default function PlayerPage() {
         <div className="lw__clouds"><CloudLyrics /></div>
         <Wada className="lw__wada" size={96} mood={playing ? 'sing' : 'sleep'} bounce={playing} />
       </>}</div>
+      {video && singAlong && <LyricCloud key={track.id} track={track} />}
       {showLyrics && <div className="lw__full"><Lyrics /></div>}
       <div className="lw__sheet">
         <div className="full__meta">
