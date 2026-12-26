@@ -96,7 +96,7 @@ export function BekalCard() {
     </>);
   }
   if (view === 'empty') return card(<Art mood="happy" bag="ready" />, 'Semua lagu sudah dibawa', <>
-    <p>Belum ada lagu baru untuk bekal. Cari lagu lain untuk menambah.</p><Link className="bekal__go" to="/cari">Cari lagu</Link>
+    <p>Belum ada lagu baru untuk bekal. Cari lagu lain untuk menambah.</p><Link className="bekal__go" to="/cari?sumber=warnada">Cari lagu</Link>
   </>);
   const seconds = totalSeconds(plan), size = formatSize(totalBytes(plan));
   return card(<Art mood="sing" />, 'Mau pergi? Bawa bekal lagu', <>

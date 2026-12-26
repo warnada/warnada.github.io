@@ -22,6 +22,16 @@ describe('parseVideos', () => {
       video(B, { contentDetails: { duration: 'P0D' } }), video(B, { snippet: { title: ' ', channelTitle: 'X' } }), video(A), video(A)];
     expect(parseVideos({ items }, 1).map((t) => t.id)).toEqual([`yt-${A}`]);
   });
+  it('membaca suasana dari topik musik', () => {
+    const topicCategories = ['https://en.wikipedia.org/wiki/Pop_music', 'https://en.wikipedia.org/wiki/Rock_music'];
+    expect(parseVideos({ items: [video(A, { topicDetails: { topicCategories } })] }, 1)[0].topicMood).toBe('hype');
+  });
+  it.each([[undefined], [null], ['Rock_music'], [{}], [{ topicCategories: 'Rock_music' }], [{ topicCategories: [null, 7, {}] }], [{ topicCategories: ['https://en.wikipedia.org/wiki/Pop_music'] }]])(
+    'topik kosong, rusak, atau tanpa suasana (%j): lagunya tetap ada', (topicDetails) => {
+      const [track] = parseVideos({ items: [video(A, { topicDetails })] }, 1);
+      expect(track.id).toBe(`yt-${A}`);
+      expect(track).not.toHaveProperty('topicMood');
+    });
   it('menolak bentuk respons yang salah', () => expect(() => parseVideos({ error: 1 }, 1)).toThrow(YoutubeApiError));
 });
 

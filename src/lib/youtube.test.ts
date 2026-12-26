@@ -42,6 +42,11 @@ describe('data tersimpan', () => {
     expect(parseSavedYoutube({ ...t, id: 'yt-../../x' }, 2000)).toBeNull();
     expect(parseSavedYoutube({ ...t, fetchedAt: 9999 }, 2000)).toBeNull();
   });
+  it('suasana dari topik ikut tersimpan; nilai yang tidak dikenal dibuang tanpa membuang lagunya', () => {
+    const rock = youtubeTrack(ID, 'Judul', 'Kanal', 1000, 0, 'hype');
+    expect(parseSavedYoutube(JSON.parse(JSON.stringify(rock)), 2000)).toEqual(rock);
+    for (const topicMood of ['marah', '', 7, null, {}, ['hype']]) expect(parseSavedYoutube({ ...t, topicMood }, 2000)).toStrictEqual(t);
+  });
   it('disimpan hanya bila masih dipakai', () => {
     expect(tracksToSave([], [t], new Set([t.id]))).toEqual([t]);
     expect(tracksToSave([], [t], new Set())).toEqual([]);

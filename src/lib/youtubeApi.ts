@@ -1,4 +1,5 @@
 import type { Track } from './types';
+import { moodOfTopics } from './songMood';
 import { isVideoId, MAX_DURATION_S, youtubeTrack } from './youtube';
 
 const API = 'https://www.googleapis.com/youtube/v3/';
@@ -37,11 +38,11 @@ export function parseVideos(json: unknown, now: number): Track[] {
   if (!isRecord(json) || !Array.isArray(json.items)) throw new YoutubeApiError('failed');
   const byId = new Map<string, Track>();
   for (const item of records(json.items)) {
-    const { id, snippet, status, contentDetails } = item;
+    const { id, snippet, status, contentDetails, topicDetails } = item;
     if (!isVideoId(id) || !isRecord(snippet) || !isRecord(status) || !isRecord(contentDetails)) continue;
     const title = text(snippet.title), channel = text(snippet.channelTitle), duration = parseIsoDuration(contentDetails.duration);
     if (!title || !channel || !duration || status.embeddable !== true || status.privacyStatus !== 'public') continue;
-    if (!byId.has(id)) byId.set(id, youtubeTrack(id, title, channel, now, duration));
+    if (!byId.has(id)) byId.set(id, youtubeTrack(id, title, channel, now, duration, isRecord(topicDetails) ? moodOfTopics(topicDetails.topicCategories) : undefined));
   }
   return [...byId.values()];
 }
@@ -67,8 +68,8 @@ async function getJson(path: string, params: Record<string, string>, get: typeof
   return body;
 }
 
-const VIDEO_PARTS = 'snippet,status,contentDetails';
-const VIDEO_FIELDS = 'items(id,snippet(title,channelTitle),status(embeddable,privacyStatus),contentDetails(duration))';
+const VIDEO_PARTS = 'snippet,status,contentDetails,topicDetails';
+const VIDEO_FIELDS = 'items(id,snippet(title,channelTitle),status(embeddable,privacyStatus),contentDetails(duration),topicDetails(topicCategories))';
 
 export interface YoutubeApi {
   /** Memakai 1 dari 100 pencarian per hari untuk SEMUA pengunjung. Panggil hanya saat pengguna mengirim pencarian. */

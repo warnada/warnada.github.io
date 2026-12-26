@@ -11,6 +11,8 @@ import { lookupVideo, missingYoutubeIds, YOUTUBE_ID_PREFIX } from '@/lib/youtube
 import { PLAYLISTS_KEY, usePlaylists } from './playlists';
 import { forgetYoutubeQueue } from './queue';
 import { forgetYoutubeTracks, readSavedTracks, saveTracks } from './saved';
+import { useLyricsStore } from './lyrics';
+import { useMoodStore } from './mood';
 import { useSettings } from './settings';
 import { useSession } from './session';
 import { toast } from './ui';
@@ -96,6 +98,8 @@ export const useLibrary = create<LibraryState>((set, get) => ({
     forgetYoutubeTracks();
     forgetYoutubeBrowse();
     forgetYoutubeQueue();
+    useLyricsStore.getState().forget();
+    useMoodStore.getState().forget();
     set((s) => ({ tracks: s.tracks.filter((t) => t.source !== 'youtube') }));
     const fromYoutube = (id: string) => id.startsWith(YOUTUBE_ID_PREFIX);
     useSession.getState().forget(fromYoutube);

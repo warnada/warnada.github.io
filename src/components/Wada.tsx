@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 export type WadaMood = 'happy' | 'sing' | 'sleep';
 
@@ -45,28 +45,9 @@ export function Wada({ mood = 'happy', size = 64, bounce = false, className = ''
 }
 
 const TOES = 'M-7 6V13M7 6V13';
-const BODY_COLORS = { '--fur': FUR, '--fur-edge': SHOULDER } as CSSProperties;
 export const Paw = ({ className }: { className: string }) => (
   <svg className={className} viewBox="-26 -17 52 37" aria-hidden="true" focusable="false">
     <rect x="-24" y="-15" width="48" height="33" rx="16.5" fill={FUR} stroke={SHOULDER} strokeWidth="2.5" />
     <path d={TOES} stroke={STRIPE} strokeWidth="3" strokeLinecap="round" />
   </svg>
 );
-const Foot = ({ className }: { className: string }) => (
-  <svg className={className} viewBox="-31 -18 62 36" aria-hidden="true" focusable="false">
-    <ellipse rx="31" ry="18" fill={FUR} /><path d="M-9 4V12M9 4V12" stroke={STRIPE} strokeWidth="3" strokeLinecap="round" />
-  </svg>
-);
-
-/** Wada memegang sesuatu (video): kepala di belakang bingkai, tangan di tepi atasnya. Tidak ada bagian yang menutupi isi bingkai. */
-export function WadaHolding({ mood, bounce, children }: { mood: WadaMood; bounce: boolean; children: ReactNode }) {
-  return (
-    <div className="wadahold" style={BODY_COLORS}>
-      <Wada className="wadahold__head" mood={mood} bounce={bounce} />
-      <svg className="wadahold__tail" viewBox="0 0 72 48" aria-hidden="true" focusable="false"><path d="M8 0C18 40 58 40 64 14" fill="none" stroke={SHOULDER} strokeWidth="16" strokeLinecap="round" /></svg>
-      <Foot className="wadahold__foot wadahold__foot--l" /><Foot className="wadahold__foot wadahold__foot--r" />
-      <div className="wadahold__frame">{children}</div>
-      <Paw className="wadahold__paw wadahold__paw--l" /><Paw className="wadahold__paw wadahold__paw--r" />
-    </div>
-  );
-}

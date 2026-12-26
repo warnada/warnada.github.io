@@ -55,12 +55,24 @@ export const FOCUS_SEARCH_EVENT = 'warnada:focus-search';
 
 /** Fokus otomatis hanya saat Cari dibuka polos (dari menu). Bila URL sudah membawa tujuan (genre/kata), jangan tutupi hasil dengan keyboard. */
 export function shouldAutofocus(params: URLSearchParams): boolean {
-  return readSource(params.get('sumber')) === 'warnada' && !readGenre(params.get('genre')) && !params.get('q')?.trim();
+  return params.get('sumber') !== 'youtube' && !readGenre(params.get('genre')) && !params.get('q')?.trim();
 }
 
 export type SearchSource = 'warnada' | 'youtube';
-/** Sumber pencarian dari URL (?sumber=youtube); nilai lain = Warnada. */
-export const readSource = (value: string | null): SearchSource => (value === 'youtube' ? 'youtube' : 'warnada');
+/** Sumber dari URL (?sumber=). Tanpa itu, tautan yang membawa kata atau genre berarti Warnada; selebihnya `fallback`. */
+export function readSource(params: URLSearchParams, fallback: SearchSource): SearchSource {
+  const value = params.get('sumber');
+  if (value === 'youtube' || value === 'warnada') return value;
+  return readGenre(params.get('genre')) || params.get('q')?.trim() ? 'warnada' : fallback;
+}
+
+/** Parameter baru dengan kata cari Warnada. Sumbernya ikut ditulis, supaya mengosongkan kolom tidak melempar halaman ke sumber bawaan. */
+export function withTerm(params: URLSearchParams, term: string): URLSearchParams {
+  const next = new URLSearchParams(params);
+  if (term.trim()) next.set('q', term.trim()); else next.delete('q');
+  next.set('sumber', 'warnada');
+  return next;
+}
 
 /** Nilai genre dari URL: hanya yang dikenal, selain itu null. */
 export function readGenre(value: string | null): Genre | null {

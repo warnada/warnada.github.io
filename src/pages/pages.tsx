@@ -7,8 +7,9 @@ import { cacheSupported, canDownload, storageEstimate } from '@/lib/offline';
 import { canPlay, playTrack, toggle, usePlayer } from '@/audio/engine';
 import { useOnline } from '@/audio/hooks';
 import { jamendo, useLibrary } from '@/store/library';
+import { useSongWeather } from '@/store/mood';
 import { useSession } from '@/store/session';
-import { FOCUS_SEARCH_EVENT, matchTrack, readGenre, readSource, shouldAutofocus, type SearchSource } from '@/lib/search';
+import { FOCUS_SEARCH_EVENT, matchTrack, readGenre, readSource, shouldAutofocus, withTerm, type SearchSource } from '@/lib/search';
 import { holdHiddenPanes } from '@/lib/paneHold';
 import { hasGenre } from '@/lib/library';
 import { isYoutube } from '@/lib/youtube';
@@ -17,7 +18,7 @@ import { useSettings } from '@/store/settings';
 import { Chip, Highlight, Skeleton, SongRow, Switch } from '@/components/parts';
 import { Wada } from '@/components/Wada';
 import { PageSky, SkyMini, SkyOrb, TimedSky } from '@/components/Sky';
-import { SKY, weatherFor, weatherOf, type Weather } from '@/lib/sky';
+import { SKY, weatherFor, type Weather } from '@/lib/sky';
 import { MOODS, moodOf, moodQueue } from '@/lib/mood';
 import { Icon } from '@/components/Icon';
 import { InstallBanner } from '@/components/Overlays';
@@ -107,7 +108,7 @@ export function Home() {
   const byId = (list: string[]) => list.flatMap((id) => tracks.find((t) => t.id === id) ?? []);
   const recent = byId(history).slice(0, RECENT_ROWS_MAX);
   const hero = tracks.find((t) => t.id === currentId) ?? tracks.find((t) => t.id === last?.id) ?? quickPicks(tracks, favorites, history, 1)[0];
-  const weather = hero && weatherOf(hero);
+  const weather = useSongWeather(hero);
   const isCurrent = !!hero && hero.id === currentId;
   const resumed = !!hero && last?.id === hero.id && last.position > 1;
   const progress = hero && last?.id === hero.id && hero.duration ? Math.min(100, (last.position / hero.duration) * 100) : 0;
@@ -229,16 +230,20 @@ export function Downloads() {
   );
 }
 
+const DEFAULT_SOURCE: SearchSource = canBrowseYoutube ? 'youtube' : 'warnada'; // tanpa key YouTube hanya menerima link
+
 /**
  * Cari + Jelajah dalam satu halaman. Keadaan (kata + genre) disimpan di URL:
  * /cari?q=hujan&genre=jazz, sehingga tombol Back dan tautan dari Beranda bekerja.
- * /cari?sumber=youtube menampilkan sumber YouTube; kata pencariannya terpisah dan tidak ditulis ke URL.
+ * /cari polos membuka sumber YouTube; ?sumber=warnada, kata, atau genre membuka Warnada.
+ * Kata pencarian YouTube terpisah dan tidak ditulis ke URL.
  */
 export function Search({ active = true }: { active?: boolean }) {
   const { tracks, status } = useTracks();
   const [params, setParams] = useSearchParams();
   const genre = readGenre(params.get('genre'));
-  const youtube = active && readSource(params.get('sumber')) === 'youtube';
+  // saat tidak aktif, params milik halaman lain: gambar sumber bawaan supaya isinya tidak berganti begitu selesai digeser
+  const youtube = (active ? readSource(params, DEFAULT_SOURCE) : DEFAULT_SOURCE) === 'youtube';
   const searching = useYoutubeSearching() && youtube;
   const [q, setQ] = useState(params.get('q') ?? '');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -251,22 +256,22 @@ export function Search({ active = true }: { active?: boolean }) {
   const setGenre = (g: Genre | null) => {
     const next = new URLSearchParams(params);
     if (g) next.set('genre', g); else next.delete('genre');
+    next.set('sumber', 'warnada'); // "Semua" menghapus genre, tetapi tetap di Warnada
     setParams(next, { replace: true });
   };
   const setSource = (source: SearchSource) => {
     const next = new URLSearchParams(window.location.search);
-    if (source === 'youtube') next.set('sumber', source); else next.delete('sumber');
+    next.set('sumber', source);
     setParams(next, { replace: true });
   };
   useEffect(() => { // tulis kata ke URL setelah jeda (Safari membatasi jumlah replaceState per detik); hanya saat halaman ini yang tampil
-    if (!active) return;
+    if (!active || youtube) return;
     const timer = window.setTimeout(() => {
-      const next = new URLSearchParams(window.location.search);
-      if (q.trim()) next.set('q', q.trim()); else next.delete('q');
+      const next = withTerm(new URLSearchParams(window.location.search), q);
       if (next.toString() !== window.location.search.replace(/^\?/, '')) setParams(next, { replace: true });
     }, URL_SYNC_MS);
     return () => clearTimeout(timer);
-  }, [q, setParams, active]);
+  }, [q, setParams, active, youtube]);
 
   const [lyr, setLyr] = useState<Record<string, string[]>>({});
   useEffect(() => { // muat lirik sekali untuk pencarian berbasis lirik
@@ -313,12 +318,18 @@ export function Search({ active = true }: { active?: boolean }) {
   const wantFocus = useRef(active && shouldAutofocus(new URLSearchParams(window.location.search)));
   const counts = useMemo(() => Object.fromEntries(GENRES.map((g) => [g, tracks.filter((t) => hasGenre(t, g)).length])) as Record<Genre, number>, [tracks]);
   useEffect(() => {
-    if (active && !youtube && wantFocus.current) { wantFocus.current = false; inputRef.current?.focus(); }
-  }, [active, youtube]);
+    if (!active || !wantFocus.current) return;
+    wantFocus.current = false;
+    if (!searching) inputRef.current?.focus(); // hasil YouTube masih tampil: jangan ditutupi keyboard
+  }, [active, youtube, searching]);
   const activeRef = useRef(active);
-  useEffect(() => { activeRef.current = active; }, [active]);
+  const sourceRef = useRef(youtube);
+  useEffect(() => { activeRef.current = active; sourceRef.current = youtube; }, [active, youtube]);
   useEffect(() => { // klik menu Cari: fokus sekarang bila sudah tampil, atau begitu halaman ini aktif
-    const focus = () => { if (activeRef.current && inputRef.current) inputRef.current.focus(); else wantFocus.current = true; };
+    const focus = () => {
+      const leaving = sourceRef.current !== (DEFAULT_SOURCE === 'youtube'); // menu kembali ke sumber bawaan: kolomnya berganti
+      if (activeRef.current && inputRef.current && !leaving) inputRef.current.focus(); else wantFocus.current = true;
+    };
     addEventListener(FOCUS_SEARCH_EVENT, focus);
     return () => removeEventListener(FOCUS_SEARCH_EVENT, focus);
   }, []);
@@ -330,7 +341,7 @@ export function Search({ active = true }: { active?: boolean }) {
         <button type="button" aria-pressed={!youtube} onClick={() => setSource('warnada')}>Warnada</button>
         <button type="button" aria-pressed={youtube} onClick={() => setSource('youtube')}><YoutubeMark />YouTube</button>
       </div>}
-      {youtube && <YoutubeSearchBar />}
+      {youtube && <YoutubeSearchBar active={active} inputRef={inputRef} />}
       {!youtube && <div className="searchhead">
         <form role="search" onSubmit={submit}>
           <label className="wd-search"><Icon name="search" width={20} height={20} />
@@ -344,7 +355,7 @@ export function Search({ active = true }: { active?: boolean }) {
       </div>}
       <OfflineNotice />
       <Loading status={view.status} />
-      {view.status === 'ready' && youtube && <YoutubeSearch />}
+      {view.status === 'ready' && youtube && <YoutubeSearch active={active} ask={params.get('sumber') === 'youtube'} />}
 
       {ready && !view.term && !view.genre && (
         <>

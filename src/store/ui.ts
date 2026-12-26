@@ -5,6 +5,8 @@ import type { Track } from '@/lib/types';
 export type ListSheet =
   /** menu lagu; `playlistId` bila dibuka dari halaman playlist */
   | { kind: 'track'; track: Track; playlistId?: string }
+  /** suasana satu lagu YouTube */
+  | { kind: 'mood'; track: Track }
   /** nama playlist: ganti nama bila ada `playlistId`, selain itu buat baru berisi `tracks` */
   | { kind: 'name'; playlistId?: string; tracks?: Track[] }
   | { kind: 'add' | 'playlist'; playlistId: string };

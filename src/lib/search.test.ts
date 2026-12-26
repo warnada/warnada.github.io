@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RECENT_MAX, matchTrack, pushRecent, readGenre, readSource, shouldAutofocus, splitHighlight } from './search';
+import { RECENT_MAX, matchTrack, pushRecent, readGenre, readSource, shouldAutofocus, splitHighlight, withTerm } from './search';
 import type { Track } from './types';
 import { youtubeTrack } from './youtube';
 
@@ -26,14 +26,6 @@ describe('matchTrack', () => {
     expect(matchTrack(track, 'zzz', ['abc'])).toBeNull();
     expect(matchTrack(track, '   ', [])).toBeNull();
   });
-});
-
-describe('readSource', () => {
-  it('hanya youtube yang dikenal, selain itu Warnada', () => {
-    expect(readSource('youtube')).toBe('youtube');
-    for (const v of [null, '', 'YOUTUBE', 'spotify']) expect(readSource(v)).toBe('warnada');
-  });
-  it('mode YouTube tidak memaksa fokus ke kolom pencarian', () => expect(shouldAutofocus(new URLSearchParams('sumber=youtube'))).toBe(false));
 });
 
 describe('pushRecent', () => {
@@ -92,5 +84,42 @@ describe('shouldAutofocus', () => {
   it('genre tidak valid dianggap tidak ada, dan q kosong diabaikan', () => {
     expect(shouldAutofocus(new URLSearchParams('genre=metal'))).toBe(true);
     expect(shouldAutofocus(new URLSearchParams('q=%20%20'))).toBe(true);
+  });
+  it('tautan yang sengaja menuju YouTube tidak memunculkan keyboard', () => {
+    expect(shouldAutofocus(new URLSearchParams('sumber=youtube'))).toBe(false);
+    expect(shouldAutofocus(new URLSearchParams('sumber=warnada'))).toBe(true);
+  });
+});
+
+describe('readSource', () => {
+  const read = (s: string, fallback: 'youtube' | 'warnada' = 'youtube') => readSource(new URLSearchParams(s), fallback);
+  it('/cari polos memakai sumber bawaan', () => {
+    expect(read('')).toBe('youtube');
+    expect(read('', 'warnada')).toBe('warnada');
+    for (const v of ['', 'YOUTUBE', 'spotify']) expect(read(`sumber=${v}`)).toBe('youtube');
+  });
+  it('sumber yang tertulis selalu menang', () => {
+    expect(read('sumber=warnada')).toBe('warnada');
+    expect(read('sumber=youtube&q=hujan&genre=jazz', 'warnada')).toBe('youtube');
+  });
+  it('tautan lama dengan kata atau genre tetap membuka Warnada', () => {
+    expect(read('q=hujan')).toBe('warnada');
+    expect(read('genre=jazz')).toBe('warnada');
+    expect(read('q=%20&genre=metal')).toBe('youtube');
+  });
+});
+
+describe('withTerm', () => {
+  it('mengosongkan kata tidak memindahkan sumber', () => {
+    const typed = withTerm(new URLSearchParams('genre=jazz'), ' hujan ');
+    expect(typed.toString()).toBe('genre=jazz&q=hujan&sumber=warnada');
+    const cleared = withTerm(new URLSearchParams('q=hujan'), '');
+    expect(cleared.get('q')).toBeNull();
+    expect(readSource(cleared, 'youtube')).toBe('warnada');
+  });
+  it('tidak mengubah parameter asli', () => {
+    const params = new URLSearchParams('q=a');
+    withTerm(params, 'b');
+    expect(params.toString()).toBe('q=a');
   });
 });
