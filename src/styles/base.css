@@ -641,6 +641,10 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
   .lhero__sky .sky__layer--arc{inset:140px 0 auto 84px;height:calc(70% - 140px)} /* di samping Wada, supaya mataharinya terlihat */
   .lhero__wada{width:60px;height:60px;bottom:46px}
 }
+@media (max-width:600px){ /* pemutar mini sudah menampilkan lagu yang sama, jadi kartu di langit mengalah */
+  .shell:has(>.mini) .lhero__now{display:none}
+  .shell:has(>.mini) .lhero__sheet{height:34px;padding-top:0;clip-path:inset(-40px 0 0)} /* bayangannya hanya ke atas */
+}
 @media (max-width:374px){.mood .sky-orb{width:46px;height:46px}}
 @media (max-width:340px){.lhero__text h1{font-size:32px}.mood.mood{letter-spacing:-.02em}.mood .sky-orb{width:42px;height:42px}}
 @media (max-height:520px) and (min-width:601px){.lhero__sky .sky__layer--arc{left:46%}} /* busur tidak menyentuh teks */
