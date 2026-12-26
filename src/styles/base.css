@@ -489,7 +489,7 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 
 /* Beranda: hero langit */
 .lhero{position:relative;width:100%;max-width:520px;display:flex;flex-direction:column}
-.lhero__sky{aspect-ratio:400/320;max-height:300px;border-radius:var(--radius-xl)}
+.lhero__sky{width:100%;aspect-ratio:400/320;max-height:300px;border-radius:var(--radius-xl)}
 @media (max-height:520px){.lhero{max-width:380px}.lhero__sky{max-height:230px}}
 .lhero__text{position:absolute;left:18px;top:16px;right:112px;color:var(--sk-ink)}
 .lhero__text .hello__greet{color:inherit;opacity:.8}
