@@ -615,6 +615,7 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 
 /* Pemutar: tombol putih membulat, lembar krem, "Berikutnya" */
 .lw__top .icon-btn{background:rgba(255,255,255,.55);box-shadow:none}
+:root[data-theme="dark"] .lw__top .icon-btn{background:var(--glass-1)} /* ikon tema gelap berwarna terang, tidak terbaca di atas lingkaran putih */
 .lw__sheet .full__meta .icon-btn{width:48px;height:48px;border-radius:50%;background:var(--glass-1);box-shadow:var(--shadow-soft)}
 .lw .full__controls{padding:6px 0}
 .lw .full__controls .wd-transport{width:100%;max-width:420px;justify-content:space-between;gap:0}
