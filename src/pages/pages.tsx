@@ -151,8 +151,10 @@ export function Home() {
         </section>
       )}
       {loadingRemote && <p className="caption" role="status">Memuat lagu dari Jamendo…</p>}
-      {!!tracks.length && <MoodPicker tracks={tracks} active={hero ? moodOf(hero) : null} />}
-      {!!tracks.length && <SleepRow />}
+      {!!tracks.length && <div className="home__side">
+        <MoodPicker tracks={tracks} active={hero ? moodOf(hero) : null} />
+        <SleepRow />
+      </div>}
       {/* di bawah langit: di HP langit naik ke balik topbar, jadi apa pun di atasnya tertimpa */}
       <OfflineNotice />
       <InstallBanner />
