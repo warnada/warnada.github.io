@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Track } from '@/lib/types';
-import { closeListSheet, dismissToast, openListSheet, sheetOpen, toast, useUi, videoCovered } from './ui';
+import { closeListSheet, closeTopLayer, dismissToast, openListSheet, sheetOpen, toast, useUi, videoCovered } from './ui';
 
 const listSheet = { kind: 'track' as const, track: { id: 'yt-a' } as Track };
 const closed = { themeSheet: false, queueSheet: false, listSheet: null, youtubeSheet: false, sleepSheet: false, letterTrack: null, letterOpen: false };
@@ -14,6 +14,16 @@ describe('videoCovered', () => {
   });
   it('lembar izin, layar tidur, dan surat menutupi', () => {
     for (const open of [{ youtubeSheet: true }, { sleepSheet: true }, { letterOpen: true }]) expect(videoCovered({ ...closed, ...open })).toBe(true);
+  });
+});
+
+describe('libraryFilter', () => {
+  it('mulai dari Semua dan tidak ikut berubah saat lembar dibuka atau ditutup', () => {
+    expect(useUi.getState().libraryFilter).toBe('semua');
+    useUi.setState({ libraryFilter: 'disukai' });
+    openListSheet(listSheet); closeTopLayer();
+    expect(useUi.getState().libraryFilter).toBe('disukai');
+    useUi.setState({ libraryFilter: 'semua' });
   });
 });
 

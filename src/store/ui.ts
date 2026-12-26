@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Track } from '@/lib/types';
+import type { Genre, Track } from '@/lib/types';
 
 /** Isi lembar daftar. Lagunya dibawa utuh supaya tetap tampil dan tersimpan walau daftar asalnya berganti. */
 export type ListSheet =
@@ -11,7 +11,11 @@ export type ListSheet =
   | { kind: 'name'; playlistId?: string; tracks?: Track[] }
   | { kind: 'add' | 'playlist'; playlistId: string };
 
+export type LibraryFilter = 'semua' | 'disukai' | 'offline' | Genre;
+
 interface UiState {
+  /** chip yang dipilih di Pustaka; di sini supaya tetap ada saat halamannya dilepas oleh layar Putar */
+  libraryFilter: LibraryFilter;
   toast: { id: number; text: string; action?: { label: string; run: () => void } } | null;
   themeSheet: boolean;
   queueSheet: boolean;
@@ -35,7 +39,7 @@ interface UiState {
   panelTab: 'lyrics' | 'queue';
   setUi: (p: Partial<Omit<UiState, 'setUi'>>) => void;
 }
-export const useUi = create<UiState>((set) => ({ toast: null, themeSheet: false, queueSheet: false, listSheet: null, youtubeSheet: false, sleepSheet: false, letterTrack: null, letterOpen: false, videoSlot: null, sheetSlot: null, mini: null, lyricsPanel: true, panelTab: 'lyrics', setUi: (p) => set(p) }));
+export const useUi = create<UiState>((set) => ({ libraryFilter: 'semua', toast: null, themeSheet: false, queueSheet: false, listSheet: null, youtubeSheet: false, sleepSheet: false, letterTrack: null, letterOpen: false, videoSlot: null, sheetSlot: null, mini: null, lyricsPanel: true, panelTab: 'lyrics', setUi: (p) => set(p) }));
 
 /** Ada lembar atau layar penuh yang terbuka di atas halaman. */
 export const sheetOpen = (s: Pick<UiState, 'themeSheet' | 'queueSheet' | 'listSheet' | 'youtubeSheet' | 'sleepSheet' | 'letterTrack' | 'letterOpen'>) => s.themeSheet || s.queueSheet || !!s.listSheet || s.youtubeSheet || s.sleepSheet || !!s.letterTrack || s.letterOpen;

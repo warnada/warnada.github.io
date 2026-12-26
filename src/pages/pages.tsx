@@ -9,6 +9,7 @@ import { useOnline } from '@/audio/hooks';
 import { jamendo, useLibrary } from '@/store/library';
 import { useSongWeather } from '@/store/mood';
 import { useSession } from '@/store/session';
+import { useUi, type LibraryFilter } from '@/store/ui';
 import { FOCUS_SEARCH_EVENT, matchTrack, readGenre, readSource, shouldAutofocus, withTerm, type SearchSource } from '@/lib/search';
 import { holdHiddenPanes } from '@/lib/paneHold';
 import { hasGenre } from '@/lib/library';
@@ -161,11 +162,11 @@ export function Home() {
   );
 }
 
-type Filter = 'semua' | 'disukai' | 'offline' | Genre;
+const setF = (libraryFilter: LibraryFilter) => useUi.setState({ libraryFilter });
 export function Library() {
   const { tracks, status } = useDeferredTracks();
   const downloaded = useLibrary((s) => s.downloaded);
-  const [f, setF] = useState<Filter>('semua');
+  const f = useUi((s) => s.libraryFilter);
   const favorites = useSession((s) => s.favorites);
   const list = useMemo(() => tracks.filter((t) => f === 'semua' || (f === 'disukai' ? favorites.includes(t.id) : f === 'offline' ? downloaded.has(t.id) : hasGenre(t, f))), [tracks, f, favorites, downloaded]);
   const queue = useMemo(() => ids(list), [list]);
