@@ -16,15 +16,18 @@ const SKELETON_ROWS = 5;
 /** Link dengan parameter pelacak bisa panjang; kata cari dipotong sendiri oleh cleanTerm. */
 const INPUT_MAX = 500;
 
-/** Isi halaman Cari untuk sumber YouTube. Sebelum disetujui tidak ada permintaan apa pun ke YouTube. */
-export function YoutubeSearch() {
+/**
+ * Isi halaman Cari untuk sumber YouTube. Sebelum disetujui tidak ada permintaan apa pun ke YouTube.
+ * `ask`: YouTube dipilih sendiri, jadi lembar izin langsung dibuka. Lewat /cari polos cukup kartunya, supaya menu Cari tidak langsung tertutup lembar.
+ */
+export function YoutubeSearch({ active, ask }: { active: boolean; ask: boolean }) {
   const allowed = useSettings((s) => s.youtube);
   const renew = useSettings((s) => s.youtubeRenew);
   useEffect(() => { // lembar ikut tertutup saat disetujui atau saat halaman ini ditinggalkan
-    if (allowed) return;
-    useUi.setState({ youtubeSheet: true });
+    if (allowed || !active) return;
+    if (ask) useUi.setState({ youtubeSheet: true });
     return () => useUi.setState({ youtubeSheet: false });
-  }, [allowed]);
+  }, [allowed, active, ask]);
   if (!allowed) return (
     <div className="empty">
       <h2>{renew ? 'Persetujuan YouTube diperbarui' : 'YouTube belum aktif'}</h2>
@@ -42,10 +45,11 @@ export function useYoutubeSearching(): boolean {
 }
 
 /** Satu kolom untuk kata dan link YouTube. Isinya dikirim hanya saat submit, dan tidak masuk URL atau pencarian terakhir. */
-export function YoutubeSearchBar() {
+export function YoutubeSearchBar(props: SearchBarProps) {
   const allowed = useSettings((s) => s.youtube);
-  return allowed ? <SearchBar /> : null;
+  return allowed ? <SearchBar {...props} /> : null;
 }
+interface SearchBarProps { active: boolean; inputRef: React.RefObject<HTMLInputElement | null> }
 
 /** Ambil data video bila belum dikenal, lalu putar. Mengembalikan pesan galat, atau null bila berhasil atau sudah tidak relevan. */
 async function openVideo(videoId: string, stillWanted: () => boolean): Promise<string | null> {
@@ -62,14 +66,18 @@ async function openVideo(videoId: string, stillWanted: () => boolean): Promise<s
   return null;
 }
 
-function SearchBar() {
+function SearchBar({ active, inputRef: input }: SearchBarProps) {
   const [text, setText] = useState(() => useYoutubeBrowse.getState().term); // kembali dari halaman lain: hasilnya masih ada, katanya juga
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  const mounted = useRef(false);
+  const visit = useRef({ here: false }); // satu per kunjungan: kolomnya tetap terpasang di balik menu lain
   const errorId = useId();
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => {
+    if (!active) return;
+    const now = { here: true };
+    visit.current = now;
+    return () => { now.here = false; };
+  }, [active]);
 
   const isLink = readYoutubeInput(text).kind === 'video';
   const change = (value: string) => { setText(value); setError(null); if (!value) clearYoutubeSearch(); };
@@ -83,9 +91,10 @@ function SearchBar() {
     input.current?.blur(); // tutup keyboard HP supaya hasil atau video terlihat
     if (wanted.kind === 'term') { document.querySelector('.shell__main')?.scrollTo(0, 0); void searchYoutube(text); return; }
     setBusy(true);
-    const message = await openVideo(wanted.videoId, () => mounted.current);
-    if (!mounted.current) return;
+    const now = visit.current;
+    const message = await openVideo(wanted.videoId, () => now.here);
     setBusy(false);
+    if (!now.here) return;
     if (message) reject(message);
     else setText((now) => (now === text ? useYoutubeBrowse.getState().term : now)); // link selesai dipakai: kembalikan kata dari hasil yang masih tampil
   };

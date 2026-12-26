@@ -30,7 +30,7 @@ const PlayerPage = lazy(() => import('@/pages/PlayerPage'));
 function JelajahRedirect() {
   const [params] = useSearchParams();
   const genre = readGenre(params.get('g'));
-  return <Navigate replace to={genre ? `/cari?genre=${genre}` : '/cari'} />;
+  return <Navigate replace to={genre ? `/cari?genre=${genre}` : '/cari?sumber=warnada'} />;
 }
 
 function useApplyTheme() {
