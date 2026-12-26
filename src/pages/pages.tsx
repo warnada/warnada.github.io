@@ -211,7 +211,7 @@ export function Downloads() {
       </div>
       <div className="wd-glass" style={{ padding: 16, display: 'grid', gap: 8 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}><strong>Penyimpanan</strong><span className="caption">{mine.length} lagu · {formatSize(used)}</span></div>
-        <div className="bar" role="img" aria-label="Pemakaian penyimpanan"><i style={{ width: `${est?.quota ? Math.max(1, (used / est.quota) * 100) : 0}%` }} /></div>
+        <div className="bar" role="img" aria-label="Pemakaian penyimpanan"><i style={{ width: `${est?.quota && used ? Math.max(1, (used / est.quota) * 100) : 0}%` }} /></div>
         {est && <span className="caption">Perangkat mengizinkan sekitar {formatSize(est.quota)} untuk aplikasi ini.</span>}
       </div>
       <Loading status={status} />
