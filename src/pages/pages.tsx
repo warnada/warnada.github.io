@@ -321,7 +321,7 @@ export function Search({ active = true }: { active?: boolean }) {
   useEffect(() => {
     if (!active || !wantFocus.current) return;
     wantFocus.current = false;
-    if (!searching) inputRef.current?.focus(); // hasil YouTube masih tampil: jangan ditutupi keyboard
+    if (!searching) inputRef.current?.focus({ preventScroll: true }); // posisi gulir diatur Shell; hasil YouTube masih tampil: jangan ditutupi keyboard
   }, [active, youtube, searching]);
   const activeRef = useRef(active);
   const sourceRef = useRef(youtube);
