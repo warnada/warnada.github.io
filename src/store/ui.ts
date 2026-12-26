@@ -40,6 +40,12 @@ export const useUi = create<UiState>((set) => ({ toast: null, themeSheet: false,
 /** Ada lembar atau layar penuh yang terbuka di atas halaman. */
 export const sheetOpen = (s: Pick<UiState, 'themeSheet' | 'queueSheet' | 'listSheet' | 'youtubeSheet' | 'sleepSheet' | 'letterTrack' | 'letterOpen'>) => s.themeSheet || s.queueSheet || !!s.listSheet || s.youtubeSheet || s.sleepSheet || !!s.letterTrack || s.letterOpen;
 
+type Layers = Pick<UiState, 'themeSheet' | 'queueSheet' | 'listSheet' | 'youtubeSheet' | 'sleepSheet' | 'letterTrack'>;
+/** Lapisan yang ditutup tombol Back. Surat kiriman tidak termasuk: ia punya alamat sendiri, jadi Back sudah meninggalkannya. */
+export const layerOpen = (s: Layers): boolean => sheetOpen({ ...s, letterOpen: false });
+/** Tutup satu lapisan. Lembar persetujuan bisa terbuka di atas yang lain, jadi ia lebih dulu. */
+export const closeTopLayer = () => useUi.setState((s) => (s.youtubeSheet ? { youtubeSheet: false } : { themeSheet: false, queueSheet: false, listSheet: null, sleepSheet: false, letterTrack: null }));
+
 /** Yang menutupi video: YouTube tidak boleh diputar di baliknya. Antrean, menu lagu, dan warna aksen tidak termasuk karena menampilkan videonya sendiri (SheetVideo). */
 export const videoCovered = (s: Pick<UiState, 'youtubeSheet' | 'sleepSheet' | 'letterTrack' | 'letterOpen'>) => s.youtubeSheet || s.sleepSheet || !!s.letterTrack || s.letterOpen;
 
