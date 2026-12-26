@@ -1273,3 +1273,48 @@ button.trail__day{cursor:pointer}
 .playlist__missing{cursor:default;opacity:.6}
 .toast>span{min-width:0;overflow-wrap:anywhere} /* nama playlist panjang tidak mendorong tombolnya keluar layar */
 .toast>button{flex-shrink:0}
+
+/* =====================  HP landscape: ruang isi lebih tinggi  =====================
+   Bilah atas dilepas (tema dan warna pindah ke bawah menu kiri) dan pemutar jadi satu baris. */
+.railacts{display:none}
+@media (min-width:601px) and (max-height:520px) and (orientation:landscape){
+  .shell{grid-template-columns:72px minmax(0,1fr)}
+  .topbar{display:none}
+  .shell__nav{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;padding:8px 0;overflow-y:auto}
+  .shell__nav .wd-nav{flex:0 1 auto;min-height:0;width:100%;gap:2px;padding:0 4px}
+  .shell__nav .wd-nav a{flex:0 1 54px;height:auto;min-height:44px}
+  .railacts{display:flex;flex:none;flex-direction:column;align-items:center}
+  .railacts [role="status"]{display:grid;place-items:center;height:24px;color:var(--ink-muted)}
+  .shell__main{padding:12px 20px 16px}
+  .shell__main :is(.chips,.hscroll,.searchhead){margin-inline:-20px;padding-inline:20px}
+  .searchhead{top:0}
+  .page{padding-top:0}
+  .pagesky{height:96px}
+  .pagesky .sky{inset:0 0 auto;height:200px}
+  .pagesky__text{top:16px}
+  .pagesky__text h1{font-size:28px}
+
+  .playerbar{position:relative;height:56px;margin:0 12px 8px;padding:0 8px;gap:12px;border-radius:20px}
+  .playerbar__now{flex:1 1 0;min-height:44px;transform:translateY(-3px)}
+  .playerbar__now .wd-art{width:38px;height:38px;border-radius:11px}
+  .playerbar__mid{flex:none}
+  .playerbar__seek{position:absolute;left:18px;right:18px;bottom:-8px;width:auto;max-width:none;height:20px}
+  .playerbar__seek .seek{height:20px}
+  .playerbar__seek .times{display:none}
+  .toast{bottom:76px}
+  .vstage--dock{bottom:76px}
+  .vstage--dock~.toast{bottom:76px}
+
+  .home:has(>.lhero){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;align-items:start}
+  .home:has(>.lhero)>*{grid-column:1/-1}
+  .home>.lhero{grid-area:1/1;max-width:none}
+  .home>.lhero~.home__side{grid-area:1/2;display:flex;flex-direction:column;gap:12px;padding-top:0}
+  .lhero~.home__side .moods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 4px}
+  .lhero__sky{aspect-ratio:auto;height:clamp(190px,100dvh - 100px,290px);max-height:none}
+  .lhero__sky .sky__layer--arc{inset:84px 12px auto 40%;height:calc(74% - 84px)}
+  .lhero__text{left:18px;top:16px}
+  .lhero__text h1{font-size:28px}
+  .lhero__sub{display:none}
+  .lhero__wada{width:64px;height:64px;bottom:14px}
+  .shell:has(.playerbar__now) .lhero__sheet{display:none} /* lagunya sudah ada di pemutar bawah */
+}

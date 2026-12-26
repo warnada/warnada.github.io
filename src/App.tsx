@@ -89,8 +89,26 @@ function useDocumentTitle() {
   }, [pathname, track, playing]);
 }
 
-function TopBar({ scrolled }: { scrolled: boolean }) {
+function ThemeButtons({ className }: { className: string }) {
   const { theme, set } = useSettings();
+  return <>
+    <button type="button" className={className} aria-label={theme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'} onClick={() => set({ theme: theme === 'dark' ? 'light' : 'dark' })}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
+    <button type="button" className={className} aria-label="Pilih warna aksen" onClick={() => useUi.setState({ themeSheet: true })}><Icon name="palette" /></button>
+  </>;
+}
+
+/** Pengganti bilah atas di HP landscape, tempat bilah itu dilepas supaya isi halaman lebih tinggi. CSS menampilkan salah satunya. */
+function RailActions() {
+  const online = useOnline();
+  return (
+    <div className="railacts">
+      {!online && <span role="status" title="Offline"><Icon name="wifioff" width={18} height={18} /><span className="sr-only">Offline</span></span>}
+      <ThemeButtons className="icon-btn" />
+    </div>
+  );
+}
+
+function TopBar({ scrolled }: { scrolled: boolean }) {
   const { canPrompt, install } = useInstall();
   const online = useOnline();
   return (
@@ -98,8 +116,7 @@ function TopBar({ scrolled }: { scrolled: boolean }) {
       <Link to="/" className="topbar__brand"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />warnada</Link>
       {!online && <span className="overline" role="status"><Icon name="wifioff" width={16} height={16} style={{ verticalAlign: '-3px' }} /> Offline</span>}
       {canPrompt && <button type="button" className="wd-btn wd-btn--solid" onClick={install}><Icon name="install" />Pasang</button>}
-      <button type="button" className="wd-btn wd-btn--icon" aria-label={theme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'} onClick={() => set({ theme: theme === 'dark' ? 'light' : 'dark' })}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
-      <button type="button" className="wd-btn wd-btn--icon" aria-label="Pilih warna aksen" onClick={() => useUi.setState({ themeSheet: true })}><Icon name="palette" /></button>
+      <ThemeButtons className="wd-btn wd-btn--icon" />
     </header>
   );
 }
@@ -139,7 +156,7 @@ function Shell() {
   return (
     <div className="shell wd-stage">
       <a href="#konten" className="skip">Lewati ke konten</a>
-      <Nav />
+      <Nav><RailActions /></Nav>
       <main ref={main} id="konten" tabIndex={-1} className={`shell__main ${hasTrack ? '' : 'shell__main--nomini'}`}>
         <div ref={sentinel} className="topbar-sentinel" aria-hidden="true" />
         <TopBar scrolled={scrolled} />
