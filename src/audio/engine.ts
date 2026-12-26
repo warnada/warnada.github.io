@@ -38,6 +38,8 @@ audio.preload = 'metadata';
 
 /** Posisi lagu YouTube yang dipulihkan tetapi belum dimuat (menunggu pengguna menekan putar). */
 let resumeAt = 0;
+/** Posisi lagu biasa yang dipulihkan, menunggu metadatanya termuat. null = tidak ada yang menunggu. */
+let restoreAt: number | null = null;
 /** Timer tidur habis saat video tertutup lembar: menutup lembarnya tidak boleh memutar lagi. */
 let keepStopped = false;
 const jumpListeners = new Set<() => void>();
@@ -88,7 +90,7 @@ const yt = createYoutube({
   }
 });
 
-export const getTime = () => (onYoutube() ? (yt.loaded() ? yt.time() : resumeAt) : audio.currentTime);
+export const getTime = () => (onYoutube() ? (yt.loaded() ? yt.time() : resumeAt) : restoreAt ?? audio.currentTime);
 export { isOffline };
 const outsideTrack = (id: string) => useYoutubeBrowse.getState().pool.get(id) ?? queuedTrack(id);
 /** Koleksi dulu, lalu hasil cari dan daftar populer YouTube, lalu antrean yang dipulihkan. */
@@ -121,6 +123,7 @@ export function playTrack(id: string, queue?: string[]) {
   if (!t || !ready(t)) return;
   adoptTrack(id);
   meter.sync(); // posisi masih milik lagu lama
+  restoreAt = null;
   const now = usePlayer.getState();
   const list = queue ?? (now.queue.includes(id) ? now.queue : [id]);
   usePlayer.setState({ currentId: id, buffering: true, queue: list, upNext: list === now.queue ? now.upNext.filter((x) => x !== id) : [] });
@@ -237,6 +240,7 @@ function jumpTo(sec: number) {
     jumped();
     return;
   }
+  restoreAt = null;
   audio.currentTime = Math.max(0, Math.min(sec, audio.duration || sec));
 }
 
@@ -290,6 +294,7 @@ onAudio('pause', () => usePlayer.setState({ playing: false }));
 onAudio('waiting', () => usePlayer.setState({ buffering: true }));
 onAudio('playing', () => usePlayer.setState({ buffering: false, playing: true }));
 onAudio('durationchange', () => usePlayer.setState({ duration: Number.isFinite(audio.duration) ? audio.duration : 0 }));
+onAudio('loadedmetadata', () => { if (restoreAt !== null) jumpTo(restoreAt); });
 function trackEnded() {
   const id = usePlayer.getState().currentId;
   if (id) useSession.getState().remember(id, 0);
@@ -350,8 +355,8 @@ export function restoreLast(): boolean {
   const saved = lastQueue();
   usePlayer.setState({ currentId: t.id, queue: saved.includes(t.id) ? saved : tracks.map((x) => x.id) });
   if (isYoutube(t)) { resumeAt = last.position; return true; } // video baru dimuat saat pengguna menekan putar
+  restoreAt = last.position;
   audio.src = mediaUrl(t.audio);
-  audio.addEventListener('loadedmetadata', () => { audio.currentTime = Math.min(last.position, audio.duration || last.position); }, { once: true });
   setSession(t);
   return true;
 }
