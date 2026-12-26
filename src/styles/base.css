@@ -984,7 +984,29 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 }
 @media (max-height:520px) and (orientation:landscape){
   .wscene{--keep-r:clamp(72px,100dvh - var(--min-top) - var(--vh) - var(--edge) - var(--feet),min(var(--fw) * .455,240px))}
-  .songcloud{top:calc(env(safe-area-inset-top) + 54px);right:49%;width:25%;height:96px}
+  /* di samping kepala Wada dan di atas bingkai video; --col = lebar kolom langit (lihat grid .lw) */
+  .songcloud{--col:min(52.5%,100% - 340px);--from:max(var(--col) * .47,172px);top:calc(env(safe-area-inset-top) + 6px);right:auto;left:var(--from);width:calc(var(--col) - var(--from) - 4px);height:100px}
+}
+/* ponsel landscape, lirik penuh lagu bawaan: daftar lirik di atas, kontrol ringkas di bawah */
+@media (max-height:520px) and (orientation:landscape){
+  .lw--lyrics{grid-template-rows:minmax(0,1fr) auto}
+  .lw--lyrics .lw__clouds{display:none} /* barisnya sudah ada di daftar */
+  .lw--lyrics .lw__full{grid-row:1;padding-top:calc(env(safe-area-inset-top) + 58px)}
+  .lw--lyrics .full__lyrics{padding:6px 0 40px}
+  .lw--lyrics .wd-lyrics{gap:8px}
+  .lw--lyrics .wd-lyrics p{font-size:18px}
+  .lw--lyrics .wd-lyrics p[aria-current="true"]{font-size:23px}
+  .lw--lyrics .lw__sheet{grid-row:2;align-self:end;gap:0;padding-top:4px;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+  .lw--lyrics .lw__sheet .full__meta h1{font-size:18px!important}
+  .lw--lyrics .lw__sheet .full__meta .icon-btn{width:44px;height:44px}
+  .lw--lyrics .full__controls{padding:0}
+  .lw--lyrics .wd-transport .vinyl{--v:64px}
+  .lw--lyrics .wd-transport .fill{width:48px;height:48px}
+}
+@media (max-height:520px) and (max-width:760px) and (orientation:landscape){
+  .lw .wd-transport .vinyl{--v:72px}
+  .lw .wd-transport .fill{width:48px;height:48px} /* tetap bulat di kolom sempit */
+  .lw--lyrics .wd-transport .vinyl{--v:64px}
 }
 @media (min-width:900px) and (min-height:521px){
   .songcloud{left:auto;right:24px;top:72px;width:calc(47% - 48px);height:clamp(136px,20dvh,200px);margin-left:0;--sc-big:clamp(20px,1.9vw,32px);--sc-small:clamp(14px,1.2vw,18px)}
