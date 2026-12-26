@@ -925,6 +925,18 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
   .lw--video .lw__sheet{padding-top:14px;gap:4px}
   .lw--video .lw__sheet .full__meta h1{font-size:20px}
 }
+/* layar sangat pendek: judul satu baris dan piringan mengecil, supaya semua tombol muat di bawah video 200px */
+@media (max-height:660px) and (max-width:899px) and (orientation:portrait){
+  .lw--video .lw__sheet{padding-top:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 8px);gap:2px}
+  .lw--video .lw__sheet .full__meta>div{min-width:0}
+  .lw--video .lw__sheet .full__meta h1{font-size:18px;-webkit-line-clamp:1;overflow-wrap:anywhere}
+  .lw--video .lw__sheet .full__meta p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lw--video .lw__sheet .full__meta .icon-btn{width:44px;height:44px}
+  .lw--video .ytsource{margin-top:6px} /* tombol jendela mini tidak menyentuh tombol suka di atasnya */
+  .lw--video .full__controls{padding:2px 0 0}
+  .lw--video .wd-transport .vinyl{--v:72px}
+  .lw--video .wd-transport .fill{width:48px;height:48px}
+}
 @media (min-width:900px),(max-height:520px) and (orientation:landscape){
   .wscene{--min-top:calc(env(safe-area-inset-top) + 60px);
     --fw:min(100cqw - 32px,760px,(100dvh - var(--min-top) - var(--edge) - var(--feet) - 110px) * 1.7778 + 22px);
