@@ -733,6 +733,8 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 .vstage--dock{z-index:16;left:calc(12px + var(--sal));right:calc(12px + var(--sar));bottom:calc(160px + env(safe-area-inset-bottom));height:max(200px,calc((100vw - 24px) * .5625))}
 #root:has(.vstage--dock) .shell__main{padding-bottom:calc(180px + max(200px,calc((100vw - 24px) * .5625)) + env(safe-area-inset-bottom))}
 .vstage--dock~.toast{bottom:calc(172px + max(200px,calc((100vw - 24px) * .5625)) + env(safe-area-inset-bottom))}
+/* Layar pendek: tidak ada ruang di atas video, jadi toast menempel di tepi atas, bukan terdorong keluar layar */
+@media (max-width:600px) and (max-height:520px),(min-width:500px) and (max-width:600px) and (max-height:570px){.vstage--dock~.toast{bottom:auto;top:calc(env(safe-area-inset-top) + 8px)}}
 @media (min-width:601px){
   .vstage--dock{left:auto;right:calc(16px + var(--sar));bottom:116px;width:360px;height:203px}
   #root:has(.vstage--dock) .shell__main{padding-bottom:240px}
