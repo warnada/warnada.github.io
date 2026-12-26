@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { usePlayer } from '@/audio/engine';
 import { cancelSleep, canFade, currentSleep, startSleep } from '@/audio/sleep';
@@ -63,13 +63,13 @@ function Night() {
   const hasTrack = usePlayer((s) => !!s.currentId);
   const covered = usePlayer((s) => s.video !== 'off');
   const closeButton = useRef<HTMLButtonElement>(null);
+  const [opener] = useState(() => document.activeElement); // sebelum halaman di belakangnya dinonaktifkan
   useEffect(() => {
-    const opener = document.activeElement;
     closeButton.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     addEventListener('keydown', onKey);
     return () => { removeEventListener('keydown', onKey); if (opener instanceof HTMLElement) opener.focus({ preventScroll: true }); };
-  }, []);
+  }, [opener]);
 
   const left = status?.left ?? null;
   const moon = sunPoint(status ? sleepProgress(status) : 0, ARC_BASE);

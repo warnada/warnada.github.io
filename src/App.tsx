@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import { useSettings } from '@/store/settings';
 import { useLibrary } from '@/store/library';
-import { useUi } from '@/store/ui';
+import { sheetOpen, useUi } from '@/store/ui';
 import { currentTrack, next, prev, restoreLast, seekBy, toggle, usePlayer } from '@/audio/engine';
 import { keyInfo, SEEK_STEP_SECONDS, shortcutFor } from '@/lib/shortcuts';
 import { holdHiddenPanes } from '@/lib/paneHold';
@@ -133,6 +133,11 @@ function Shell() {
   );
 }
 
+/** Halaman di belakang lembar tidak bisa difokus atau dibaca pembaca layar selama lembarnya terbuka. */
+function Behind({ children }: { children: ReactNode }) {
+  return <div className="behind" inert={useUi(sheetOpen)}>{children}</div>;
+}
+
 export default function App() {
   useApplyTheme();
   usePlayerShortcuts();
@@ -144,10 +149,12 @@ export default function App() {
   useEffect(() => { restoreLast(); }, [tracks, youtube]); // lanjutkan lagu terakhir begitu katalog tersedia, atau begitu YouTube disetujui
   return (
     <>
-      <Routes>
-        <Route path="/putar" element={<Suspense fallback={null}><PlayerPage /></Suspense>} />
-        <Route path="*" element={<Shell />} />
-      </Routes>
+      <Behind>
+        <Routes>
+          <Route path="/putar" element={<Suspense fallback={null}><PlayerPage /></Suspense>} />
+          <Route path="*" element={<Shell />} />
+        </Routes>
+      </Behind>
       <VideoStage />
       <MiniWindow />
       <ThemeSheet />

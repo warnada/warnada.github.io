@@ -1,5 +1,6 @@
 *,*::before,*::after{box-sizing:border-box}
 html,body,#root{height:100%}
+.behind{display:contents}
 html{-webkit-text-size-adjust:100%;background:var(--surface-base)}
 body{margin:0;font:500 15px/1.45 var(--font-sans);color:var(--ink);background:var(--surface-base);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 button{font:inherit;color:inherit}
