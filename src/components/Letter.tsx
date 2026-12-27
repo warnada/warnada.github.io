@@ -22,8 +22,9 @@ export const Cloud = ({ at, fill }: { at: string; fill: string }) => (
 /** Langit layar penuh dengan Wada memegang sesuatu (surat atau amplop). */
 function Scene({ weather, mood, label, className, head, held, foot }: { weather: Weather; mood: WadaMood; label: string; className: string; head: ReactNode; held: ReactNode; foot: ReactNode }) {
   const s = SKY[weather];
+  const covered = useUi((u) => u.youtubeSheet);
   return (
-    <div className={`letter ${className}`} role="dialog" aria-modal="true" aria-label={label}
+    <div className={`letter ${className}`} inert={covered} role="dialog" aria-modal="true" aria-label={label}
       style={{ '--l-top': s.top, '--l-bot': s.bottom, '--l-ink': s.ink, '--l-dark': s.tintInk, '--l-h0': s.hills[0], '--l-h1': s.hills[1], '--l-h2': s.hills[2] } as CSSProperties}>
       <div className="letter__head">{head}</div>
       <div className="letter__scene">
@@ -81,11 +82,11 @@ function Compose({ track }: { track: Track }) {
   const sharing = useRef(false);
   const closeButton = useRef<HTMLButtonElement>(null);
   useDialogKeys(closeSend);
+  const [opener] = useState(() => document.activeElement); // sebelum halaman di belakangnya dinonaktifkan
   useEffect(() => {
-    const opener = document.activeElement;
     closeButton.current?.focus();
     return () => { if (opener instanceof HTMLElement) opener.focus({ preventScroll: true }); };
-  }, []);
+  }, [opener]);
 
   const letter: Letter = { trackId: track.id, genre: track.genre, from, message };
   const url = `${location.origin}${import.meta.env.BASE_URL}${letterHash(letter)}`;

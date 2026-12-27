@@ -17,6 +17,8 @@ describe('format', () => {
     expect(formatLong(10)).toBe('1 menit');
   });
   it('formatSize', () => {
+    expect(formatSize(0)).toBe('0 KB');
+    expect(formatSize(1)).toBe('1 KB'); // ada isinya, jadi tidak boleh terbaca kosong
     expect(formatSize(300 * 1024)).toBe('300 KB');
     expect(formatSize(3.5 * 1024 * 1024)).toBe('3,5 MB');
     expect(formatSize(24 * 1024 * 1024)).toBe('24 MB');

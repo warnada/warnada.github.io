@@ -16,6 +16,7 @@ import { closeListSheet, openListSheet, toast, useUi, type ListSheet as Sheet } 
 import { Icon, type IconName } from './Icon';
 import { RowArt } from './parts';
 import { Cover, Thumb } from './Playlist';
+import { afterSheet } from '@/sheetBack';
 import { SheetFrame } from './Sheet';
 
 const LABEL_ID = 'daftar-h';
@@ -135,7 +136,7 @@ function NameForm({ playlist, tracks = [] }: { playlist?: Playlist; tracks?: Tra
     keepTracks(kept);
     const id = usePlaylists.getState().create(clean, kept.map((t) => t.id));
     if (!id) return;
-    const open = () => { void navigate(`/playlist/${id}`); };
+    const open = () => afterSheet(() => { void navigate(`/playlist/${id}`); });
     if (!kept.length) { open(); return; }
     const count = kept.length < tracks.length ? `${kept.length} dari ${tracks.length}` : kept.length;
     toast(`${count} lagu disimpan ke ${clean}`, { label: 'Lihat', run: open }, UNDO_MS);
@@ -167,7 +168,7 @@ function AddTracks({ playlist }: { playlist: Playlist }) {
       <div className="sheet__head"><h2 id={LABEL_ID}>Tambah lagu</h2><button type="button" className="wd-btn wd-btn--solid" onClick={closeListSheet}>Selesai</button></div>
       <label className="wd-search"><Icon name="search" width={20} height={20} />
         <input type="search" enterKeyHint="search" autoComplete="off" aria-label="Saring lagu" placeholder="Judul atau artis" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-      <div className="sheet__head"><p className="sheet__note" role="status">{note}</p><Link to="/cari?sumber=youtube" className="section__more" onClick={closeListSheet}>Cari di YouTube</Link></div>
+      <div className="sheet__head"><p className="sheet__note" role="status">{note}</p><Link to="/cari?sumber=youtube" replace className="section__more" onClick={closeListSheet}>Cari di YouTube</Link></div>
       <div className="picks picks--scroll">
         {found.slice(0, ADD_ROWS_MAX).map((t) => <PickRow key={t.id} on={inside.has(t.id)} disabled={full && !inside.has(t.id)} art={<Thumb track={t} className="wd-row__art" />} title={t.title} meta={t.artist} onToggle={() => toggleIn(playlist, t)} />)}
       </div>
@@ -189,7 +190,7 @@ function PlaylistMenu({ playlist: p }: { playlist: Playlist }) {
       <div className="menu">
         <MenuItem icon="edit" onClick={() => openListSheet({ kind: 'name', playlistId: p.id })}>Ganti nama</MenuItem>
         <MenuItem icon="plus" onClick={() => openListSheet({ kind: 'add', playlistId: p.id })}>Tambah lagu</MenuItem>
-        <MenuItem icon="trash" onClick={closeThen(() => removeList(p))}>Hapus playlist</MenuItem>
+        <MenuItem icon="trash" onClick={closeThen(() => afterSheet(() => removeList(p)))}>Hapus playlist</MenuItem>
       </div>
     </>
   );

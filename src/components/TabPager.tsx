@@ -2,6 +2,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } fr
 import { useNavigate } from 'react-router-dom';
 import { Downloads, Home, Library, Search } from '@/pages/pages';
 import { setSwiping } from '@/lib/paneHold';
+import { maxTop, pinnedShift, scrollMemory } from '@/lib/scrollMemory';
 import { paneX, settleMs, TAB_PATHS } from '@/lib/tabs';
 import { useAxisDrag } from '@/lib/useAxisDrag';
 import { useSettings } from '@/store/settings';
@@ -23,8 +24,7 @@ function blurAllowed(): boolean {
 }
 
 interface Session {
-  main: HTMLElement;
-  /** posisi gulir saat geser dimulai: panel tetangga ditampilkan dari atas, tepat di bawah bilah atas */
+  /** posisi gulir saat geser dimulai: panel tetangga disejajarkan dengan layar, isinya digeser ke posisi gulirnya sendiri (paneDom.scrollTo) */
   scrollTop: number;
   step: number;
   panes: (HTMLElement | null)[];
@@ -38,7 +38,22 @@ const paneDom = {
   place(el: HTMLElement, x: number, y: number) { el.style.transform = `translate3d(${x.toFixed(1)}px,${y}px,0)`; },
   show(el: HTMLElement) { el.style.opacity = '1'; },
   blur(el: HTMLElement, px: number) { el.style.filter = px > 0.05 ? `blur(${px.toFixed(2)}px)` : ''; },
-  reset(el: HTMLElement) { el.style.transform = ''; el.style.opacity = ''; el.style.filter = ''; }
+  /** Tampilkan isi panel tetangga seperti saat digulir sejauh `top`. Potongan panelnya tetap setinggi layar, jadi yang digambar tidak bertambah. */
+  scrollTo(el: HTMLElement, top: number, pagerTop: number) {
+    const page = el.firstElementChild as HTMLElement | null;
+    if (!page || !top) return;
+    const head = el.querySelector<HTMLElement>('.searchhead');
+    if (head) { // di panel tersembunyi ia tidak menempel (base.css), jadi ditaruh di tempat ia akan menempel
+      const h = head.getBoundingClientRect(), p = page.getBoundingClientRect();
+      const shift = pinnedShift(top, { natural: pagerTop + h.top - p.top, stick: parseFloat(getComputedStyle(head).top) || 0, limit: p.bottom - h.bottom });
+      head.style.position = 'relative'; head.style.top = `${shift}px`;
+    }
+    page.style.position = 'relative'; page.style.top = `${-top}px`;
+  },
+  reset(el: HTMLElement) {
+    el.style.transform = ''; el.style.opacity = ''; el.style.filter = '';
+    for (const e of [el.firstElementChild as HTMLElement | null, el.querySelector<HTMLElement>('.searchhead')]) if (e) { e.style.position = ''; e.style.top = ''; }
+  }
 };
 
 // memo: saat panel aktif berganti, halaman yang tidak terlibat tidak dirender ulang
@@ -100,8 +115,6 @@ export function TabPager({ index }: { index: number }) {
 
   // panel aktif sudah berganti (geser atau ketuk menu): buang gaya sementara pada frame yang sama, sebelum paint
   useLayoutEffect(() => {
-    const ses = session.current;
-    if (ses && pending.current === index) ses.main.scrollTop = 0;
     pending.current = null;
     end();
   }, [index]);
@@ -113,9 +126,13 @@ export function TabPager({ index }: { index: number }) {
     const cur = panes.current[index];
     if (!el || !main || !cur) return null;
     setSwiping(true); // tema atau daftar lagu baru saja berganti: tetangga harus tergambar sebelum ikut digeser
-    const pad = parseFloat(getComputedStyle(main).paddingLeft) || 0;
-    const ses: Session = { main, scrollTop: main.scrollTop, step: cur.offsetWidth + pad * 2, panes: [...panes.current], x: 0, blur: blurAllowed(), anims: [] };
-    for (const i of [index - 1, index + 1]) { const p = ses.panes[i]; if (p) paneDom.show(p); }
+    const { paddingLeft, paddingBottom } = getComputedStyle(main);
+    const pad = parseFloat(paddingLeft) || 0;
+    const pagerTop = el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+    /** posisi yang akan dipasang Shell begitu menu ini aktif, dibatasi tinggi isinya sekarang */
+    const topOf = (i: number, page: Element) => Math.min(scrollMemory.read({ pathname: TAB_PATHS[i], search: '', key: '' }), maxTop(pagerTop + page.getBoundingClientRect().height + (parseFloat(paddingBottom) || 0), main.clientHeight));
+    const ses: Session = { scrollTop: main.scrollTop, step: cur.offsetWidth + pad * 2, panes: [...panes.current], x: 0, blur: blurAllowed(), anims: [] };
+    for (const i of [index - 1, index + 1]) { const p = ses.panes[i]; if (p?.firstElementChild) { paneDom.scrollTo(p, topOf(i, p.firstElementChild), pagerTop); paneDom.show(p); } }
     return ses;
   };
 

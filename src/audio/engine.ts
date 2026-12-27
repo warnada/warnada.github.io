@@ -38,6 +38,8 @@ audio.preload = 'metadata';
 
 /** Posisi lagu YouTube yang dipulihkan tetapi belum dimuat (menunggu pengguna menekan putar). */
 let resumeAt = 0;
+/** Posisi lagu biasa yang dipulihkan, menunggu metadatanya termuat. null = tidak ada yang menunggu. */
+let restoreAt: number | null = null;
 /** Timer tidur habis saat video tertutup lembar: menutup lembarnya tidak boleh memutar lagi. */
 let keepStopped = false;
 const jumpListeners = new Set<() => void>();
@@ -88,7 +90,7 @@ const yt = createYoutube({
   }
 });
 
-export const getTime = () => (onYoutube() ? (yt.loaded() ? yt.time() : resumeAt) : audio.currentTime);
+export const getTime = () => (onYoutube() ? (yt.loaded() ? yt.time() : resumeAt) : restoreAt ?? audio.currentTime);
 export { isOffline };
 const outsideTrack = (id: string) => useYoutubeBrowse.getState().pool.get(id) ?? queuedTrack(id);
 /** Koleksi dulu, lalu hasil cari dan daftar populer YouTube, lalu antrean yang dipulihkan. */
@@ -121,6 +123,7 @@ export function playTrack(id: string, queue?: string[]) {
   if (!t || !ready(t)) return;
   adoptTrack(id);
   meter.sync(); // posisi masih milik lagu lama
+  restoreAt = null;
   const now = usePlayer.getState();
   const list = queue ?? (now.queue.includes(id) ? now.queue : [id]);
   usePlayer.setState({ currentId: id, buffering: true, queue: list, upNext: list === now.queue ? now.upNext.filter((x) => x !== id) : [] });
@@ -129,7 +132,7 @@ export function playTrack(id: string, queue?: string[]) {
   if (videoId) { playVideo(videoId); return; }
   stopVideo();
   audio.src = mediaUrl(t.audio);
-  void audio.play().catch(() => { if (!onYoutube()) usePlayer.setState({ playing: false, buffering: false }); });
+  void audio.play().catch(() => { if (usePlayer.getState().currentId === id) usePlayer.setState({ playing: false, buffering: false }); }); // lagu yang sudah diganti juga menolak play()-nya
   setSession(t);
 }
 
@@ -221,6 +224,7 @@ export function toggle() {
     else if (videoVisible()) yt.play();
     return;
   }
+  if (audio.error) { restoreAt = getTime(); audio.load(); } // tanpa dimuat ulang, play() setelah gagal selalu ditolak
   if (audio.paused) void audio.play().catch(() => toast('Tidak bisa memutar lagu ini.')); else audio.pause();
 }
 export const seekBy = (delta: number) => seek(getTime() + delta);
@@ -237,6 +241,7 @@ function jumpTo(sec: number) {
     jumped();
     return;
   }
+  restoreAt = null;
   audio.currentTime = Math.max(0, Math.min(sec, audio.duration || sec));
 }
 
@@ -290,6 +295,7 @@ onAudio('pause', () => usePlayer.setState({ playing: false }));
 onAudio('waiting', () => usePlayer.setState({ buffering: true }));
 onAudio('playing', () => usePlayer.setState({ buffering: false, playing: true }));
 onAudio('durationchange', () => usePlayer.setState({ duration: Number.isFinite(audio.duration) ? audio.duration : 0 }));
+onAudio('loadedmetadata', () => { if (restoreAt !== null) jumpTo(restoreAt); });
 function trackEnded() {
   const id = usePlayer.getState().currentId;
   if (id) useSession.getState().remember(id, 0);
@@ -301,7 +307,29 @@ function trackEnded() {
   step(1, true);
 }
 onAudio('ended', trackEnded);
+/** Lagu yang gagal dimuat berturut-turut. Dikosongkan begitu ada yang berhasil diputar. */
+const failed = new Set<string>();
+const FAILED_MAX = 5; // gagal beruntun sebanyak ini biasanya koneksi, bukan lagunya
+/** Lewati lagu yang gagal. false = tidak ada lagi yang bisa dicoba. */
+function skipFailed(): boolean {
+  const { queue, upNext, currentId, shuffle, repeat } = usePlayer.getState();
+  const t = currentTrack();
+  if (!currentId || !t) return false;
+  failed.add(currentId);
+  if (failed.size >= FAILED_MAX) return false;
+  const isPlayable = (id: string) => { const x = trackById(id); return id === currentId || (!!x && !failed.has(id) && canPlay(x)); };
+  const d = pickNext({ queue, upNext, currentId, shuffle, repeat: repeat === 'one' ? 'off' : repeat, auto: true, isPlayable, random: Math.random }, 1);
+  if (d.type !== 'play' || d.id === currentId) return false;
+  playTrack(d.id);
+  toast(`“${t.title}” gagal dimuat, dilewati.`);
+  return true;
+}
+onAudio('playing', () => failed.clear());
 onAudio('error', () => {
+  const wanted = !audio.paused; // lagu yang dijeda atau baru dipulihkan tidak boleh memulai lagu lain sendiri
+  if (wanted && skipFailed()) return;
+  failed.clear();
+  audio.pause(); // supaya tombol putar langsung mencoba lagi
   usePlayer.setState({ playing: false, buffering: false });
   toast(isOffline() ? 'Lagu ini belum diunduh.' : 'Lagu gagal dimuat. Coba lagi.');
 });
@@ -350,8 +378,8 @@ export function restoreLast(): boolean {
   const saved = lastQueue();
   usePlayer.setState({ currentId: t.id, queue: saved.includes(t.id) ? saved : tracks.map((x) => x.id) });
   if (isYoutube(t)) { resumeAt = last.position; return true; } // video baru dimuat saat pengguna menekan putar
+  restoreAt = last.position;
   audio.src = mediaUrl(t.audio);
-  audio.addEventListener('loadedmetadata', () => { audio.currentTime = Math.min(last.position, audio.duration || last.position); }, { once: true });
   setSession(t);
   return true;
 }

@@ -133,7 +133,7 @@ const NAV = [
 /** Klik menu Cari saat sudah di halaman Cari: fokuskan ulang kolomnya (saat datang dari halaman lain, halaman itu fokus sendiri saat dibuka). */
 const focusSearch = () => window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT));
 
-export function Nav() {
+export function Nav({ children }: { children?: ReactNode }) {
   return (
     <nav className="shell__nav" aria-label="Utama">
       <div className="brand-full"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />warnada</div>
@@ -144,6 +144,7 @@ export function Nav() {
           </NavLink>
         ))}
       </div>
+      {children}
     </nav>
   );
 }

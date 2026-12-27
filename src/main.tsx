@@ -8,7 +8,9 @@ import './styles/components.css';
 import './styles/base.css';
 import App from './App';
 import { initPwa } from './pwa';
+import { initSheetBack } from './sheetBack';
 
+initSheetBack();
 createRoot(document.getElementById('root')!).render(
   <StrictMode><BrowserRouter><App /></BrowserRouter></StrictMode>
 );

@@ -14,6 +14,7 @@ export function formatLong(sec: number): string {
 }
 
 export function formatSize(bytes: number): string {
+  if (bytes <= 0) return '0 KB';
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   const mb = bytes / (1024 * 1024);
   return `${mb < 10 ? mb.toFixed(1).replace('.', ',') : Math.round(mb)} MB`;

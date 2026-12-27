@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import { useSettings } from '@/store/settings';
 import { useLibrary } from '@/store/library';
-import { useUi } from '@/store/ui';
+import { sheetOpen, useUi } from '@/store/ui';
 import { currentTrack, next, prev, restoreLast, seekBy, toggle, usePlayer } from '@/audio/engine';
 import { keyInfo, SEEK_STEP_SECONDS, shortcutFor } from '@/lib/shortcuts';
 import { holdHiddenPanes } from '@/lib/paneHold';
@@ -23,6 +23,7 @@ import { Privacy } from '@/pages/Privacy';
 import { readGenre } from '@/lib/search';
 import { resolveAccent } from '@/lib/style';
 import { tabIndex } from '@/lib/tabs';
+import { restoreTop, scrollMemory } from '@/lib/scrollMemory';
 
 const PlayerPage = lazy(() => import('@/pages/PlayerPage'));
 
@@ -88,8 +89,26 @@ function useDocumentTitle() {
   }, [pathname, track, playing]);
 }
 
-function TopBar({ scrolled }: { scrolled: boolean }) {
+function ThemeButtons({ className }: { className: string }) {
   const { theme, set } = useSettings();
+  return <>
+    <button type="button" className={className} aria-label={theme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'} onClick={() => set({ theme: theme === 'dark' ? 'light' : 'dark' })}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
+    <button type="button" className={className} aria-label="Pilih warna aksen" onClick={() => useUi.setState({ themeSheet: true })}><Icon name="palette" /></button>
+  </>;
+}
+
+/** Pengganti bilah atas di HP landscape, tempat bilah itu dilepas supaya isi halaman lebih tinggi. CSS menampilkan salah satunya. */
+function RailActions() {
+  const online = useOnline();
+  return (
+    <div className="railacts">
+      {!online && <span role="status" title="Offline"><Icon name="wifioff" width={18} height={18} /><span className="sr-only">Offline</span></span>}
+      <ThemeButtons className="icon-btn" />
+    </div>
+  );
+}
+
+function TopBar({ scrolled }: { scrolled: boolean }) {
   const { canPrompt, install } = useInstall();
   const online = useOnline();
   return (
@@ -97,10 +116,33 @@ function TopBar({ scrolled }: { scrolled: boolean }) {
       <Link to="/" className="topbar__brand"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />warnada</Link>
       {!online && <span className="overline" role="status"><Icon name="wifioff" width={16} height={16} style={{ verticalAlign: '-3px' }} /> Offline</span>}
       {canPrompt && <button type="button" className="wd-btn wd-btn--solid" onClick={install}><Icon name="install" />Pasang</button>}
-      <button type="button" className="wd-btn wd-btn--icon" aria-label={theme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'} onClick={() => set({ theme: theme === 'dark' ? 'light' : 'dark' })}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
-      <button type="button" className="wd-btn wd-btn--icon" aria-label="Pilih warna aksen" onClick={() => useUi.setState({ themeSheet: true })}><Icon name="palette" /></button>
+      <ThemeButtons className="wd-btn wd-btn--icon" />
     </header>
   );
+}
+
+/** Tiap halaman kembali ke posisi gulir terakhirnya. Dipasang sebelum layar digambar, jadi tidak tampak melompat. */
+function useScrollMemory(main: React.RefObject<HTMLElement | null>) {
+  const location = useLocation();
+  const place = useRef(location);
+  const waiting = useRef(true); // posisi belum terpasang: gulir yang terjadi bukan dari pengguna, jangan disimpan
+  useLayoutEffect(() => {
+    const samePage = place.current.pathname === location.pathname;
+    place.current = location;
+    if (samePage && main.current && !waiting.current) scrollMemory.save(location, main.current.scrollTop); // saringan di URL berganti tanpa menggulir
+  }, [location, main]);
+  useEffect(() => {
+    const el = main.current;
+    if (!el) return;
+    const save = () => { if (!waiting.current) scrollMemory.save(place.current, el.scrollTop); };
+    el.addEventListener('scroll', save, { passive: true });
+    return () => el.removeEventListener('scroll', save);
+  }, [main]);
+  useLayoutEffect(() => {
+    if (!main.current) return;
+    waiting.current = true;
+    return restoreTop(main.current, scrollMemory.read(place.current), () => { waiting.current = false; });
+  }, [location.pathname, main]);
 }
 
 function Shell() {
@@ -109,12 +151,13 @@ function Shell() {
   const sentinel = useRef<HTMLDivElement>(null);
   const scrolled = useScrolled(sentinel);
   const tab = tabIndex(pathname);
-  useEffect(() => { document.querySelector('.shell__main')?.scrollTo(0, 0); }, [pathname]);
+  const main = useRef<HTMLElement>(null);
+  useScrollMemory(main);
   return (
     <div className="shell wd-stage">
       <a href="#konten" className="skip">Lewati ke konten</a>
-      <Nav />
-      <main id="konten" tabIndex={-1} className={`shell__main ${hasTrack ? '' : 'shell__main--nomini'}`}>
+      <Nav><RailActions /></Nav>
+      <main ref={main} id="konten" tabIndex={-1} className={`shell__main ${hasTrack ? '' : 'shell__main--nomini'}`}>
         <div ref={sentinel} className="topbar-sentinel" aria-hidden="true" />
         <TopBar scrolled={scrolled} />
         {tab >= 0 ? <TabPager index={tab} /> : (
@@ -133,6 +176,11 @@ function Shell() {
   );
 }
 
+/** Halaman di belakang lembar tidak bisa difokus atau dibaca pembaca layar selama lembarnya terbuka. */
+function Behind({ children }: { children: ReactNode }) {
+  return <div className="behind" inert={useUi(sheetOpen)}>{children}</div>;
+}
+
 export default function App() {
   useApplyTheme();
   usePlayerShortcuts();
@@ -144,10 +192,12 @@ export default function App() {
   useEffect(() => { restoreLast(); }, [tracks, youtube]); // lanjutkan lagu terakhir begitu katalog tersedia, atau begitu YouTube disetujui
   return (
     <>
-      <Routes>
-        <Route path="/putar" element={<Suspense fallback={null}><PlayerPage /></Suspense>} />
-        <Route path="*" element={<Shell />} />
-      </Routes>
+      <Behind>
+        <Routes>
+          <Route path="/putar" element={<Suspense fallback={null}><PlayerPage /></Suspense>} />
+          <Route path="*" element={<Shell />} />
+        </Routes>
+      </Behind>
       <VideoStage />
       <MiniWindow />
       <ThemeSheet />

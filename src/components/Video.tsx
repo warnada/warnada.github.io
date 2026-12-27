@@ -121,5 +121,5 @@ export function YoutubeSource({ track }: { track: Track }) {
   if (!videoId) return null;
   // detik terakhir baru diketahui saat link disentuh
   const keepTime = (e: React.SyntheticEvent<HTMLAnchorElement>) => { e.currentTarget.href = watchUrl(videoId, getTime()); };
-  return <p className="ytsource caption"><YoutubeMark /><span><a href={watchUrl(videoId)} onPointerDown={keepTime} onClick={keepTime} target="_blank" rel="noopener noreferrer">Buka di YouTube</a> · hanya online</span>{canMini && <button type="button" className="ytsource__mini" aria-label="Jendela mini" title="Jendela mini" aria-pressed={mini} onClick={toggleMini}><Icon name="mini" /><span>Jendela mini</span></button>}</p>;
+  return <p className="ytsource caption"><YoutubeMark /><span><a href={watchUrl(videoId)} onPointerDown={keepTime} onClick={keepTime} target="_blank" rel="noopener noreferrer">Buka di YouTube</a></span>{canMini && <button type="button" className="ytsource__mini" aria-label="Jendela mini" title="Jendela mini" aria-pressed={mini} onClick={toggleMini}><Icon name="mini" /><span>Jendela mini</span></button>}</p>;
 }

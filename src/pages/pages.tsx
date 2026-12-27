@@ -9,6 +9,7 @@ import { useOnline } from '@/audio/hooks';
 import { jamendo, useLibrary } from '@/store/library';
 import { useSongWeather } from '@/store/mood';
 import { useSession } from '@/store/session';
+import { useUi, type LibraryFilter } from '@/store/ui';
 import { FOCUS_SEARCH_EVENT, matchTrack, readGenre, readSource, shouldAutofocus, withTerm, type SearchSource } from '@/lib/search';
 import { holdHiddenPanes } from '@/lib/paneHold';
 import { hasGenre } from '@/lib/library';
@@ -150,8 +151,10 @@ export function Home() {
         </section>
       )}
       {loadingRemote && <p className="caption" role="status">Memuat lagu dari Jamendo…</p>}
-      {!!tracks.length && <MoodPicker tracks={tracks} active={hero ? moodOf(hero) : null} />}
-      {!!tracks.length && <SleepRow />}
+      {!!tracks.length && <div className="home__side">
+        <MoodPicker tracks={tracks} active={hero ? moodOf(hero) : null} />
+        <SleepRow />
+      </div>}
       {/* di bawah langit: di HP langit naik ke balik topbar, jadi apa pun di atasnya tertimpa */}
       <OfflineNotice />
       <InstallBanner />
@@ -161,11 +164,11 @@ export function Home() {
   );
 }
 
-type Filter = 'semua' | 'disukai' | 'offline' | Genre;
+const setF = (libraryFilter: LibraryFilter) => useUi.setState({ libraryFilter });
 export function Library() {
   const { tracks, status } = useDeferredTracks();
   const downloaded = useLibrary((s) => s.downloaded);
-  const [f, setF] = useState<Filter>('semua');
+  const f = useUi((s) => s.libraryFilter);
   const favorites = useSession((s) => s.favorites);
   const list = useMemo(() => tracks.filter((t) => f === 'semua' || (f === 'disukai' ? favorites.includes(t.id) : f === 'offline' ? downloaded.has(t.id) : hasGenre(t, f))), [tracks, f, favorites, downloaded]);
   const queue = useMemo(() => ids(list), [list]);
@@ -211,7 +214,7 @@ export function Downloads() {
       </div>
       <div className="wd-glass" style={{ padding: 16, display: 'grid', gap: 8 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}><strong>Penyimpanan</strong><span className="caption">{mine.length} lagu · {formatSize(used)}</span></div>
-        <div className="bar" role="img" aria-label="Pemakaian penyimpanan"><i style={{ width: `${est?.quota ? Math.max(1, (used / est.quota) * 100) : 0}%` }} /></div>
+        <div className="bar" role="img" aria-label="Pemakaian penyimpanan"><i style={{ width: `${est?.quota && used ? Math.max(1, (used / est.quota) * 100) : 0}%` }} /></div>
         {est && <span className="caption">Perangkat mengizinkan sekitar {formatSize(est.quota)} untuk aplikasi ini.</span>}
       </div>
       <Loading status={status} />
@@ -320,7 +323,7 @@ export function Search({ active = true }: { active?: boolean }) {
   useEffect(() => {
     if (!active || !wantFocus.current) return;
     wantFocus.current = false;
-    if (!searching) inputRef.current?.focus(); // hasil YouTube masih tampil: jangan ditutupi keyboard
+    if (!searching) inputRef.current?.focus({ preventScroll: true }); // posisi gulir diatur Shell; hasil YouTube masih tampil: jangan ditutupi keyboard
   }, [active, youtube, searching]);
   const activeRef = useRef(active);
   const sourceRef = useRef(youtube);
