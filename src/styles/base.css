@@ -944,7 +944,7 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 }
 @media (min-width:900px),(max-height:520px) and (orientation:landscape){
   .wscene{--min-top:calc(env(safe-area-inset-top) + 60px);
-    --fw:min(100cqw - 32px - var(--sal),760px,(100dvh - var(--min-top) - var(--edge) - var(--feet) - 110px) * 1.7778 + 22px);
+    --fw:min(100cqw - 32px - var(--sal),760px,max(377px,(100dvh - var(--min-top) - var(--edge) - var(--feet) - 110px) * 1.7778 + 22px)); /* 377px: video 16:9 setinggi 200px, tidak ikut menyempit di layar pendek */
     --r:clamp(72px,100dvh - var(--min-top) - var(--vh) - var(--edge) - var(--feet),min(var(--fw) * .455,240px));
     --top:max(var(--min-top),(100dvh - var(--r) - var(--vh) - var(--edge) - var(--feet)) / 2);
     height:100%;padding-bottom:0;padding-left:var(--sal)}
@@ -992,6 +992,12 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
   /* di samping kepala Wada dan di atas bingkai video; --col = lebar kolom langit (lihat grid .lw) */
   .songcloud{--col:min((100% - var(--sal) - var(--sar)) * .525,100% - var(--sal) - var(--sar) - 340px);--from:max(var(--col) * .47,172px);top:calc(env(safe-area-inset-top) + 6px);right:auto;left:calc(var(--from) + var(--sal));width:calc(var(--col) - var(--from) - 4px);height:100px}
 }
+/* tab peramban yang direbahkan: bilah alamat memakan tinggi. Bingkai video naik supaya utuh di layar, Wada dan awannya mengecil */
+@media (max-height:369.98px) and (orientation:landscape){
+  .wscene,.lw--sing .wscene{--base:calc(100dvh - var(--vh) - var(--pad) - 21px);--r:clamp(36px,var(--base) - 18px,min(72px,22cqw))}
+  .songcloud{height:min(100px,100dvh - 226px)}
+}
+@media (max-height:349.98px) and (orientation:landscape){.lw--video .sky__time{display:none}} /* menabrak tulisan di atas video; busur tetap menunjukkan waktunya */
 /* ponsel landscape, lirik penuh lagu bawaan: daftar lirik di atas, kontrol ringkas di bawah */
 @media (max-height:520px) and (orientation:landscape){
   .lw--lyrics{grid-template-rows:minmax(0,1fr) auto}
