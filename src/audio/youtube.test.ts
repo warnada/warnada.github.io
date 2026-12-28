@@ -116,6 +116,40 @@ describe('createYoutube', () => {
     expect(players).toHaveLength(1);
   });
 
+  describe('pemutar yang tidak kunjung siap', () => {
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('dilaporkan gagal sekali, dilepas, dan bisa dicoba lagi', async () => {
+      const { yt, on } = await setup();
+      void yt.load('AAAAAAAAAAA');
+      await apiReady();
+      vi.advanceTimersByTime(60_000);
+      expect(on.onError.mock.calls).toEqual([[null]]);
+      expect(players[0].destroy).toHaveBeenCalled();
+      expect(yt.loaded()).toBe(false);
+      players[0].events.onReady(); // siap terlambat: sudah dilepas
+      expect(players[0].loadVideoById).not.toHaveBeenCalled();
+      void yt.load('AAAAAAAAAAA');
+      await flush();
+      expect(players).toHaveLength(2);
+    });
+
+    it('sudah siap atau sudah dihentikan: tidak dilaporkan gagal, walau iklannya lama', async () => {
+      const { yt, on } = await setup();
+      void yt.load('AAAAAAAAAAA');
+      await apiReady();
+      players[0].events.onReady();
+      vi.advanceTimersByTime(60_000);
+      yt.stop();
+      void yt.load('BBBBBBBBBBB');
+      await flush();
+      yt.stop();
+      vi.advanceTimersByTime(60_000);
+      expect(on.onError).not.toHaveBeenCalled();
+    });
+  });
+
   it('video yang ditolak melepas pemutar; peristiwa terlambat darinya diabaikan', async () => {
     const { yt, on } = await setup();
     void yt.load('AAAAAAAAAAA');

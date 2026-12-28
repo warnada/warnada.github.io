@@ -20,6 +20,8 @@ export interface YoutubeHandlers {
 
 const API_URL = 'https://www.youtube.com/iframe_api';
 const API_TIMEOUT_MS = 15000;
+/** Iframe yang diblokir tidak mengirim peristiwa apa pun, jadi hanya bisa diketahui dari lamanya. Iklan tidak ikut terhitung: pemutar sudah siap sebelum iklan. */
+const PLAYER_TIMEOUT_MS = 15000;
 const STATES: Record<number, VideoState> = { 0: 'ended', 1: 'playing', 2: 'paused', 3: 'loading' };
 
 /** Satu API per jendela: pemutar hanya mendengar pesan yang masuk ke jendela tempat API-nya dimuat. */
@@ -57,6 +59,7 @@ export function createYoutube(handlers: YoutubeHandlers) {
   let wanted: { videoId: string; startSeconds: number } | null = null;
   /** Bagian dari volume pilihan pengguna di pemutar YouTube: 1 = tidak diubah. */
   let level = 1;
+  let readyTimer: ReturnType<typeof setTimeout> | undefined;
   let userVolume = 100;
   let dimmed = false;
 
@@ -69,6 +72,7 @@ export function createYoutube(handlers: YoutubeHandlers) {
 
   const stop = () => {
     wanted = null; ready = false;
+    clearTimeout(readyTimer);
     try { player?.destroy(); } catch { /* iframe sudah hilang */ }
     player = null;
     currentHost()?.replaceChildren();
@@ -90,13 +94,14 @@ export function createYoutube(handlers: YoutubeHandlers) {
       host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%',
       playerVars: { playsinline: 1, rel: 0, origin: location.origin },
       events: {
-        onReady: () => { if (player !== current || !wanted) return; ready = true; applyLevel(); current.loadVideoById(wanted); },
+        onReady: () => { if (player !== current || !wanted) return; clearTimeout(readyTimer); ready = true; applyLevel(); current.loadVideoById(wanted); },
         onStateChange: (e: { data: number }) => { const s = STATES[e.data]; if (player !== current || !ready || !s) return; if (s === 'playing') started = true; handlers.onState(s); },
         onError: (e: { data: number }) => { if (player === current) fail(e.data); },
         onAutoplayBlocked: () => { if (player === current) handlers.onBlocked(); }
       }
     });
     player = current;
+    readyTimer = setTimeout(() => { if (player === current && !ready) fail(null); }, PLAYER_TIMEOUT_MS);
   }
 
   return {
