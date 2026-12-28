@@ -5,11 +5,12 @@ import { Icon } from '@/components/Icon';
 import { Skeleton, SongRow } from '@/components/parts';
 import { YoutubeMark } from '@/components/Video';
 import type { Track } from '@/lib/types';
-import { linkErrorMessage, lookupVideo, readYoutubeInput, YOUTUBE_ID_PREFIX, YoutubeLookupError, youtubeTracks } from '@/lib/youtube';
+import { linkErrorMessage, lookupVideo, readYoutubeInput, YOUTUBE_ID_PREFIX, YoutubeLookupError, youtubeTracks, type YoutubeInput } from '@/lib/youtube';
+import { cleanTerm, TERM_MIN } from '@/lib/youtubeApi';
 import { chartNotice, emptyNotice, searchNotice } from '@/lib/youtubeMessages';
 import { useLibrary } from '@/store/library';
 import { useSettings } from '@/store/settings';
-import { useUi } from '@/store/ui';
+import { askYoutube, useUi } from '@/store/ui';
 import { canBrowseYoutube, clearYoutubeSearch, loadYoutubeChart, searchYoutube, useYoutubeBrowse } from '@/store/youtube';
 
 const SKELETON_ROWS = 5;
@@ -17,25 +18,31 @@ const SKELETON_ROWS = 5;
 const INPUT_MAX = 500;
 
 /**
- * Isi halaman Cari untuk sumber YouTube. Sebelum disetujui tidak ada permintaan apa pun ke YouTube.
- * `ask`: YouTube dipilih sendiri, jadi lembar izin langsung dibuka. Lewat /cari polos cukup kartunya, supaya menu Cari tidak langsung tertutup lembar.
+ * Isi halaman Cari untuk sumber YouTube. Sebelum disetujui tidak ada permintaan apa pun ke YouTube:
+ * lembar izin baru dibuka saat kata atau link dikirim. `onWarnada`: cari kata yang sama di Warnada.
  */
-export function YoutubeSearch({ active, ask }: { active: boolean; ask: boolean }) {
+export function YoutubeSearch({ onWarnada }: { onWarnada: (text: string) => void }) {
   const allowed = useSettings((s) => s.youtube);
-  const renew = useSettings((s) => s.youtubeRenew);
-  useEffect(() => { // lembar ikut tertutup saat disetujui atau saat halaman ini ditinggalkan
-    if (allowed || !active) return;
-    if (ask) useUi.setState({ youtubeSheet: true });
-    return () => useUi.setState({ youtubeSheet: false });
-  }, [allowed, active, ask]);
-  if (!allowed) return (
-    <div className="empty">
-      <h2>{renew ? 'Persetujuan YouTube diperbarui' : 'YouTube belum aktif'}</h2>
-      <p>{renew ? 'Baca dan setujui dulu untuk memakai YouTube lagi. Lagu yang kamu sukai tetap tersimpan.' : canBrowseYoutube ? 'Aktifkan dulu untuk mencari dan memutar lagu dari YouTube.' : 'Aktifkan dulu untuk memutar lagu dari link YouTube.'}</p>
-      <button type="button" className="wd-btn wd-btn--accent" onClick={() => useUi.setState({ youtubeSheet: true })}>{renew ? 'Baca dan setujui' : 'Aktifkan YouTube'}</button>
-    </div>
-  );
+  if (!allowed) return <BeforeConsent onWarnada={onWarnada} />;
   return canBrowseYoutube ? <Browse /> : <YoutubeList />;
+}
+
+function BeforeConsent({ onWarnada }: { onWarnada: (text: string) => void }) {
+  const renew = useSettings((s) => s.youtubeRenew);
+  const asking = useUi((s) => s.youtubeSheet);
+  const held = useYoutubeBrowse((s) => s.held);
+  if (held && !asking) { // lembar izin ditutup tanpa setuju
+    const term = readYoutubeInput(held).kind === 'video' ? null : cleanTerm(held);
+    return (
+      <div className="ytnotice wd-glass wd-glass--raised" role="status">
+        <h2>{term ? 'Belum dicari' : 'Belum dibuka'}</h2>
+        <p>YouTube perlu persetujuanmu dulu. {term ? `Tekan cari lagi kapan saja, atau cari “${term}” di Warnada.` : 'Tekan Putar lagi kapan saja.'}</p>
+        {term && <div className="btn-row"><button type="button" className="wd-btn wd-btn--ghost" onClick={() => onWarnada(term)}>Cari di Warnada</button></div>}
+      </div>
+    );
+  }
+  const first = canBrowseYoutube ? 'Pencarian pertama' : 'Link pertama';
+  return <p className="ytfirst caption"><YoutubeMark /><span>{renew ? `Persetujuan YouTube diperbarui. ${first} akan meminta persetujuanmu lagi. Lagu yang kamu sukai tetap tersimpan.` : `${first} akan meminta persetujuanmu untuk memakai YouTube.`}</span></p>;
 }
 
 /** true saat hasil (atau kerangkanya) tampil: kepala halaman disembunyikan supaya hasil langsung terlihat. */
@@ -44,11 +51,6 @@ export function useYoutubeSearching(): boolean {
   return useYoutubeBrowse((s) => s.status === 'loading' || !!s.results.length) && allowed;
 }
 
-/** Satu kolom untuk kata dan link YouTube. Isinya dikirim hanya saat submit, dan tidak masuk URL atau pencarian terakhir. */
-export function YoutubeSearchBar(props: SearchBarProps) {
-  const allowed = useSettings((s) => s.youtube);
-  return allowed ? <SearchBar {...props} /> : null;
-}
 interface SearchBarProps { active: boolean; inputRef: React.RefObject<HTMLInputElement | null> }
 
 /** Ambil data video bila belum dikenal, lalu putar. Mengembalikan pesan galat, atau null bila berhasil atau sudah tidak relevan. */
@@ -66,8 +68,9 @@ async function openVideo(videoId: string, stillWanted: () => boolean): Promise<s
   return null;
 }
 
-function SearchBar({ active, inputRef: input }: SearchBarProps) {
-  const [text, setText] = useState(() => useYoutubeBrowse.getState().term); // kembali dari halaman lain: hasilnya masih ada, katanya juga
+/** Satu kolom untuk kata dan link YouTube. Isinya dikirim hanya saat submit, dan tidak masuk URL atau pencarian terakhir. Sebelum YouTube disetujui, submit membuka lembar izin dulu. */
+export function YoutubeSearchBar({ active, inputRef: input }: SearchBarProps) {
+  const [text, setText] = useState(() => useYoutubeBrowse.getState().held || useYoutubeBrowse.getState().term); // kembali dari halaman lain: hasilnya masih ada, katanya juga
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const visit = useRef({ here: false }); // satu per kunjungan: kolomnya tetap terpasang di balik menu lain
@@ -80,16 +83,29 @@ function SearchBar({ active, inputRef: input }: SearchBarProps) {
   }, [active]);
 
   const isLink = readYoutubeInput(text).kind === 'video';
-  const change = (value: string) => { setText(value); setError(null); if (!value) clearYoutubeSearch(); };
+  const change = (value: string) => { setText(value); setError(null); if (!value) clearYoutubeSearch(); else if (useYoutubeBrowse.getState().held) useYoutubeBrowse.setState({ held: '' }); };
   const reject = (message: string) => { setError(message); input.current?.focus(); };
-  const submit = async (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
     const wanted = readYoutubeInput(text);
     if (wanted.kind === 'badLink' || (wanted.kind === 'term' && !canBrowseYoutube)) { reject(linkErrorMessage(wanted.kind === 'badLink' ? wanted.reason : 'invalid')); return; }
+    const allowed = useSettings.getState().youtube;
+    const term = cleanTerm(text);
+    if (!allowed && wanted.kind === 'term' && !term) { // jangan meminta izin untuk pencarian yang pasti ditolak
+      if (text.trim()) reject(`Ketik minimal ${TERM_MIN} huruf.`); else input.current?.focus();
+      return;
+    }
     setError(null);
-    input.current?.blur(); // tutup keyboard HP supaya hasil atau video terlihat
+    input.current?.blur(); // tutup keyboard HP supaya hasil, video, atau lembar izin terlihat
+    if (allowed) { void send(wanted); return; }
+    useYoutubeBrowse.setState({ held: text.trim() });
+    askYoutube({ text: wanted.kind === 'video' ? null : term, run: () => void send(wanted) });
+  };
+  const send = async (wanted: YoutubeInput) => {
     if (wanted.kind === 'term') { document.querySelector('.shell__main')?.scrollTo(0, 0); void searchYoutube(text); return; }
+    if (wanted.kind !== 'video') return;
+    useYoutubeBrowse.setState({ held: '' });
     setBusy(true);
     const now = visit.current;
     const message = await openVideo(wanted.videoId, () => now.here);
@@ -101,7 +117,7 @@ function SearchBar({ active, inputRef: input }: SearchBarProps) {
   const onKeyDown = (e: React.KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); if (text) change(''); else input.current?.blur(); } };
   return (
     <div className="searchhead">
-      <form role="search" className={isLink ? 'ytbar ytbar--link' : 'ytbar'} onSubmit={(e) => void submit(e)}>
+      <form role="search" className={isLink ? 'ytbar ytbar--link' : 'ytbar'} onSubmit={submit}>
         <label className="wd-search"><Icon name="search" width={20} height={20} />
           <input ref={input} type="search" enterKeyHint={isLink ? 'go' : 'search'} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={INPUT_MAX} aria-label="Cari di YouTube atau tempel link"
             placeholder={canBrowseYoutube ? 'Cari lagu atau tempel link' : 'Tempel link YouTube'} aria-invalid={!!error} aria-describedby={error ? errorId : undefined} value={text} onChange={(e) => change(e.target.value)} onKeyDown={onKeyDown} />

@@ -9,7 +9,7 @@ import { useOnline } from '@/audio/hooks';
 import { jamendo, useLibrary } from '@/store/library';
 import { useSongWeather } from '@/store/mood';
 import { useSession } from '@/store/session';
-import { useUi, type LibraryFilter } from '@/store/ui';
+import { closeYoutubeSheet, useUi, type LibraryFilter } from '@/store/ui';
 import { FOCUS_SEARCH_EVENT, matchTrack, readGenre, readSource, shouldAutofocus, withTerm, type SearchSource } from '@/lib/search';
 import { holdHiddenPanes } from '@/lib/paneHold';
 import { hasGenre } from '@/lib/library';
@@ -275,6 +275,14 @@ export function Search({ active = true }: { active?: boolean }) {
     next.set('sumber', source);
     setParams(next, { replace: true });
   };
+  const searchWarnada = (text: string) => {
+    const next = withTerm(new URLSearchParams(window.location.search), text);
+    next.delete('genre');
+    setQ(text); addRecentSearch(text); setParams(next, { replace: true });
+  };
+  useEffect(() => { // lembar izin yang dibuka dari sini ikut tertutup saat halaman ditinggalkan
+    if (active) return closeYoutubeSheet;
+  }, [active]);
   useEffect(() => { // tulis kata ke URL setelah jeda (Safari membatasi jumlah replaceState per detik); hanya saat halaman ini yang tampil
     if (!active || youtube) return;
     const timer = window.setTimeout(() => {
@@ -366,7 +374,7 @@ export function Search({ active = true }: { active?: boolean }) {
       </div>}
       <OfflineNotice />
       <Loading status={view.status} />
-      {view.status === 'ready' && youtube && <YoutubeSearch active={active} ask={params.get('sumber') === 'youtube'} />}
+      {view.status === 'ready' && youtube && <YoutubeSearch onWarnada={searchWarnada} />}
 
       {ready && !view.term && !view.genre && (
         <>
