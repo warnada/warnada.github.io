@@ -40,10 +40,17 @@ function Empty({ title, children }: { title: string; children?: React.ReactNode 
   return <div className="empty"><Wada size={72} mood="sleep" /><h2>{title}</h2><p>{children}</p></div>;
 }
 /** Muncul saat offline / Mode offline aktif, supaya lagu yang nonaktif tidak terlihat rusak. */
-function OfflineNotice() {
+function OfflineNotice({ compact }: { compact?: boolean }) {
   const online = useOnline();
   const offlineMode = useSettings((s) => s.offlineMode);
   if (online && !offlineMode) return null;
+  if (compact) return ( // Beranda: ruang antara pilihan langit dan pemutar mini hanya cukup untuk dua baris
+    <div className="offnote" role="status">
+      <Icon name="wifioff" width={18} height={18} />
+      <p>{online ? 'Mode offline' : 'Offline'}: hanya lagu unduhan yang bisa diputar.</p>
+      <Link to="/unduhan" className="section__more">Unduhan</Link>
+    </div>
+  );
   return (
     <div className="banner wd-glass wd-glass--raised" role="status">
       <Icon name="wifioff" width={24} height={24} />
@@ -153,10 +160,11 @@ export function Home() {
       {loadingRemote && <p className="caption" role="status">Memuat lagu dari Jamendo…</p>}
       {!!tracks.length && <div className="home__side">
         <MoodPicker tracks={tracks} active={hero ? moodOf(hero) : null} />
+        <OfflineNotice compact />
         <SleepRow />
       </div>}
       {/* di bawah langit: di HP langit naik ke balik topbar, jadi apa pun di atasnya tertimpa */}
-      <OfflineNotice />
+      {!tracks.length && <OfflineNotice />}
       <InstallBanner />
       {!!recent.length && <section className="section"><div className="section__head"><h2>Baru diputar</h2><Link to="/pustaka" className="section__more">Pustaka</Link></div>
         <div className="list list--grid">{recent.map((t) => <SongRow key={t.id} track={t} queue={queue} />)}</div></section>}
