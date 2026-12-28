@@ -1,6 +1,6 @@
 import type { Track } from './types';
 import { moodOfTopics } from './songMood';
-import { isVideoId, MAX_DURATION_S, youtubeTrack } from './youtube';
+import { isVideoId, MAX_DURATION_S, readYoutubeInput, youtubeTrack } from './youtube';
 
 const API = 'https://www.googleapis.com/youtube/v3/';
 const MUSIC_CATEGORY = '10';
@@ -106,6 +106,8 @@ export function cleanTerm(term: string): string | null {
   const t = term.replace(/\s+/g, ' ').trim().slice(0, TERM_MAX);
   return t.length >= TERM_MIN ? t : null;
 }
+/** Kata yang layak dicari di YouTube; null untuk link (utuh atau rusak) dan kata yang terlalu pendek. */
+export const searchableTerm = (text: string): string | null => (readYoutubeInput(text).kind === 'term' ? cleanTerm(text) : null);
 
 const pacificClock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
 function pacificSeconds(at: number): number {

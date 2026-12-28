@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Track } from '@/lib/types';
-import { closeListSheet, closeTopLayer, dismissToast, openListSheet, sheetOpen, toast, useUi, videoCovered } from './ui';
+import { askYoutube, closeListSheet, closeTopLayer, closeYoutubeSheet, dismissToast, openListSheet, sheetOpen, toast, useUi, videoCovered } from './ui';
 
 const listSheet = { kind: 'track' as const, track: { id: 'yt-a' } as Track };
 const closed = { themeSheet: false, queueSheet: false, listSheet: null, youtubeSheet: false, sleepSheet: false, letterTrack: null, letterOpen: false };
@@ -14,6 +14,19 @@ describe('videoCovered', () => {
   });
   it('lembar izin, layar tidur, dan surat menutupi', () => {
     for (const open of [{ youtubeSheet: true }, { sleepSheet: true }, { letterOpen: true }]) expect(videoCovered({ ...closed, ...open })).toBe(true);
+  });
+});
+
+describe('askYoutube', () => {
+  it('menolak lembar izin dengan cara apa pun membuang permintaan yang menunggu tanpa menjalankannya', () => {
+    for (const close of [closeYoutubeSheet, closeTopLayer]) {
+      const run = vi.fn();
+      askYoutube({ text: 'hujan', run });
+      expect(useUi.getState()).toMatchObject({ youtubeSheet: true, youtubeAsk: { text: 'hujan' } });
+      close();
+      expect(useUi.getState()).toMatchObject({ youtubeSheet: false, youtubeAsk: null });
+      expect(run).not.toHaveBeenCalled();
+    }
   });
 });
 

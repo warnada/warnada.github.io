@@ -79,7 +79,7 @@ const yt = createYoutube({
     const id = usePlayer.getState().currentId;
     const videoId = id && videoIdOf(id);
     usePlayer.setState({ video: 'off', playing: false, buffering: false });
-    if (code === null) toast('Pemutar YouTube gagal dimuat. Cek koneksi atau pemblokir iklan, lalu coba lagi.');
+    if (code === null) toast('Pemutar YouTube gagal dimuat. Cek koneksi atau pemblokir iklan.', { label: 'Coba lagi', run: () => { if (usePlayer.getState().currentId === id && usePlayer.getState().video === 'off') toggle(); } }, 8000);
     else toast(playerErrorMessage(code), videoId ? { label: 'Buka di YouTube', run: () => window.open(watchUrl(videoId), '_blank') } : undefined, 8000);
   },
   onBlocked: () => {

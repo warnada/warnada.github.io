@@ -42,6 +42,15 @@ describe('searchYoutube', () => {
     expect(again.state().results).toHaveLength(2);
     expect(calls('search')).toBe(1);
   });
+  it('kata yang menunggu izin dilupakan begitu pencarian berjalan atau dibersihkan', async () => {
+    const s = await open();
+    s.useYoutubeBrowse.setState({ held: 'hujan' });
+    await s.searchYoutube('hujan');
+    expect(s.state().held).toBe('');
+    s.useYoutubeBrowse.setState({ held: 'hujan' });
+    s.clearYoutubeSearch();
+    expect(s.state().held).toBe('');
+  });
   it('tanpa izin tidak ada permintaan', async () => {
     const s = await open();
     s.settings.getState().set({ youtube: false });

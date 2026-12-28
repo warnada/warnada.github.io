@@ -11,6 +11,9 @@ export type ListSheet =
   | { kind: 'name'; playlistId?: string; tracks?: Track[] }
   | { kind: 'add' | 'playlist'; playlistId: string };
 
+/** Yang menunggu persetujuan YouTube: dijalankan hanya bila pengguna setuju. `text` = kata cari; null = link video. */
+export interface YoutubeAsk { text: string | null; run: () => void }
+
 export type LibraryFilter = 'semua' | 'disukai' | 'offline' | Genre;
 
 interface UiState {
@@ -23,6 +26,8 @@ interface UiState {
   listSheet: ListSheet | null;
   /** lembar persetujuan YouTube */
   youtubeSheet: boolean;
+  /** pencarian atau link yang memunculkan lembar itu; null = dibuka tanpa permintaan */
+  youtubeAsk: YoutubeAsk | null;
   /** layar penuh timer tidur */
   sleepSheet: boolean;
   /** lagu yang sedang dibuatkan surat (layar Kirim langit); null = tertutup */
@@ -39,7 +44,7 @@ interface UiState {
   panelTab: 'lyrics' | 'queue';
   setUi: (p: Partial<Omit<UiState, 'setUi'>>) => void;
 }
-export const useUi = create<UiState>((set) => ({ libraryFilter: 'semua', toast: null, themeSheet: false, queueSheet: false, listSheet: null, youtubeSheet: false, sleepSheet: false, letterTrack: null, letterOpen: false, videoSlot: null, sheetSlot: null, mini: null, lyricsPanel: true, panelTab: 'lyrics', setUi: (p) => set(p) }));
+export const useUi = create<UiState>((set) => ({ libraryFilter: 'semua', toast: null, themeSheet: false, queueSheet: false, listSheet: null, youtubeSheet: false, youtubeAsk: null, sleepSheet: false, letterTrack: null, letterOpen: false, videoSlot: null, sheetSlot: null, mini: null, lyricsPanel: true, panelTab: 'lyrics', setUi: (p) => set(p) }));
 
 /** Ada lembar atau layar penuh yang terbuka di atas halaman. */
 export const sheetOpen = (s: Pick<UiState, 'themeSheet' | 'queueSheet' | 'listSheet' | 'youtubeSheet' | 'sleepSheet' | 'letterTrack' | 'letterOpen'>) => s.themeSheet || s.queueSheet || !!s.listSheet || s.youtubeSheet || s.sleepSheet || !!s.letterTrack || s.letterOpen;
@@ -47,8 +52,12 @@ export const sheetOpen = (s: Pick<UiState, 'themeSheet' | 'queueSheet' | 'listSh
 type Layers = Pick<UiState, 'themeSheet' | 'queueSheet' | 'listSheet' | 'youtubeSheet' | 'sleepSheet' | 'letterTrack'>;
 /** Lapisan yang ditutup tombol Back. Surat kiriman tidak termasuk: ia punya alamat sendiri, jadi Back sudah meninggalkannya. */
 export const layerOpen = (s: Layers): boolean => sheetOpen({ ...s, letterOpen: false });
+const CONSENT_CLOSED = { youtubeSheet: false, youtubeAsk: null };
+/** Permintaan yang menunggu ikut dibuang, supaya tidak berjalan saat YouTube disetujui belakangan untuk hal lain. */
+export const closeYoutubeSheet = () => useUi.setState(CONSENT_CLOSED);
+export const askYoutube = (youtubeAsk: YoutubeAsk) => useUi.setState({ youtubeSheet: true, youtubeAsk });
 /** Tutup satu lapisan. Lembar persetujuan bisa terbuka di atas yang lain, jadi ia lebih dulu. */
-export const closeTopLayer = () => useUi.setState((s) => (s.youtubeSheet ? { youtubeSheet: false } : { themeSheet: false, queueSheet: false, listSheet: null, sleepSheet: false, letterTrack: null }));
+export const closeTopLayer = () => useUi.setState((s) => (s.youtubeSheet ? CONSENT_CLOSED : { themeSheet: false, queueSheet: false, listSheet: null, sleepSheet: false, letterTrack: null }));
 
 /** Yang menutupi video: YouTube tidak boleh diputar di baliknya. Antrean, menu lagu, dan warna aksen tidak termasuk karena menampilkan videonya sendiri (SheetVideo). */
 export const videoCovered = (s: Pick<UiState, 'youtubeSheet' | 'sleepSheet' | 'letterTrack' | 'letterOpen'>) => s.youtubeSheet || s.sleepSheet || !!s.letterTrack || s.letterOpen;

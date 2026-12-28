@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSettings } from '@/store/settings';
-import { dismissToast, useUi } from '@/store/ui';
+import { dismissToast, useUi, closeYoutubeSheet } from '@/store/ui';
+import { afterSheet } from '@/sheetBack';
 import { GOOGLE_PRIVACY_URL, YOUTUBE_TERMS_URL } from '@/lib/youtube';
 import { AccentSwatches, Switch } from './parts';
 import { QueueList, SaveQueue } from './Player';
@@ -48,24 +49,32 @@ export function ThemeSheet() {
   );
 }
 
-const closeConsent = () => useUi.setState({ youtubeSheet: false });
+const agreeYoutube = () => {
+  const ask = useUi.getState().youtubeAsk; // dibaca dulu: menutup lembar membuangnya
+  useSettings.getState().set({ youtube: true, youtubeRenew: false });
+  closeYoutubeSheet();
+  if (ask) afterSheet(ask.run);
+};
 /** Persetujuan sebelum YouTube dihubungi pertama kali. "Nanti saja" hanya menutup lembar. */
 export function ConsentSheet() {
   const open = useUi((s) => s.youtubeSheet);
+  const ask = useUi((s) => s.youtubeAsk);
   const renew = useSettings((s) => s.youtubeRenew);
   if (!open) return null;
+  const agree = ask ? (ask.text === null ? 'Setuju dan putar' : 'Setuju dan cari') : renew ? 'Setuju dan lanjutkan' : 'Setuju dan aktifkan';
   return (
-    <SheetFrame labelId="yt-izin-h" onClose={closeConsent} className="consent" top>
+    <SheetFrame labelId="yt-izin-h" onClose={closeYoutubeSheet} className="consent" top>
       <h2 id="yt-izin-h">{renew ? 'Persetujuan YouTube diperbarui' : 'Aktifkan YouTube?'}</h2>
       {renew && <p>Warnada kini bisa mencari lagu di YouTube. Lagu yang kamu sukai dan riwayatmu tetap tersimpan.</p>}
+      {ask && <p className="consent__ask">{ask.text === null ? 'Setelah setuju, link tadi langsung dibuka.' : `Setelah setuju, “${ask.text}” langsung dicari.`}</p>}
       <ul>
         <li>Video diputar lewat pemutar resmi YouTube dan bisa memuat iklan.</li>
         <li>Kata yang kamu cari, link yang kamu tempel, dan data perangkat dikirim ke YouTube.</li>
         <li>Lagu YouTube hanya bisa diputar online, dengan video terlihat.</li>
       </ul>
-      <p className="caption">Dengan melanjutkan, kamu menyetujui <Link to="/privasi" replace onClick={closeConsent}>Kebijakan Privasi Warnada</Link> dan <a href={YOUTUBE_TERMS_URL} target="_blank" rel="noopener noreferrer">Ketentuan Layanan YouTube</a>. Lihat juga <a href={GOOGLE_PRIVACY_URL} target="_blank" rel="noopener noreferrer">Kebijakan Privasi Google</a>.</p>
-      <button type="button" className="wd-btn wd-btn--accent" onClick={() => { useSettings.getState().set({ youtube: true, youtubeRenew: false }); closeConsent(); }}>{renew ? 'Setuju dan lanjutkan' : 'Setuju dan aktifkan'}</button>
-      <button type="button" className="wd-btn wd-btn--ghost" onClick={closeConsent}>Nanti saja</button>
+      <p className="caption">Dengan melanjutkan, kamu menyetujui <Link to="/privasi" replace onClick={closeYoutubeSheet}>Kebijakan Privasi Warnada</Link> dan <a href={YOUTUBE_TERMS_URL} target="_blank" rel="noopener noreferrer">Ketentuan Layanan YouTube</a>. Lihat juga <a href={GOOGLE_PRIVACY_URL} target="_blank" rel="noopener noreferrer">Kebijakan Privasi Google</a>.</p>
+      <button type="button" className="wd-btn wd-btn--accent" onClick={agreeYoutube}>{agree}</button>
+      <button type="button" className="wd-btn wd-btn--ghost" onClick={closeYoutubeSheet}>Nanti saja</button>
     </SheetFrame>
   );
 }

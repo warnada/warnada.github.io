@@ -15,6 +15,8 @@ export const canBrowseYoutube = !!api;
 interface BrowseState {
   /** kata yang terakhir dikirim; kosong = belum mencari */
   term: string;
+  /** kata atau link yang dikirim sebelum YouTube disetujui; belum dikirim ke mana pun */
+  held: string;
   status: 'idle' | 'loading' | 'done';
   results: Track[];
   error: BrowseError | null;
@@ -31,7 +33,7 @@ interface BrowseState {
    */
   pool: ReadonlyMap<string, Track>;
 }
-const EMPTY: BrowseState = { term: '', status: 'idle', results: [], error: null, failedAt: 0, chart: null, chartLoading: false, chartError: null, chartOpen: false, pool: new Map() };
+const EMPTY: BrowseState = { term: '', held: '', status: 'idle', results: [], error: null, failedAt: 0, chart: null, chartLoading: false, chartError: null, chartOpen: false, pool: new Map() };
 export const useYoutubeBrowse = create<BrowseState>(() => EMPTY);
 
 const readCache = (now: number): YoutubeCache => { try { return parseCache(JSON.parse(localStorage.getItem(KEY) ?? 'null'), now); } catch { return EMPTY_CACHE; } };
@@ -50,6 +52,7 @@ const showResults = (term: string, tracks: Track[]) => useYoutubeBrowse.setState
 /** Dipanggil hanya saat pengguna mengirim kata, bukan per ketikan: jatahnya 100 pencarian per hari untuk semua pengunjung. */
 export async function searchYoutube(input: string): Promise<void> {
   if (!api || !useSettings.getState().youtube) return;
+  useYoutubeBrowse.setState({ held: '' });
   const state = useYoutubeBrowse.getState();
   const term = cleanTerm(input);
   if (term && state.status === 'loading' && state.term === term) return;
@@ -79,7 +82,7 @@ export async function searchYoutube(input: string): Promise<void> {
 
 export function clearYoutubeSearch(): void {
   searchTurn++;
-  useYoutubeBrowse.setState({ term: '', status: 'idle', results: [], error: null });
+  useYoutubeBrowse.setState({ term: '', held: '', status: 'idle', results: [], error: null });
 }
 
 export async function loadYoutubeChart(): Promise<void> {
