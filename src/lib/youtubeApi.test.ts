@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanTerm, clockLabel, createYoutubeApi, errorKind, parseIsoDuration, parseVideos, quotaResetAt, YoutubeApiError } from './youtubeApi';
+import { cleanTerm, clockLabel, createYoutubeApi, errorKind, parseIsoDuration, parseVideos, quotaResetAt, searchableTerm, YoutubeApiError } from './youtubeApi';
 
 const A = 'AAAAAAAAAAA', B = 'BBBBBBBBBBB', C = 'CCCCCCCCCCC';
 const video = (id: string, over: Record<string, unknown> = {}) => ({
@@ -87,6 +87,14 @@ describe('jam buka jatah', () => {
     const at = Date.parse('2026-12-24T08:00:00Z');
     expect(clockLabel(at, Date.parse('2026-12-24T02:00:00Z'), 'Asia/Jakarta')).toBe('pukul 15.00 WIB');
     expect(clockLabel(at, Date.parse('2026-12-23T09:00:00Z'), 'Asia/Jakarta')).toBe('pukul 15.00 WIB besok');
+  });
+});
+
+describe('searchableTerm', () => {
+  it('kata biasa dirapikan', () => expect(searchableTerm('  dewa  19 kangen ')).toBe('dewa 19 kangen'));
+  it('terlalu pendek atau kosong = null', () => { expect(searchableTerm('a')).toBeNull(); expect(searchableTerm('  ')).toBeNull(); });
+  it('link video, playlist, dan link rusak = null', () => {
+    for (const link of ['https://youtu.be/jNQXAC9IVRw', 'https://www.youtube.com/playlist?list=PL123', 'youtube.com/abc']) expect(searchableTerm(link)).toBeNull();
   });
 });
 

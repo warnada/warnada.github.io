@@ -9,11 +9,12 @@ import { useOnline } from '@/audio/hooks';
 import { jamendo, useLibrary } from '@/store/library';
 import { useSongWeather } from '@/store/mood';
 import { useSession } from '@/store/session';
-import { closeYoutubeSheet, useUi, type LibraryFilter } from '@/store/ui';
+import { askYoutube, closeYoutubeSheet, useUi, type LibraryFilter } from '@/store/ui';
 import { FOCUS_SEARCH_EVENT, matchTrack, readGenre, readSource, shouldAutofocus, withTerm, type SearchSource } from '@/lib/search';
 import { holdHiddenPanes } from '@/lib/paneHold';
 import { hasGenre } from '@/lib/library';
 import { isYoutube } from '@/lib/youtube';
+import { searchableTerm } from '@/lib/youtubeApi';
 import { greetingFor, quickPicks } from '@/lib/home';
 import { useSettings } from '@/store/settings';
 import { Chip, Highlight, Skeleton, SongRow, Switch } from '@/components/parts';
@@ -28,7 +29,7 @@ import { BekalCard } from '@/components/Bekal';
 import { PlaylistShelf } from '@/components/Playlist';
 import { Trail } from '@/components/Trail';
 import { YoutubeMark } from '@/components/Video';
-import { canBrowseYoutube } from '@/store/youtube';
+import { canBrowseYoutube, searchYoutube } from '@/store/youtube';
 import { useYoutubeSearching, YoutubeSearch, YoutubeSearchBar } from './YoutubeSearch';
 
 const RECENT_ROWS_MAX = 3;
@@ -270,10 +271,21 @@ export function Search({ active = true }: { active?: boolean }) {
     next.set('sumber', 'warnada'); // "Semua" menghapus genre, tetapi tetap di Warnada
     setParams(next, { replace: true });
   };
-  const setSource = (source: SearchSource) => {
+  const setSource = (source: SearchSource, push = false) => {
     const next = new URLSearchParams(window.location.search);
+    const same = next.get('sumber') === source; // ketukan ganda tidak menambah riwayat dua kali
     next.set('sumber', source);
-    setParams(next, { replace: true });
+    setParams(next, { replace: !push || same });
+  };
+  const toTop = useRef(false);
+  useLayoutEffect(() => { // hasil YouTube mulai dari atas; digulir setelah berpindah supaya posisi halaman Warnada tidak ikut tertimpa
+    if (youtube && toTop.current) document.querySelector('.shell__main')?.scrollTo(0, 0);
+    toTop.current = false;
+  }, [youtube]);
+  /** Bawa kata dari hasil Warnada ke YouTube. Masuk riwayat, jadi Back kembali ke hasil Warnada. */
+  const openOnYoutube = (text: string) => {
+    const go = () => { toTop.current = true; setSource('youtube', true); void searchYoutube(text); };
+    if (useSettings.getState().youtube) go(); else askYoutube({ text, run: go });
   };
   const searchWarnada = (text: string) => {
     const next = withTerm(new URLSearchParams(window.location.search), text);
@@ -328,6 +340,9 @@ export function Search({ active = true }: { active?: boolean }) {
   const resultQueue = useMemo(() => results.map((r) => r.t.id), [results]);
 
   const ready = view.status === 'ready' && !youtube; // isi mode Warnada
+  const online = useOnline();
+  const offlineMode = useSettings((s) => s.offlineMode);
+  const youtubeTerm = canBrowseYoutube && online && !offlineMode ? searchableTerm(view.q) : null; // null = tanpa tombol "Cari di YouTube"
   const skyWeather = weatherFor(genre ?? results[0]?.t.genre ?? 'lofi');
   const submit = (e: React.FormEvent) => { e.preventDefault(); addRecentSearch(q); inputRef.current?.blur(); };
   const onKeyDown = (e: React.KeyboardEvent) => { if (e.key === 'Escape') { if (q) setQ(''); else inputRef.current?.blur(); } };
@@ -413,16 +428,18 @@ export function Search({ active = true }: { active?: boolean }) {
             {view.remote === 'loading' && !!results.length && ' · mencari di Jamendo…'}
             {view.remote === 'error' && ' · pencarian Jamendo gagal, hasil lokal tetap ditampilkan'}
           </p>
+          {!!results.length && youtubeTerm && <button type="button" className="wd-btn wd-btn--ghost search__yt" onClick={() => openOnYoutube(youtubeTerm)}><YoutubeMark /><span>Cari “<b>{youtubeTerm}</b>” di YouTube</span></button>}
           {!!results.length && (
             <div className="list list--grid" onClickCapture={() => addRecentSearch(q)}>{results.map(({ t, line }) => (
               <div key={t.id}><SongRow track={t} queue={resultQueue} highlight={view.q} />
                 {line && <p className="snippet"><Icon name="mic" width={14} height={14} />“<Highlight text={line} term={view.q} />”</p>}</div>))}</div>
           )}
           {!results.length && view.remote !== 'loading' && (
-            <div className="empty">
+            <div className="empty search__empty">
               <h2>Tidak ketemu</h2>
               <p>Tidak ada hasil untuk “{view.q.trim()}”{view.genre ? ` di ${GENRE_LABEL[view.genre]}` : ''}. Coba kata lain atau ejaan yang lebih pendek.</p>
               <div className="btn-row">
+                {youtubeTerm && <button type="button" className="wd-btn wd-btn--accent" onClick={() => openOnYoutube(youtubeTerm)}><YoutubeMark />Cari di YouTube</button>}
                 {view.genre && <button type="button" className="wd-btn wd-btn--ghost" onClick={() => setGenre(null)}>Cari di semua genre</button>}
                 <button type="button" className="wd-btn wd-btn--ghost" onClick={() => setQ('')}>Hapus pencarian</button>
               </div>
