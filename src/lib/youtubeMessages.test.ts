@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chartNotice, emptyNotice, searchNotice, type BrowseError } from './youtubeMessages';
+import { chartNotice, emptyNotice, moreNotice, searchNotice, type BrowseError } from './youtubeMessages';
 
 const NOON_WIB = Date.UTC(2026, 11, 24, 5); // 12.00 WIB
 const KINDS: BrowseError[] = ['daily', 'busy', 'denied', 'network', 'failed', 'offline', 'offlineMode', 'link', 'short'];
@@ -18,4 +18,12 @@ describe('searchNotice', () => {
 describe('chartNotice dan emptyNotice', () => {
   it('membedakan offline, Mode offline, dan jaringan', () => expect(new Set((['offline', 'offlineMode', 'network', 'failed'] as const).map(chartNotice)).size).toBe(4));
   it('hasil kosong menyebut katanya', () => expect(emptyNotice('dan').body).toContain('“dan”'));
+});
+
+describe('moreNotice', () => {
+  it('jatah habis menyebut jam dibuka, dan tidak menyuruh mencari ulang', () => {
+    const now = Date.UTC(2026, 11, 31, 3);
+    expect(moreNotice('daily', now, 'Asia/Jakarta')).toBe('Jatah pencarian hari ini habis. Hasil lain bisa dimuat lagi sekitar pukul 15.00 WIB.');
+    for (const kind of ['busy', 'denied', 'network', 'failed', 'offline', 'offlineMode'] as const) expect(moreNotice(kind, now)).not.toMatch(/cari lagi/);
+  });
 });

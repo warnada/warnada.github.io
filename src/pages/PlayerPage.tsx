@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { currentTrack, next, prev, trackById, usePlayer } from '@/audio/engine';
+import { upcoming } from '@/lib/queue';
+import { useSplit } from '@/lib/split';
+import { SplitPlayer } from '@/components/SplitPlayer';
 import { useLibrary } from '@/store/library';
 import { SendButton } from '@/components/Letter';
 import { sheetOpen, useUi } from '@/store/ui';
@@ -38,6 +41,7 @@ export default function PlayerPage() {
   const singAlong = useLyricsStore((s) => s.on);
   const downloaded = useLibrary((s) => (id ? s.downloaded.has(id) : false));
   const online = useOnline();
+  const split = useSplit();
   const busy = useLibrary((s) => (id ? s.busy.has(id) : false));
   const back = useCallback(() => { if (history.length > 1) navigate(-1); else navigate('/'); }, [navigate]);
   const root = useRef<HTMLElement>(null);
@@ -81,6 +85,7 @@ export default function PlayerPage() {
     <div className="full wd-stage" data-genre="lofi"><div className="full__top"><button className="icon-btn" aria-label="Tutup" onClick={back}><Icon name="chevdown" /></button></div>
       <div className="empty"><h2>Belum ada lagu</h2><p>Pilih satu lagu dari Beranda.</p></div></div>
   );
+  if (split) return <SplitPlayer track={track} weather={weather} />;
   const video = isYoutube(track);
   const showLyrics = lyricsView && !video;
   return (
@@ -135,9 +140,7 @@ export default function PlayerPage() {
 function NextUp() {
   const { queue, upNext, currentId, shuffle, repeat } = usePlayer();
   useLibrary((s) => s.tracks);
-  const i = currentId ? queue.indexOf(currentId) : -1;
-  const nextId = i < 0 ? undefined : shuffle ? upNext.find((x) => x !== currentId && queue.includes(x)) : queue[i + 1] ?? (repeat === 'all' && queue.length > 1 ? queue[0] : undefined);
-  const t = trackById(nextId ?? null);
+  const t = trackById(upcoming({ queue, upNext, currentId, shuffle, repeat })[0] ?? null);
   if (!t) return null;
   return (
     <button type="button" className="nextup" onClick={() => useUi.setState({ queueSheet: true })} aria-label={`Berikutnya: ${t.title}, ${t.artist}. Buka antrean`}>

@@ -1,0 +1,116 @@
+/* =====================  Layar terpisah (split screen) Android  =====================
+   Kolom HP yang pendek. Syaratnya sama dengan SPLIT_QUERY di lib/split.ts.
+   Video selalu utuh di atas (aturan YouTube: minimal 200x200 dan tidak tertutup), sisanya memakai ruang di bawahnya. */
+@media (max-width:479.98px) and (max-height:520px){
+  :root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sv:max(200px,min(56.25vw,100dvh - 147px - var(--st) - var(--sb)));--split-nav:52px;--split-mini:56px}
+
+  /* ---- kerangka ---- */
+  .topbar{display:none}
+  .shell__main,.shell__main--nomini{padding-top:var(--st);padding-bottom:calc(var(--split-nav) + var(--sb) + 16px);scroll-padding-top:64px}
+  .shell:has(>.mini) .shell__main{padding-bottom:calc(var(--split-nav) + var(--split-mini) + var(--sb) + 16px)}
+  .shell__nav{padding:0 0 var(--sb);background:var(--surface-base);border-top:1px solid var(--stroke-glass);pointer-events:auto}
+  .shell__nav .wd-nav{height:var(--split-nav);padding:4px 12px;border-radius:0;background:none;box-shadow:none}
+  .shell__nav .wd-nav a{height:44px;min-height:44px}
+  .mini{left:0;right:0;bottom:calc(var(--split-nav) + var(--sb));height:var(--split-mini);border-radius:0;box-shadow:none;border-top:1px solid var(--stroke-glass);background:var(--surface-base);animation:none}
+  .mini .wd-art{width:42px;height:42px}
+  .toast{bottom:calc(var(--split-nav) + var(--sb) + 8px)}
+  .page{gap:var(--space-4)}
+  .pagesky,.search .pagesky{display:none}
+
+  /* ---- Beranda: judul satu baris, pilihan langit langsung terlihat ---- */
+  .page.home{gap:10px;padding-top:0}
+  .lhero,.home>.home__side{display:contents}
+  .home>*,.home__side>*{order:3}
+  .home>.lhero>.lhero__sky{order:0}
+  .home__side>.moods{order:1}
+  .home>.lhero>.lhero__sheet{order:2}
+  .lhero__sky{margin:0 calc(var(--space-5)*-1);width:auto;aspect-ratio:auto;height:48px;min-height:0;max-height:none;border-radius:0;background:none}
+  .lhero__sky>:not(.lhero__text){display:none}
+  .lhero__text{position:static;display:flex;align-items:center;gap:10px;height:48px;padding:0 var(--space-5);color:var(--ink)}
+  .lhero__text::before{content:'';flex:none;width:30px;height:30px;border-radius:9px;background:url(/favicon.svg) center/cover}
+  .lhero__text h1{flex:1;min-width:0;font-size:21px}
+  .lhero__text .hello__greet,.lhero__sub{display:none}
+  .lhero__sheet{margin:0;padding:0;border-radius:0;background:none;box-shadow:none}
+  .lhero__now{padding:8px 12px}
+  .shell:has(>.mini) .lhero__sheet{display:none}
+
+  /* ---- Cari: kolomnya baris pertama ---- */
+  .search{gap:var(--space-3);padding-top:0}
+  .search .searchhead{order:-1;top:0;gap:6px;padding-block:6px}
+  .search .searchhead .wd-search{height:44px}
+  .searchhead .chips:not(:has([aria-pressed="true"]:not(:first-child))){display:none} /* genre dipilih lewat petaknya; bilahnya muncul bila ada saringan yang perlu dilepas */
+
+  /* ---- video berputar: menempel di atas, isi halaman di bawahnya ---- */
+  .vstage--dock{inset:var(--st) 0 auto;width:auto;height:var(--sv);border-radius:0;box-shadow:none}
+  #root:has(.vstage--dock) .shell__main{margin-top:calc(var(--st) + var(--sv));padding-top:0;padding-bottom:calc(var(--split-nav) + var(--sb) + 12px)}
+  .vstage--dock~.toast{top:auto;bottom:calc(var(--sb) + 4px);left:var(--sal);right:var(--sar)}
+  #root:has(.vstage--dock) .mini{left:auto;right:0;bottom:var(--sb);z-index:21;width:56px;height:var(--split-nav);padding:0;border:0;background:none;justify-content:center;gap:0}
+  #root:has(.vstage--dock) .mini>:is(.mini__open,.mini__next,.mini__progress){display:none}
+  #root:has(.vstage--dock) .shell__nav .wd-nav{padding-right:56px}
+  #root:has(.vstage--dock) .lhero>*{display:none}
+  #root:has(.vstage--dock) .page.home{padding-top:10px}
+
+  /* Cari: [ke pemutar] [kolom] [jeda] satu baris tepat di bawah video, tanpa menu bawah */
+  #root:has(.vstage--dock) .shell:has(.pane.is-active>.search) .shell__nav{display:none}
+  #root:has(.vstage--dock) .shell:has(.pane.is-active>.search) .shell__main{padding-bottom:calc(var(--sb) + 12px)}
+  #root:has(.vstage--dock) .searchhead form{padding:0 40px 0 32px}
+  #root:has(.vstage--dock) .shell:has(.pane.is-active>.search) .mini{left:0;top:calc(var(--st) + var(--sv));bottom:auto;width:auto;height:56px;padding:0 6px 0 4px;justify-content:space-between;pointer-events:none}
+  #root:has(.vstage--dock) .shell:has(.pane.is-active>.search) .mini>.mini__open{display:grid;flex:none;place-items:center;width:44px;height:44px;pointer-events:auto}
+  #root:has(.vstage--dock) .shell:has(.pane.is-active>.search) .mini>.icon-btn{pointer-events:auto}
+  #root:has(.vstage--dock) .shell:has(.pane.is-active>.search) .mini__open>:not(.mini__back){display:none}
+  #root:has(.vstage--dock) .shell:has(.pane.is-active>.search) .mini__open>.mini__back{display:block;width:22px;height:22px}
+
+  /* ---- lembar dengan video: selalu bertumpuk, setengah lebar kurang dari 200px ---- */
+  .sheet-backdrop--video{flex-direction:column;justify-content:flex-end;padding-top:var(--st)}
+  .sheet-backdrop--video .vslot{width:100%;height:var(--sv);aspect-ratio:auto}
+  .sheet-backdrop--video .sheet{flex:1 1 0;align-self:stretch;width:100%;border-radius:0}
+  .vstage--sheet~.toast{left:var(--sal);max-width:none;bottom:calc(var(--sb) + 6px)}
+
+  /* ---- layar pemutar ---- */
+  .full.split{padding:var(--st) 0 var(--sb);animation:none}
+  .split__stage{position:relative;flex:none;height:var(--sv);overflow:hidden}
+  .behind:has(.split)~.vstage--slot{border-radius:0}
+  .split__stage .vslot{height:100%;aspect-ratio:auto;border-radius:0}
+  .split__sky{position:absolute;inset:0;border-radius:0}
+  .split__clouds{position:absolute;z-index:2;left:92px;right:12px;bottom:12px}
+  .split__clouds .cloud:not(.cloud--now),.split__clouds .clouds:not(:has(.cloud--now)) .cloud:nth-child(n+2){display:none}
+  .split__clouds .clouds:not(:has(.cloud--now)) .cloud:first-child{display:block}
+  .split__wada{position:absolute;z-index:2;left:12px;bottom:10px}
+  .split__line{position:relative;flex:none;height:3px}
+  .split__body{display:flex;flex:1;flex-direction:column;justify-content:space-evenly;min-height:0}
+  .split__row{display:flex;align-items:center;gap:4px;padding:0 8px 0 16px}
+  .split__text{flex:1;min-width:0}
+  .split__text h1{margin:0;overflow:hidden;font:800 16px/1.3 var(--font-sans);letter-spacing:0;text-overflow:ellipsis;white-space:nowrap}
+  .split__by{display:block;overflow:hidden;color:var(--ink-muted);font:600 13px/20px var(--font-sans);text-decoration:none;text-overflow:ellipsis;white-space:nowrap}
+  .split__by .ytmark{display:inline;width:15px;height:15px;margin-right:5px;vertical-align:-3px}
+  .split :is(.split__row,.split__ctl) .icon-btn{flex:none;width:44px;height:44px;background:none;box-shadow:none;color:var(--ink)}
+  .split__row>.split__short{display:none}
+  .split__ctl{display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+  .split :is(.split__short,.split__skip) svg{fill:currentColor;stroke:none}
+  .split__go{display:grid;flex:none;place-items:center;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+  .split__go svg{width:26px;height:26px;fill:currentColor;stroke:none}
+  .split__next{display:none}
+  .behind:has(.split)~.toast{top:calc(var(--st) + var(--sv) + 5px);bottom:auto} /* menutupi judul sebentar, bukan video atau tombol putar */
+}
+@media (max-width:479.98px) and (max-height:339.98px){.split__go{width:46px;height:46px}}
+/* dua pertiga layar: ada ruang untuk lagu berikutnya */
+@media (max-width:479.98px) and (min-height:400.02px) and (max-height:520px){
+  .split__body:has(+.split__next){flex:none;height:132px}
+  .split__next{display:block;flex:1;min-height:0;overflow-y:auto;padding:0 12px 8px;border-top:1px solid var(--stroke-glass)}
+  .split__next h2{margin:10px 4px 4px;font:800 15px var(--font-sans)}
+  .split__next ol{margin:0;padding:0;list-style:none}
+}
+/* sepertiga layar: video dan satu baris */
+@media (max-width:479.98px) and (max-height:299.98px){
+  .split__ctl,.split__row>.fav,.home>.lhero>.lhero__sheet{display:none}
+  .split__row>.split__short{display:grid}
+  /* kolom cari yang sedang diketik tidak disembunyikan: sebagian peramban memendekkan layar saat keyboard terbuka */
+  #root:has(.vstage--dock) .shell:not(:has(.searchhead input:focus)) :is(.shell__main,.shell__nav){visibility:hidden}
+  #root:has(.vstage--dock) .shell.shell:not(:has(.searchhead input:focus)) .mini{left:0;right:0;top:calc(var(--st) + var(--sv));bottom:0;width:auto;height:auto;padding:0 8px 0 16px;justify-content:flex-start;pointer-events:auto}
+  #root:has(.vstage--dock) .shell.shell:not(:has(.searchhead input:focus)) .mini>.mini__open{display:flex;flex:1;width:auto;height:100%}
+  #root:has(.vstage--dock) .shell.shell:not(:has(.searchhead input:focus)) .mini__open>.wd-row__text{display:flex;flex:1;flex-direction:column;min-width:0}
+  #root:has(.vstage--dock) .shell.shell:not(:has(.searchhead input:focus)) .mini__open>:is(.wd-art,.mini__back){display:none}
+  #root:has(.vstage--dock) .shell.shell:not(:has(.searchhead input:focus)) .mini>.mini__next{display:grid}
+  .vstage--dock~.toast,.behind:has(.split)~.toast{top:calc(var(--st) + var(--sv));bottom:0;left:0;right:0;width:auto;max-width:none;padding:0 8px 0 16px;border-radius:0}
+  .vstage--dock~.toast>span,.behind:has(.split)~.toast>span{flex:1;font-size:13px;line-height:1.25}
+}

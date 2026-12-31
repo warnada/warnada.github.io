@@ -2,8 +2,8 @@ import { create } from 'zustand';
 import { YOUTUBE_API_KEY } from '@/config';
 import type { Track } from '@/lib/types';
 import { parseYoutubeLink } from '@/lib/youtube';
-import { CHART_TTL_MS, cleanTerm, createYoutubeApi, quotaResetAt, YoutubeApiError } from '@/lib/youtubeApi';
-import { EMPTY_CACHE, findSearch, isFresh, parseCache, withSearch, type CachedList, type YoutubeCache } from '@/lib/youtubeCache';
+import { CHART_TTL_MS, cleanTerm, createYoutubeApi, quotaResetAt, SEARCH_PAGES_MAX, YoutubeApiError, type YoutubeApi } from '@/lib/youtubeApi';
+import { EMPTY_CACHE, findSearch, isFresh, parseCache, withSearch, type CachedList, type SearchList, type YoutubeCache } from '@/lib/youtubeCache';
 import type { BrowseError } from '@/lib/youtubeMessages';
 import { isOffline, useSettings } from './settings';
 
@@ -19,6 +19,14 @@ interface BrowseState {
   held: string;
   status: 'idle' | 'loading' | 'done';
   results: Track[];
+  /** saat halaman pertama diambil; umur simpanan dihitung dari sini */
+  resultsAt: number;
+  pages: number;
+  /** penanda halaman berikutnya; null = sudah semua */
+  next: string | null;
+  moreLoading: boolean;
+  /** lanjutan gagal dimuat; hasil yang sudah tampil tetap ada */
+  moreError: BrowseError | null;
   error: BrowseError | null;
   /** saat pencarian gagal, untuk menghitung jam jatah dibuka */
   failedAt: number;
@@ -33,7 +41,8 @@ interface BrowseState {
    */
   pool: ReadonlyMap<string, Track>;
 }
-const EMPTY: BrowseState = { term: '', held: '', status: 'idle', results: [], error: null, failedAt: 0, chart: null, chartLoading: false, chartError: null, chartOpen: false, pool: new Map() };
+const NO_RESULTS = { results: [], resultsAt: 0, pages: 0, next: null, moreLoading: false, moreError: null } satisfies Partial<BrowseState>;
+const EMPTY: BrowseState = { term: '', held: '', status: 'idle', ...NO_RESULTS, error: null, failedAt: 0, chart: null, chartLoading: false, chartError: null, chartOpen: false, pool: new Map() };
 export const useYoutubeBrowse = create<BrowseState>(() => EMPTY);
 
 const readCache = (now: number): YoutubeCache => { try { return parseCache(JSON.parse(localStorage.getItem(KEY) ?? 'null'), now); } catch { return EMPTY_CACHE; } };
@@ -47,7 +56,21 @@ let chartTurn = 0;
 /** Setelah jatah habis, jangan bertanya lagi sampai dibuka. */
 let blockedUntil = 0;
 
-const showResults = (term: string, tracks: Track[]) => useYoutubeBrowse.setState({ term, status: 'done', results: tracks, error: null, pool: pooled(tracks) });
+const showResults = (term: string, { tracks, at, pages, next }: SearchList) =>
+  useYoutubeBrowse.setState({ term, status: 'done', results: tracks, resultsAt: at, pages, next, moreLoading: false, moreError: null, error: null, pool: pooled(tracks) });
+
+/** Tambahkan halaman berikutnya. Halaman yang isinya tersaring habis atau kembar semua dilewati, supaya hasil tidak berhenti tanpa sebab. */
+async function nextPage(api: YoutubeApi, term: string, from: SearchList): Promise<SearchList> {
+  const known = new Map(from.tracks.map((t) => [t.id, t]));
+  let { pages, next } = from;
+  do {
+    const page = await api.search(term, next);
+    pages++;
+    next = pages < SEARCH_PAGES_MAX ? page.next : null;
+    for (const t of page.tracks) if (!known.has(t.id)) known.set(t.id, t);
+  } while (next && known.size === from.tracks.length);
+  return { at: from.at, tracks: [...known.values()], pages, next };
+}
 
 /** Dipanggil hanya saat pengguna mengirim kata, bukan per ketikan: jatahnya 100 pencarian per hari untuk semua pengunjung. */
 export async function searchYoutube(input: string): Promise<void> {
@@ -55,24 +78,45 @@ export async function searchYoutube(input: string): Promise<void> {
   useYoutubeBrowse.setState({ held: '' });
   const state = useYoutubeBrowse.getState();
   const term = cleanTerm(input);
-  if (term && state.status === 'loading' && state.term === term) return;
+  if (term && (state.status === 'loading' || state.moreLoading) && state.term === term) return;
   const turn = ++searchTurn;
-  const fail = (error: BrowseError) => useYoutubeBrowse.setState({ term: term ?? input.trim(), status: 'done', results: [], error, failedAt: Date.now() });
+  const fail = (error: BrowseError) => useYoutubeBrowse.setState({ term: term ?? input.trim(), status: 'done', ...NO_RESULTS, error, failedAt: Date.now() });
   if (!term) { if (input.trim()) fail('short'); else clearYoutubeSearch(); return; }
   const link = parseYoutubeLink(input);
   if (link.ok || link.reason === 'playlist') { fail('link'); return; }
   const now = Date.now();
   const cached = findSearch(readCache(now), term);
-  if (cached) { showResults(term, cached.tracks); return; }
+  if (cached) { showResults(term, cached); return; }
   if (isOffline()) { fail(offlineKind()); return; }
   if (now < blockedUntil) { fail('daily'); return; }
-  useYoutubeBrowse.setState({ term, status: 'loading', results: [], error: null });
+  useYoutubeBrowse.setState({ term, status: 'loading', ...NO_RESULTS, error: null });
   try {
-    const tracks = await api.search(term);
+    const list = await nextPage(api, term, { at: now, tracks: [], pages: 0, next: null });
     if (!useSettings.getState().youtube) return; // izin dicabut selama menunggu: jangan simpan apa pun
-    const at = Date.now();
-    writeCache(withSearch(readCache(at), term, { at, tracks })); // tetap disimpan walau pengguna sudah mencari yang lain: jatahnya sudah terpakai
-    if (turn === searchTurn) showResults(term, tracks);
+    writeCache(withSearch(readCache(Date.now()), term, list)); // tetap disimpan walau pengguna sudah mencari yang lain: jatahnya sudah terpakai
+    if (turn === searchTurn) showResults(term, list);
+  } catch (e) {
+    const kind = kindOf(e);
+    if (kind === 'daily') blockedUntil = quotaResetAt(Date.now());
+    if (turn === searchTurn) fail(kind);
+  }
+}
+
+/** Dipanggil saat pengguna menggulir sampai ujung hasil. Setiap halaman memakai satu jatah pencarian. */
+export async function loadMoreYoutube(): Promise<void> {
+  if (!api || !useSettings.getState().youtube) return;
+  const { term, status, results, resultsAt, pages, next, moreLoading } = useYoutubeBrowse.getState();
+  if (status !== 'done' || !next || moreLoading) return;
+  const fail = (moreError: BrowseError) => useYoutubeBrowse.setState({ moreLoading: false, moreError, failedAt: Date.now() });
+  if (isOffline()) { fail(offlineKind()); return; }
+  if (Date.now() < blockedUntil) { fail('daily'); return; }
+  const turn = searchTurn;
+  useYoutubeBrowse.setState({ moreLoading: true, moreError: null });
+  try {
+    const list = await nextPage(api, term, { at: resultsAt, tracks: results, pages, next });
+    if (!useSettings.getState().youtube) return;
+    writeCache(withSearch(readCache(Date.now()), term, list));
+    if (turn === searchTurn) showResults(term, list);
   } catch (e) {
     const kind = kindOf(e);
     if (kind === 'daily') blockedUntil = quotaResetAt(Date.now());
@@ -82,7 +126,7 @@ export async function searchYoutube(input: string): Promise<void> {
 
 export function clearYoutubeSearch(): void {
   searchTurn++;
-  useYoutubeBrowse.setState({ term: '', held: '', status: 'idle', results: [], error: null });
+  useYoutubeBrowse.setState({ term: '', held: '', status: 'idle', ...NO_RESULTS, error: null });
 }
 
 export async function loadYoutubeChart(): Promise<void> {

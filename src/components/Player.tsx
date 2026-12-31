@@ -130,22 +130,28 @@ export function CloudLyrics() {
 
 const artistLine = (t: Track) => (isYoutube(t) ? `${t.artist} · YouTube` : t.artist);
 
+/** Garis tipis kemajuan lagu, tanpa bisa digeser. */
+export function ProgressLine({ duration: known }: { duration: number }) {
+  const t = useTime();
+  const duration = usePlayer((s) => s.duration) || known;
+  return <div className="mini__progress"><i style={{ transform: `scaleX(${duration ? Math.min(1, t / duration) : 0})` }} /></div>;
+}
+
 export function MiniPlayer() {
   const track = useCurrent();
   const playing = usePlayer((s) => s.playing);
-  const t = useTime();
-  const duration = usePlayer((s) => s.duration) || track?.duration || 0;
   const swipe = useSwipe(['next', 'prev'], (a) => (a === 'next' ? next() : prev()));
   if (!track) return null;
   return (
     <div className="mini wd-glass wd-glass--raised">
       <Link to="/putar" className="mini__open" aria-label={`Buka pemutar: ${track.title}`} {...swipe}>
+        <Icon name="back" className="mini__back" /> {/* hanya di layar terpisah (split.css) */}
         <Art track={track} src={track.artwork} />
         <span className="wd-row__text"><span className="wd-row__title">{track.title}</span><span className="wd-row__meta">{artistLine(track)}</span></span>
       </Link>
       <button type="button" className="icon-btn" aria-label={playing ? 'Jeda' : 'Putar'} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} /></button>
-      <button type="button" className="icon-btn" aria-label="Berikutnya" onClick={next}><Icon name="next" /></button>
-      <div className="mini__progress"><i style={{ transform: `scaleX(${duration ? Math.min(1, t / duration) : 0})` }} /></div>
+      <button type="button" className="icon-btn mini__next" aria-label="Berikutnya" onClick={next}><Icon name="next" /></button>
+      <ProgressLine duration={track.duration} />
     </div>
   );
 }
