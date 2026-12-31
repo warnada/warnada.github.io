@@ -34,8 +34,6 @@ export const Gradients = memo(function Gradients() {
         <radialGradient id="v-cup" cx=".34" cy=".22" r=".85">
           <stop offset="0" stopColor="#fff" stopOpacity=".85" /><stop offset=".3" stopColor="#fff" stopOpacity=".2" /><stop offset=".55" stopColor="#2d1a80" stopOpacity="0" /><stop offset="1" stopColor="#2d1a80" stopOpacity=".45" />
         </radialGradient>
-        {/* mata sedih Wada dipotong garis kelopak; ditutup warna bulu akan terlihat sebagai tambalan di kepala yang bergradasi */}
-        <clipPath id="v-lid"><path d="M53 66L37 70V90H53ZM67 66L83 70V90H67Z" /></clipPath>
       </defs>
     </svg>
   );

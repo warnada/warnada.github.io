@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Track } from '@/lib/types';
-import { MOOD_LABEL, SCENE, SONG_MOODS, type SongMood } from '@/lib/scene';
+import { MOOD_LABEL, SONG_MOODS, WEATHER_DOT, type SongMood } from '@/lib/scene';
 import { MOOD_WEATHER, weatherOfMood } from '@/lib/songMood';
 import type { Weather } from '@/lib/sky';
 import { isYoutube } from '@/lib/youtube';
@@ -64,12 +64,12 @@ function MoodItem({ track }: { track: Track }) {
   return <MenuItem icon="sun" onClick={() => openListSheet({ kind: 'mood', track })}>{`Suasana lagu: ${pick ? MOOD_LABEL[pick] : autoLabel(guess)}`}</MenuItem>;
 }
 
-/** Suasana menentukan langit dan ekspresi Wada. Lembar tetap terbuka supaya pilihannya terlihat dan bisa dicoba. */
+/** Suasana menentukan langit. Lembar tetap terbuka supaya pilihannya terlihat dan bisa dicoba. */
 function MoodPicker({ track }: { track: Track }) {
   const pick = useMoodStore((s) => s.picks[track.id]), guess = useGuessedMood(track);
   const option = (mood: SongMood | null, label: string, weather: Weather) => (
     <button key={label} type="button" className="moodpick" aria-pressed={(pick ?? null) === mood} onClick={() => useMoodStore.getState().pick(track.id, mood)}>
-      <i style={{ background: SCENE[weather].sky[0] }} aria-hidden="true" />{label}
+      <i style={{ background: WEATHER_DOT[weather] }} aria-hidden="true" />{label}
     </button>
   );
   return (

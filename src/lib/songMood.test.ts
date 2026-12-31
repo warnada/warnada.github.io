@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { guessMood, moodOfLyrics, moodOfTopics, MOOD_WEATHER, weatherOfMood } from './songMood';
-import { moodOfWeather, SONG_MOODS } from './scene';
+import { SONG_MOODS } from './scene';
 
 const wiki = (...t: string[]) => t.map((x) => `https://en.wikipedia.org/wiki/${x}`);
 const lines = (...t: string[]) => t.map((text) => ({ text }));
@@ -45,12 +45,11 @@ describe('tebakan', () => {
 });
 
 describe('langit dari suasana', () => {
-  it('wajah yang tampil sama dengan suasana yang dipilih', () => {
-    for (const m of SONG_MOODS) expect(moodOfWeather(MOOD_WEATHER[m])).toBe(m);
+  it('tiap suasana punya langit sendiri', () => {
+    expect(new Set(SONG_MOODS.map((m) => MOOD_WEATHER[m])).size).toBe(SONG_MOODS.length);
   });
   it('tanpa petunjuk: langit tenang, tetap untuk id yang sama', () => {
     const seen = new Set(Array.from({ length: 50 }, (_, i) => weatherOfMood(null, `yt-${i}`)));
     expect([...seen].sort()).toEqual(['dusk', 'meadow']);
-    for (const w of seen) expect(moodOfWeather(w)).toBe('calm');
   });
 });

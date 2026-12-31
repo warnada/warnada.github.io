@@ -1,7 +1,6 @@
 import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { ARC, fraction, sunPoint, timeFromX, timeSide, SKY, WEATHERS, type Weather } from '@/lib/sky';
+import { ARC, fraction, sunPoint, timeFromX, SKY, WEATHERS, type Weather } from '@/lib/sky';
 import { formatTime } from '@/lib/format';
-import { SceneFx, SceneHills } from './Scenery';
 import { seek, usePlayer } from '@/audio/engine';
 import { useTime } from '@/audio/hooks';
 
@@ -93,15 +92,6 @@ const CloudLayer = memo(function CloudLayer({ weather, vbH }: { weather: Weather
   );
 });
 
-/** Dua awan kecil di sisi, di belakang busur: tengah dan atas dibiarkan kosong untuk Wada, matahari, dan judul. */
-const SceneClouds = memo(function SceneClouds({ vbH }: { vbH: number }) {
-  return (
-    <svg className="sky__layer sky__clouds" {...layerProps(vbH)} aria-hidden="true">
-      <Cloud x={-24} y={vbH * 0.25} s={0.8} cls="sk-cloud2" /><Cloud x={334} y={vbH * 0.28} s={0.75} cls="sk-cloud" />
-    </svg>
-  );
-});
-
 const HillLayer = memo(function HillLayer({ vbH }: { vbH: number }) {
   return (
     <svg className="sky__layer" {...layerProps(vbH)} aria-hidden="true">
@@ -133,13 +123,13 @@ const Particles = memo(function Particles({ weather }: { weather: Weather }) {
 });
 
 interface SunProps {
-  weather: Weather; vbH: number; baseFrac: number; t: number; duration: number; arc: boolean; scene: boolean;
+  weather: Weather; vbH: number; baseFrac: number; t: number; duration: number; arc: boolean;
   onScrub?: (seconds: number) => void;
 }
 const SEEK_STEP = 5;
 
 /** Matahari (atau bulan) di busur langit. Bila onScrub ada, matahari bisa digeser (pointer) atau digerakkan dengan keyboard. */
-const Sun = memo(function Sun({ weather, vbH, baseFrac, t, duration, arc, scene, onScrub }: SunProps) {
+const Sun = memo(function Sun({ weather, vbH, baseFrac, t, duration, arc, onScrub }: SunProps) {
   const svg = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<number | null>(null);
   const shown = drag ?? t;
@@ -165,33 +155,26 @@ const Sun = memo(function Sun({ weather, vbH, baseFrac, t, duration, arc, scene,
     onScrub(Math.max(0, Math.min(duration, to)));
   };
   const label = `${formatTime(shown * duration)} dari ${formatTime(duration)}`;
-  const place = { '--dx': (p.x - ARC.cx) / ARC.radius, '--dy': (p.y - baseY) / ARC.radius } as CSSProperties;
-  return (<>
-    {scene && <span className="scene__glow" aria-hidden="true" style={place} />}
+  return (
     <svg ref={svg} className={`sky__layer ${arc ? 'sky__layer--arc' : ''} ${onScrub ? 'sky__layer--scrub' : ''}`} {...(arc ? arcProps(baseY) : layerProps(vbH))} aria-hidden={onScrub ? undefined : true}>
       {arc && <>
         <path d={arcD} className="sky__arc" pathLength={100} />
         <path d={arcD} className="sky__arc sky__arc--done" pathLength={100} style={{ strokeDasharray: `${(shown * 100).toFixed(2)} 100` }} />
-        {!scene && <><circle cx={ARC.cx - ARC.radius} cy={baseY} r={6} className="sky__end" /><circle cx={ARC.cx + ARC.radius} cy={baseY} r={6} className="sky__end" /></>}
-        {!scene && duration > 0 && <text x={ARC.cx + ARC.radius} y={baseY + 28} textAnchor="middle" className="sky__endtext">{formatTime(duration)}</text>}
+        <circle cx={ARC.cx - ARC.radius} cy={baseY} r={6} className="sky__end" /><circle cx={ARC.cx + ARC.radius} cy={baseY} r={6} className="sky__end" />
+        {duration > 0 && <text x={ARC.cx + ARC.radius} y={baseY + 28} textAnchor="middle" className="sky__endtext">{formatTime(duration)}</text>}
       </>}
       <g className="sky__slider" role={onScrub ? 'slider' : undefined} tabIndex={onScrub ? 0 : undefined} aria-label={onScrub ? 'Posisi lagu' : undefined}
         aria-valuemin={onScrub ? 0 : undefined} aria-valuemax={onScrub ? Math.round(duration) : undefined} aria-valuenow={onScrub ? Math.round(shown * duration) : undefined} aria-valuetext={onScrub ? label : undefined}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} onKeyDown={key}>
         {onScrub && <path d={arcD} className="sky__hit" />}
         <g className="sky__sun" style={{ transform: `translate(${p.x}px, ${p.y}px)` }}>
-          {scene
-            ? <><circle r={29} className="sk-sun" opacity=".3" /><Ball r={18.5} cls="sky__body" /></>
-            : <><circle r={52} className="sk-sun" opacity=".22" /><circle r={38} className="sk-sun" opacity=".35" /><Ball r={26} cls="sky__body" /></>}
+          <circle r={52} className="sk-sun" opacity=".22" /><circle r={38} className="sk-sun" opacity=".35" /><Ball r={26} cls="sky__body" />
           {night && <><circle cx={-8} cy={-6} r={5} fill="#DAD3F0" opacity=".7" /><circle cx={9} cy={8} r={3.5} fill="#DAD3F0" opacity=".7" /></>}
-          {arc && !scene && duration > 0 && <g transform={`translate(${p.x > 260 ? -92 : 38} -13)`}><rect width="54" height="26" rx="13" className="sky__chip" /><text x="27" y="18" textAnchor="middle" className="sky__chiptext">{formatTime(shown * duration)}</text></g>}
+          {arc && duration > 0 && <g transform={`translate(${p.x > 260 ? -92 : 38} -13)`}><rect width="54" height="26" rx="13" className="sky__chip" /><text x="27" y="18" textAnchor="middle" className="sky__chiptext">{formatTime(shown * duration)}</text></g>}
         </g>
       </g>
     </svg>
-    {scene && duration > 0 && (
-      <span className={`sky__time sky__time--${timeSide(shown)}`} aria-hidden="true" style={place}>{formatTime(shown * duration)}</span>
-    )}
-  </>);
+  );
 });
 
 /** true selama elemen terlihat di layar; animasi dijeda saat tidak terlihat. */
@@ -211,22 +194,20 @@ export interface SkyProps {
   weather: Weather; vbH: number; baseFrac: number; t: number; duration: number;
   /** animasi berjalan (lagu diputar) */
   live: boolean; arc?: boolean;
-  /** langit di belakang Wada yang memegang video: lebih tenang, letak dan ukuran busur dari CSS (--r, --base) */
-  scene?: boolean; onScrub?: (seconds: number) => void; className?: string; children?: ReactNode;
+  onScrub?: (seconds: number) => void; className?: string; children?: ReactNode;
 }
 
 /** Langit penuh: gradien, matahari + busur, awan, bukit, dan partikel cuaca. Hanya lapisan matahari yang diperbarui saat lagu berjalan. */
-export function Sky({ weather, vbH, baseFrac, t, duration, live, arc = true, scene = false, onScrub, className = '', children }: SkyProps) {
+export function Sky({ weather, vbH, baseFrac, t, duration, live, arc = true, onScrub, className = '', children }: SkyProps) {
   const ref = useRef<HTMLDivElement>(null);
   const visible = useOnScreen(ref);
   return (
-    <div ref={ref} className={`sky ${scene ? 'sky--scene' : ''} ${className}`} style={VARS[weather]} data-weather={weather} data-live={live && visible}>
-      {!scene && <BackLayer weather={weather} vbH={vbH} />}
-      {scene && <><SceneClouds vbH={vbH} /><SceneHills /></>}
-      <Sun weather={weather} vbH={vbH} baseFrac={baseFrac} t={t} duration={duration} arc={arc} scene={scene} onScrub={onScrub} />
-      {!scene && <CloudLayer weather={weather} vbH={vbH} />}
-      {!scene && <HillLayer vbH={vbH} />}
-      {scene ? <SceneFx weather={weather} /> : <Particles weather={weather} />}
+    <div ref={ref} className={`sky ${className}`} style={VARS[weather]} data-weather={weather} data-live={live && visible}>
+      <BackLayer weather={weather} vbH={vbH} />
+      <Sun weather={weather} vbH={vbH} baseFrac={baseFrac} t={t} duration={duration} arc={arc} onScrub={onScrub} />
+      <CloudLayer weather={weather} vbH={vbH} />
+      <HillLayer vbH={vbH} />
+      <Particles weather={weather} />
       {children}
     </div>
   );

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
-const files = ['Gradients', 'Icon', 'Sky', 'Scenery', 'Wada', 'SceneCat'].map((n) => readFileSync(new URL(`./${n}.tsx`, import.meta.url), 'utf8'));
+const files = ['Gradients', 'Icon', 'Sky', 'Wada'].map((n) => readFileSync(new URL(`./${n}.tsx`, import.meta.url), 'utf8'));
 
 // id yang salah tidak memunculkan galat: bentuknya hanya hilang atau kembali datar.
 it('setiap url(#id) di ikon, pemandangan, dan Wada ada di Gradients', () => {
