@@ -23,14 +23,14 @@ const Line = ({ d, w = 3.4 }: { d: string; w?: number }) => <path d={d} fill="no
 const Ball = ({ x, y, rx, ry, c = INK }: { x: number; y: number; rx: number; ry: number; c?: string }) => <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={c} />;
 const Shine = ({ x, y, r }: { x: number; y: number; r: number }) => <circle cx={x} cy={y} r={r} fill="#fff" />;
 const EYE_X = [45, 75] as const;
-/** Kelopak sedih: warna bulu menutup bagian atas mata, miring ke luar. */
+/** Kelopak sedih: garis miring ke luar; mata di atasnya dipotong #v-lid (Gradients.tsx), jadi ubah keduanya bersama. */
 const SadLid = ({ x }: { x: number }) => {
   const side = x < 60 ? -1 : 1, inner = x - side * 8, outer = x + side * 8;
-  return <><path d={`M${inner} 66L${outer} 70V58H${inner}Z`} fill={FUR} /><Line d={`M${inner} 66Q${x} 66.5 ${outer} 70`} w={3} /></>;
+  return <Line d={`M${inner} 66Q${x} 66.5 ${outer} 70`} w={3} />;
 };
 
 const EYES: Record<SongMood, ReactNode> = {
-  sad: <>{EYE_X.map((x) => <g key={x}><Ball x={x} y={71} rx={5.6} ry={6.6} /><Shine x={x + 1.6} y={72} r={1.8} /><Shine x={x - 2} y={75} r={1.1} /><SadLid x={x} /></g>)}<Line d="M38 61Q44 58 50 53M82 61Q76 58 70 53" w={3} /></>,
+  sad: <>{EYE_X.map((x) => <g key={x}><g clipPath="url(#v-lid)"><Ball x={x} y={71} rx={5.6} ry={6.6} /><Shine x={x + 1.6} y={72} r={1.8} /><Shine x={x - 2} y={75} r={1.1} /></g><SadLid x={x} /></g>)}<Line d="M38 61Q44 58 50 53M82 61Q76 58 70 53" w={3} /></>,
   happy: EYE_X.map((x) => <g key={x}><Ball x={x} y={68.5} rx={7} ry={8.2} /><Shine x={x + 2.4} y={65.4} r={2.9} /><Shine x={x - 2.5} y={71.6} r={1.6} /><Shine x={x + 2.6} y={72.4} r={0.9} /></g>),
   hype: <>{EYE_X.map((x) => <g key={x}><Ball x={x} y={69.5} rx={6.6} ry={7.6} /><Ball x={x} y={73.2} rx={4.4} ry={3} c="#C4643C" /><Shine x={x + 2.2} y={66.4} r={2.6} /><Shine x={x - 2.4} y={72} r={1.2} /></g>)}<Line d="M37 57.5Q43 53 50 56.5M83 57.5Q77 53 70 56.5" w={4} /></>,
   calm: EYE_X.map((x) => <g key={x}><Line d={`M${x - 7} 69Q${x} 76 ${x + 7} 69`} /><Line d={`M${x - 5} 61Q${x} 59 ${x + 5} 61`} w={2} /></g>),
@@ -62,7 +62,7 @@ const TAIL = 'M84 22C132 24 150 -4 141 -34C135 -54 152 -64 160 -52';
 const Tail = memo(function Tail() {
   return (
     <svg className="wadahold__tail" viewBox="70 -75 105 110" aria-hidden="true" focusable="false" fill="none" strokeLinecap="round">
-      <path d={TAIL} stroke={EDGE} strokeWidth="19" /><path d={TAIL} stroke={FUR} strokeWidth="15" /><path d="M146 -56Q155 -62 160 -52" stroke={CREAM} strokeWidth="15" />
+      <path d={TAIL} stroke={EDGE} strokeWidth="19" /><path d={TAIL} stroke={FUR} strokeWidth="15" /><path d={TAIL} className="vol" stroke="#fff" strokeOpacity=".28" strokeWidth="5" transform="translate(-3 -2)" /><path d="M146 -56Q155 -62 160 -52" stroke={CREAM} strokeWidth="15" />
     </svg>
   );
 });
@@ -72,19 +72,19 @@ const Head = memo(function Head({ mood, playing }: { mood: SongMood; playing: bo
   return (
     <div className="wadahold__head" role="img" aria-label={playing ? 'Wada si kucing bernyanyi' : 'Wada si kucing tidur'}>
       <Part space={HEAD} box={[20, 8, 44, 52]} origin={[42, 50]} className="cat__ear cat__ear--l">
-        <polygon points="26,54 30,16 56,38" fill={FUR} stroke={FUR} strokeWidth="7" strokeLinejoin="round" /><polygon points="33,44 34,26 47,37" fill={PINK} stroke={PINK} strokeWidth="3" strokeLinejoin="round" />
+        <polygon points="26,54 30,16 56,38" fill={FUR} stroke={FUR} strokeWidth="7" strokeLinejoin="round" /><polygon points="26,54 30,16 56,38" className="vol" fill="url(#v-fur)" stroke="url(#v-fur)" strokeWidth="7" strokeLinejoin="round" /><polygon points="33,44 34,26 47,37" fill={PINK} stroke={PINK} strokeWidth="3" strokeLinejoin="round" />
       </Part>
       <Part space={HEAD} box={[56, 8, 44, 52]} origin={[78, 50]} className="cat__ear cat__ear--r">
-        <polygon points="94,54 90,16 64,38" fill={FUR} stroke={FUR} strokeWidth="7" strokeLinejoin="round" /><polygon points="87,44 86,26 73,37" fill={PINK} stroke={PINK} strokeWidth="3" strokeLinejoin="round" />
+        <polygon points="94,54 90,16 64,38" fill={FUR} stroke={FUR} strokeWidth="7" strokeLinejoin="round" /><polygon points="94,54 90,16 64,38" className="vol" fill="url(#v-fur)" stroke="url(#v-fur)" strokeWidth="7" strokeLinejoin="round" /><polygon points="87,44 86,26 73,37" fill={PINK} stroke={PINK} strokeWidth="3" strokeLinejoin="round" />
       </Part>
       <Part space={HEAD} box={[4, 30, 112, 78]}>
-        <ellipse cx="60" cy="72" rx="44" ry="33" fill={FUR} /><path d="M24 88A44 33 0 0 0 96 88A50 40 0 0 1 24 88Z" fill={EDGE} opacity=".45" />
+        <ellipse cx="60" cy="72" rx="44" ry="33" fill={FUR} /><ellipse cx="60" cy="72" rx="44" ry="33" className="vol" fill="url(#v-fur)" /><path d="M24 88A44 33 0 0 0 96 88A50 40 0 0 1 24 88Z" fill={EDGE} opacity=".45" />
         <g fill="none" strokeLinecap="round">
           <path d="M54 47V55M60 45V56M66 47V55" stroke={STRIPE} strokeWidth="3.4" /><path d="M22 80l8 1M23 87l7-1M98 80l-8 1M97 87l-7-1" stroke={STRIPE} strokeWidth="2.4" />
           <path d="M18 70C16 30 104 30 102 70" stroke={BAND_EDGE} strokeWidth="7.5" /><path d="M19 66C20 32 100 32 101 66" stroke={BAND} strokeWidth="4" />
         </g>
-        {cups(10, 15, 72, BAND_EDGE)}{cups(7, 11.5, 71, mood === 'electro' && playing ? '#5FE3F2' : BAND)}
-        <ellipse cx="60" cy="84" rx="19" ry="12" fill={CREAM} />
+        {cups(10, 15, 72, BAND_EDGE)}{cups(7, 11.5, 71, mood === 'electro' && playing ? '#5FE3F2' : BAND)}{cups(10, 15, 72, 'url(#v-cup)')}<path d="M20 62C22 32 98 32 100 62" className="vol" fill="none" stroke="#fff" strokeOpacity=".45" strokeWidth="1.6" strokeLinecap="round" />
+        <ellipse cx="60" cy="84" rx="19" ry="12" fill={CREAM} /><ellipse cx="60" cy="84" rx="19" ry="12" className="vol" fill="url(#v-soft)" />
         <ellipse cx="34" cy="81" rx="7" ry="4.4" fill="#F48FA0" opacity=".5" /><ellipse cx="86" cy="81" rx="7" ry="4.4" fill="#F48FA0" opacity=".5" />
         <path d="M56.5 76.5Q60 74 63.5 76.5Q60 81 56.5 76.5Z" fill="#E68A98" />
       </Part>
@@ -103,7 +103,7 @@ const Paw = ({ side }: { side: -1 | 1 }) => {
   const x = side * 98;
   return (
     <Part space={CAT} box={[x - 20, -26, 40, 40]} className={`cat__paw cat__paw--${side < 0 ? 'l' : 'r'}`}>
-      <path d={`M${x - 15} -16Q${x} -24 ${x + 15} -16V0A15 11 0 0 1 ${x - 15} 0Z`} fill={FUR} stroke={EDGE} strokeWidth="2" /><path d={`M${x - 5} 1V8M${x + 5} 1V8`} stroke={STRIPE} strokeWidth="2.6" strokeLinecap="round" />
+      <path d={`M${x - 15} -16Q${x} -24 ${x + 15} -16V0A15 11 0 0 1 ${x - 15} 0Z`} fill={FUR} stroke={EDGE} strokeWidth="2" /><path d={`M${x - 15} -16Q${x} -24 ${x + 15} -16V0A15 11 0 0 1 ${x - 15} 0Z`} className="vol" fill="url(#v-fur)" /><path d={`M${x - 5} 1V8M${x + 5} 1V8`} stroke={STRIPE} strokeWidth="2.6" strokeLinecap="round" />
     </Part>
   );
 };
@@ -123,7 +123,7 @@ export function WadaHolding({ mood, playing, children }: { mood: SongMood; playi
         <Tail />
         <div className="wadahold__cat">
           <Part space={CAT} box={[-112, -42, 224, 70]} origin={[0, 24]} className="cat__body">
-            <path d="M-106 24C-108 -14 -70 -38 0 -38S108 -14 106 24Z" fill={FUR} stroke={EDGE} strokeWidth="2" />
+            <path d="M-106 24C-108 -14 -70 -38 0 -38S108 -14 106 24Z" fill={FUR} stroke={EDGE} strokeWidth="2" /><path d="M-106 24C-108 -14 -70 -38 0 -38S108 -14 106 24Z" className="vol" fill="url(#v-fur)" />
             <path d="M-84 -10l-8 9M-74 -18l-8 9M84 -10l8 9M74 -18l8 9" stroke={STRIPE} strokeWidth="4" strokeLinecap="round" />
           </Part>
           <Head mood={mood} playing={playing} />

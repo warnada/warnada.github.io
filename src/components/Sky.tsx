@@ -11,11 +11,16 @@ const VARS = Object.fromEntries(WEATHERS.map((w) => {
   return [w, { '--sk-top': p.top, '--sk-bot': p.bottom, '--sk-sun': p.sun, '--sk-cloud': p.cloud, '--sk-cloud2': p.cloud2, '--sk-h1': p.hills[0], '--sk-h2': p.hills[1], '--sk-h3': p.hills[2], '--sk-ink': p.ink } as CSSProperties];
 })) as Record<Weather, CSSProperties>;
 
+/** Tiga lingkaran dan satu alas dalam satu jalur, searah semua supaya menyatu tanpa perlu clipPath. */
+const CLOUD = 'M14 34a16 16 0 1 1 32 0a16 16 0 1 1-32 0ZM30 24a22 22 0 1 1 44 0a22 22 0 1 1-44 0ZM59 32a17 17 0 1 1 34 0a17 17 0 1 1-34 0ZM28 32H80a10 10 0 0 1 0 20H28a10 10 0 0 1 0-20Z';
 const Cloud = ({ x, y, s, cls }: { x: number; y: number; s: number; cls: string }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`} className={cls}>
-    <circle cx="30" cy="34" r="16" /><circle cx="52" cy="24" r="22" /><circle cx="76" cy="32" r="17" /><rect x="18" y="32" width="72" height="20" rx="10" />
+    <path d={CLOUD} /><path d={CLOUD} className="vol" fill="url(#v-cloud)" />
   </g>
 );
+
+const Hill = ({ d, cls }: { d: string; cls: string }) => <><path d={d} className={cls} /><path d={d} className="vol" fill="url(#v-hill)" /></>;
+const Ball = ({ x = 0, y = 0, r, cls = '' }: { x?: number; y?: number; r: number; cls?: string }) => <><circle cx={x} cy={y} r={r} className={`sk-sun ${cls}`} /><circle cx={x} cy={y} r={r} className="vol" fill="url(#v-sun)" /></>;
 
 /** Sampul lagu: langit mini statis (tanpa animasi, murah untuk daftar panjang). */
 export const SkyMini = memo(function SkyMini({ weather }: { weather: Weather }) {
@@ -23,11 +28,11 @@ export const SkyMini = memo(function SkyMini({ weather }: { weather: Weather }) 
     <span className="sky-mini" style={VARS[weather]} aria-hidden="true">
       <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" focusable="false">
         <circle cx="70" cy="34" r="22" className="sk-sun" opacity=".3" />
-        <circle cx="70" cy="34" r="13" className="sk-sun" />
+        <Ball x={70} y={34} r={13} />
         <Cloud x={4} y={14} s={0.55} cls="sk-cloud" />
         <Cloud x={46} y={36} s={0.4} cls="sk-cloud2" />
-        <path d="M0 74 C22 62 40 84 62 72 S90 66 100 72 V100 H0Z" className="sk-h1" />
-        <path d="M0 86 C26 76 44 94 70 84 S92 80 100 84 V100 H0Z" className="sk-h2" />
+        <Hill d="M0 74 C22 62 40 84 62 72 S90 66 100 72 V100 H0Z" cls="sk-h1" />
+        <Hill d="M0 86 C26 76 44 94 70 84 S92 80 100 84 V100 H0Z" cls="sk-h2" />
       </svg>
     </span>
   );
@@ -38,10 +43,10 @@ export const SkyOrb = memo(function SkyOrb({ weather }: { weather: Weather }) {
   return (
     <span className="sky-orb" style={VARS[weather]} aria-hidden="true">
       <svg viewBox="0 0 48 48" focusable="false">
-        <circle cx="32" cy="17" r="7.5" className="sk-sun" />
+        <Ball x={32} y={17} r={7.5} />
         <Cloud x={-1} y={6} s={0.36} cls="sk-cloud" />
-        <path d="M0 34Q13 26 26 32T48 30V48H0Z" className="sk-h1" />
-        <path d="M0 41Q16 34 30 39T48 38V48H0Z" className="sk-h3" />
+        <Hill d="M0 34Q13 26 26 32T48 30V48H0Z" cls="sk-h1" />
+        <Hill d="M0 41Q16 34 30 39T48 38V48H0Z" cls="sk-h3" />
       </svg>
     </span>
   );
@@ -100,7 +105,7 @@ const SceneClouds = memo(function SceneClouds({ vbH }: { vbH: number }) {
 const HillLayer = memo(function HillLayer({ vbH }: { vbH: number }) {
   return (
     <svg className="sky__layer" {...layerProps(vbH)} aria-hidden="true">
-      <path d={hillPath(vbH, 0)} className="sk-h1" /><path d={hillPath(vbH, 1)} className="sk-h2" /><path d={hillPath(vbH, 2)} className="sk-h3" />
+      <Hill d={hillPath(vbH, 0)} cls="sk-h1" /><Hill d={hillPath(vbH, 1)} cls="sk-h2" /><Hill d={hillPath(vbH, 2)} cls="sk-h3" />
     </svg>
   );
 });
@@ -176,8 +181,8 @@ const Sun = memo(function Sun({ weather, vbH, baseFrac, t, duration, arc, scene,
         {onScrub && <path d={arcD} className="sky__hit" />}
         <g className="sky__sun" style={{ transform: `translate(${p.x}px, ${p.y}px)` }}>
           {scene
-            ? <><circle r={29} className="sk-sun" opacity=".3" /><circle r={18.5} className="sk-sun sky__body" /></>
-            : <><circle r={52} className="sk-sun" opacity=".22" /><circle r={38} className="sk-sun" opacity=".35" /><circle r={26} className="sk-sun sky__body" /></>}
+            ? <><circle r={29} className="sk-sun" opacity=".3" /><Ball r={18.5} cls="sky__body" /></>
+            : <><circle r={52} className="sk-sun" opacity=".22" /><circle r={38} className="sk-sun" opacity=".35" /><Ball r={26} cls="sky__body" /></>}
           {night && <><circle cx={-8} cy={-6} r={5} fill="#DAD3F0" opacity=".7" /><circle cx={9} cy={8} r={3.5} fill="#DAD3F0" opacity=".7" /></>}
           {arc && !scene && duration > 0 && <g transform={`translate(${p.x > 260 ? -92 : 38} -13)`}><rect width="54" height="26" rx="13" className="sky__chip" /><text x="27" y="18" textAnchor="middle" className="sky__chiptext">{formatTime(shown * duration)}</text></g>}
         </g>

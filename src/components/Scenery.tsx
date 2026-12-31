@@ -14,7 +14,7 @@ const ridge = (y: number, amp: number, phase: number) => {
   for (let x = 0; x <= HILL_W; x += 10) pts.push(`${x} ${(y - amp * Math.sin((x / HILL_W) * 5.2 + phase) - amp * 0.35 * Math.sin((x / HILL_W) * 11 + phase * 2)).toFixed(1)}`);
   return `M${pts.join('L')}`;
 };
-const Hill = ({ d, h, cls }: { d: string; h: number; cls: string }) => <><path d={`${d}V${h}H0Z`} className={cls} /><path d={d} className="scene__rim" /></>;
+const Hill = ({ d, h, cls }: { d: string; h: number; cls: string }) => <><path d={`${d}V${h}H0Z`} className={cls} /><path d={`${d}V${h}H0Z`} className="vol" fill="url(#v-hill)" /><path d={d} className="scene__rim" /></>;
 const FAR_H = 180, NEAR_H = 60;
 const FAR = ridge(58, 16, 0.3), MID = ridge(82, 13, 2.4), NEAR = ridge(26, 10, 1);
 

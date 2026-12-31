@@ -29,11 +29,13 @@ function drawOrb(g: CanvasRenderingContext2D, w: Weather, { x, y }: { x: number;
   g.restore();
 }
 
-/** Wada disalin dari halaman; semua warnanya atribut SVG, jadi hasilnya sama di luar halaman. */
+/** Wada disalin dari halaman; warnanya atribut SVG dan gradiennya (Gradients.tsx) ikut disalin, jadi hasilnya sama di luar halaman. */
 async function wadaImage(svg: SVGSVGElement): Promise<HTMLImageElement> {
   const img = new Image();
   const copy = svg.cloneNode(true) as SVGSVGElement;
   copy.setAttribute('width', '240'); copy.setAttribute('height', '240');
+  const defs = document.getElementById('v-fur')?.closest('defs');
+  if (defs) copy.prepend(defs.cloneNode(true));
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
   await img.decode();
   return img;
