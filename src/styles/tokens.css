@@ -71,6 +71,12 @@
 :root[data-accent="rose"] { --vivid: #F04A7A; --ico: #DF2F68; }
 :root[data-accent="butter"] { --vivid: #EFA616; --ico: #C27400; }
 :root[data-theme="dark"] { --ico: color-mix(in srgb,var(--accent) 88%,#fff); }
+/* Lapisan ikon: bayangan, sisi gelap, sisi terang, bagian potong, kilau */
+:root { --i-sh: color-mix(in srgb,var(--ico) 34%,transparent); --i-low: rgba(60,0,80,.24); --i-hi: rgba(255,255,255,.8); --i-cut: rgba(255,255,255,.93); --i-spec: rgba(255,255,255,.88); }
+:root[data-theme="dark"] { --i-sh: rgba(0,0,0,.42); --i-low: rgba(24,6,50,.46); --i-hi: rgba(255,255,255,.85); --i-cut: rgba(34,24,54,.88); --i-spec: rgba(255,255,255,.92); }
+/* Ikon di atas tombol berwarna: bagian potongnya mengikuti warna tombol */
+.wd-btn--accent, .wd-nav a[aria-current="page"], [aria-pressed="true"] { --i-cut: var(--accent); }
+.wd-btn--solid { --i-cut: var(--solid); }
 
 /* ---------- Kaca ---------- */
 :root {

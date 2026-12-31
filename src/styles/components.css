@@ -13,8 +13,8 @@
 .wd-btn--accent { background: var(--candy); color: var(--accent-ink); box-shadow: var(--shadow-candy); }
 .wd-btn--solid { background: var(--candy-solid); color: var(--solid-ink); box-shadow: var(--shadow-solid); }
 .wd-btn--ghost { background: var(--face); box-shadow: var(--shadow-soft); font-weight: 700; }
-.wd-btn--icon { width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--face); box-shadow: var(--shadow-soft); }
-.wd-btn--icon svg { width: 22px; height: 22px; }
+.wd-btn--icon { width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--face); box-shadow: var(--shadow-soft); color: var(--ico); }
+.wd-btn--icon svg { width: 25px; height: 25px; }
 .wd-btn:focus-visible, .wd-chip:focus-visible, .wd-switch:focus-visible, .wd-play:focus-visible, .wd-swatch:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 3px; }
 
 /* ---------- Saklar: <button aria-pressed> ---------- */
@@ -45,7 +45,7 @@
 
 /* ---------- Transport ---------- */
 .wd-transport { display: flex; align-items: center; gap: var(--space-3); }
-.wd-transport button { position: relative; width: 44px; height: 44px; border: 0; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.wd-transport button { position: relative; width: 44px; height: 44px; border: 0; background: transparent; color: var(--ico); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .wd-transport .is-muted { color: var(--ink-muted); }
 .wd-transport .wd-play { width: 56px; height: 56px; border-radius: 50%; background: var(--candy); color: var(--accent-ink); box-shadow: var(--shadow-candy); }
 

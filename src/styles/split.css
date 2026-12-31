@@ -84,12 +84,11 @@
   .split__text h1{margin:0;overflow:hidden;font:800 16px/1.3 var(--font-sans);letter-spacing:0;text-overflow:ellipsis;white-space:nowrap}
   .split__by{display:block;overflow:hidden;color:var(--ink-muted);font:600 13px/20px var(--font-sans);text-decoration:none;text-overflow:ellipsis;white-space:nowrap}
   .split__by .ytmark{display:inline;width:15px;height:15px;margin-right:5px;vertical-align:-3px}
-  .split :is(.split__row,.split__ctl) .icon-btn{flex:none;width:44px;height:44px;background:none;box-shadow:none;color:var(--ink)}
+  .split :is(.split__row,.split__ctl) .icon-btn{flex:none;width:44px;height:44px;background:none;box-shadow:none}
   .split__row>.split__short{display:none}
   .split__ctl{display:flex;align-items:center;justify-content:space-between;padding:0 14px}
-  .split :is(.split__short,.split__skip) svg{fill:currentColor;stroke:none}
   .split__go{display:grid;flex:none;place-items:center;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:var(--candy);box-shadow:var(--shadow-candy);color:var(--accent-ink);cursor:pointer}
-  .split__go svg{width:26px;height:26px;fill:currentColor;stroke:none}
+  .split__go svg{width:26px;height:26px}
   .split__next{display:none}
   .behind:has(.split)~.toast{top:calc(var(--st) + var(--sv) + 5px);bottom:auto} /* menutupi judul sebentar, bukan video atau tombol putar */
 }

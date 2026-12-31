@@ -1,49 +1,74 @@
-import type { SVGProps } from 'react';
+import type { ReactNode, SVGProps } from 'react';
 
-const P: Record<string, string> = {
-  home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
-  compass: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z',
-  library: 'M4 4v16M9 4v16M14.5 5.5l4 14M14 4l5-1',
-  download: 'M12 4v11m0 0-4-4m4 4 4-4M5 20h14',
-  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
-  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
-  moon: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z',
-  shuffle: 'M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5',
-  repeat: 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',
-  mail: 'M5.5 5.5h13a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM4 7l8 6 8-6',
-  mic: 'M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM5 11a7 7 0 0 0 14 0M12 18v3',
-  queue: 'M3 6h13M3 12h13M3 18h9M18 15v6m-3-3h6',
-  playnext: 'M3 6h18M3 12h9M3 18h9M18 11v8m0 0-3-3m3 3 3-3',
-  more: 'M12 5h.01M12 12h.01M12 19h.01',
-  grip: 'M5 9.5h14M5 14.5h14',
-  check: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6',
-  wifioff: 'M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.7M15 10.4a10 10 0 0 1 4 2.5M12 20h.01',
-  install: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 7v7m0 0-3-3m3 3 3-3M11 19h2',
-  mini: 'M20 10V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M13 13h8v6h-8z',
-  chevdown: 'M6 9l6 6 6-6',
-  palette: 'M12 22a10 10 0 1 1 10-10c0 3-2 4-4 4h-2a2 2 0 0 0-1 3.7c.6.8.2 2.3-3 2.3zM7.5 11.5h.01M10.5 7.5h.01M15.5 8h.01',
-  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
-  close: 'M6 6l12 12M18 6 6 18',
-  plus: 'M12 5v14M5 12h14',
-  edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
-  back: 'M15 5l-7 7 7 7',
-  tick: 'M6 12.5l4 4 8-9',
-  heart: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z'
-};
-const FILLED: Record<string, string> = {
-  heartfill: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z',
-  play: 'M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z',
-  pause: 'M7 4h3.5v16H7zM13.5 4H17v16h-3.5z',
-  prev: 'M6 5h2.5v14H6zM20 5.6v12.8a.8.8 0 0 1-1.2.7l-9.5-6.4a.8.8 0 0 1 0-1.4l9.5-6.4a.8.8 0 0 1 1.2.7z',
-  next: 'M15.5 5H18v14h-2.5zM4 5.6v12.8a.8.8 0 0 0 1.2.7l9.5-6.4a.8.8 0 0 0 0-1.4L5.2 4.9A.8.8 0 0 0 4 5.6z'
-};
+/**
+ * Ikon berlapis: bayangan, badan, lalu kilau. Warnanya dari `color`, sisanya dari token --i-* dan gradien di Gradients.tsx.
+ * Tiap bagian: jenis, path, tebal garis. f isi, s garis tebal, g kaca bening, c garis potong, C isi potong, h kilau.
+ */
+type Part = [kind: 'f' | 's' | 'g' | 'c' | 'C' | 'h', path: string, width?: number];
+const dot = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+const HEART = 'M12 20.6C5.2 16 2.6 12.6 2.6 8.9 2.6 5.9 4.9 3.8 7.5 3.8c1.9 0 3.5 1 4.5 2.7 1-1.7 2.6-2.7 4.5-2.7 2.6 0 4.9 2.1 4.9 5.1 0 3.7-2.6 7.1-9.4 11.7z';
+const ICONS = {
+  heartfill: [['f', HEART], ['h', 'M5.4 9c.1-1.6 1.1-2.7 2.5-2.8', 1.7], ['h', 'M15.6 6.5l.7-.2', 1.3]],
+  heart: [['g', HEART], ['s', HEART, 2], ['h', 'M6.1 9c.1-1.2.8-2 1.8-2.1', 1.3]],
+  home: [['f', 'M3.4 11.3 12 3.8l8.6 7.5V19a2 2 0 0 1-2 2H5.4a2 2 0 0 1-2-2z'], ['C', 'M9.9 21.4v-4.6a2.1 2.1 0 0 1 4.2 0v4.6z'], ['h', 'M5.8 11.3l5-4.4', 1.4]],
+  search: [['g', dot(10.6, 10.6, 6.4)], ['s', 'M15.8 15.8l4.4 4.4', 3.6], ['s', dot(10.6, 10.6, 6.6), 2.3], ['h', 'M7.4 10.2a3.4 3.4 0 0 1 2.7-2.8', 1.4]],
+  library: [['f', 'M4 4.6h2.9v14.8H4z'], ['f', 'M9.6 4.6h2.9v14.8H9.6z'], ['f', 'M15 5.8l2.7-.8 3.6 13.6-2.7.8z'], ['h', 'M4.9 6v6M10.5 6v6M16.4 7l1.5 5.6', .9]],
+  download: [['f', 'M10 3.8h4a.8.8 0 0 1 .8.8v5h2.4a.8.8 0 0 1 .56 1.36l-5.2 5.1a.8.8 0 0 1-1.12 0l-5.2-5.1A.8.8 0 0 1 6.8 9.6h2.4v-5a.8.8 0 0 1 .8-.8z'], ['s', 'M5 20.2h14', 2.7], ['h', 'M10.8 5.4v5', 1.2]],
+  sun: [['s', 'M12 2.6v1.2M12 20.2v1.2M5.4 5.4l.8.8M17.8 17.8l.8.8M2.6 12h1.2M20.2 12h1.2M5.4 18.6l.8-.8M17.8 6.2l.8-.8', 2.4], ['f', dot(12, 12, 4.7)], ['h', 'M9.6 11.2a2.7 2.7 0 0 1 1.9-1.8', 1.4]],
+  moon: [['f', 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z'], ['h', 'M6 13.4c-.2-2 .3-3.8 1.4-5.2', 1.5]],
+  mail: [['f', 'M5.4 5h13.2A2.4 2.4 0 0 1 21 7.4v9.2a2.4 2.4 0 0 1-2.4 2.4H5.4A2.4 2.4 0 0 1 3 16.6V7.4A2.4 2.4 0 0 1 5.4 5z'], ['c', 'M4.6 8.2l6.3 4.7a1.9 1.9 0 0 0 2.2 0l6.3-4.7', 1.6]],
+  mic: [['s', 'M5.4 11.2a6.6 6.6 0 0 0 13.2 0M12 18v2.8', 2.2], ['f', 'M12 2.8a3.4 3.4 0 0 1 3.4 3.4v5.4a3.4 3.4 0 0 1-6.8 0V6.2A3.4 3.4 0 0 1 12 2.8z'], ['h', 'M10.4 6.2v4', 1.4]],
+  palette: [['f', 'M12 21.4a9.4 9.4 0 1 1 9.4-9.4c0 3-2 4-4 4h-2a2 2 0 0 0-1 3.3c.6.8 0 2.1-2.4 2.1z'], ['C', dot(7.4, 12, 1.5) + dot(10.2, 7.7, 1.5) + dot(15.3, 8, 1.5)]],
+  trash: [['f', 'M6 8.8h12l-.8 10.4a2 2 0 0 1-2 1.8H8.8a2 2 0 0 1-2-1.8z'], ['s', 'M4.4 6.2h15.2M9.6 5.8V3.8h4.8v2', 2.2], ['c', 'M10 12v5M14 12v5', 1.4]],
+  check: [['f', dot(12, 12, 9)], ['c', 'M8 12.4l2.8 2.8L16 9.4', 2.3]],
+  compass: [['f', dot(12, 12, 9)], ['C', 'M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z']],
+  install: [['f', 'M7.4 2.4h9.2a2 2 0 0 1 2 2v15.2a2 2 0 0 1-2 2H7.4a2 2 0 0 1-2-2V4.4a2 2 0 0 1 2-2z'], ['c', 'M12 7v6.4m0 0-2.8-2.8m2.8 2.8 2.8-2.8M10.8 18.4h2.4', 1.7]],
+  mini: [['s', 'M20 9.4V7.2A2.2 2.2 0 0 0 17.8 5H5.2A2.2 2.2 0 0 0 3 7.2v9.6A2.2 2.2 0 0 0 5.2 19h3.4', 2.2], ['f', 'M13 13h7.4v6H13z'], ['h', 'M14 14.4h3', 1]],
+  edit: [['f', 'M4 20l.8-4L15.4 5.4a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8 19.2z'], ['h', 'M7.4 15.2l7.8-7.8', 1.2]],
+  more: [['f', dot(12, 5, 1.7)], ['f', dot(12, 12, 1.7)], ['f', dot(12, 19, 1.7)], ['h', 'M11.5 4.4h.01M11.5 11.4h.01M11.5 18.4h.01', 1.2]],
+  play: [['f', 'M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z'], ['h', 'M9.4 7.2v5', 1.3]],
+  pause: [['f', 'M7 4.6h3.2v14.8H7z'], ['f', 'M13.8 4.6H17v14.8h-3.2z'], ['h', 'M7.9 6v6M14.7 6v6', 1.1]],
+  prev: [['f', 'M5.6 5.4h2v13.2h-2z'], ['f', 'M20 5.6v12.8a.8.8 0 0 1-1.2.7l-8.7-6.4a.8.8 0 0 1 0-1.4l8.7-6.4a.8.8 0 0 1 1.2.7z'], ['h', 'M12.4 11l5.4-4', 1.2]],
+  next: [['f', 'M16.4 5.4h2v13.2h-2z'], ['f', 'M4 5.6v12.8a.8.8 0 0 0 1.2.7l8.7-6.4a.8.8 0 0 0 0-1.4L5.2 4.9A.8.8 0 0 0 4 5.6z'], ['h', 'M5.3 7.2v5', 1.2]],
+  shuffle: [['s', 'M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5', 2.4]],
+  repeat: [['s', 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3', 2.4]],
+  queue: [['s', 'M3 6h13M3 12h13M3 18h9M18 15v6m-3-3h6', 2.5]],
+  playnext: [['s', 'M3 6h18M3 12h9M3 18h9M18 11v8m0 0-3-3m3 3 3-3', 2.5]],
+  wifioff: [['s', 'M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.7M15 10.4a10 10 0 0 1 4 2.5M12 20h.01', 2.2]],
+  grip: [['s', 'M5 9.5h14M5 14.5h14', 2.4]],
+  close: [['s', 'M6 6l12 12M18 6 6 18', 3]],
+  plus: [['s', 'M12 5v14M5 12h14', 3]],
+  back: [['s', 'M15 5l-7 7 7 7', 3.1]],
+  chevdown: [['s', 'M6 9l6 6 6-6', 3.1]],
+  tick: [['s', 'M6 12.5l4 4 8-9', 3.2]]
+} satisfies Record<string, Part[]>;
 
-export type IconName = keyof typeof P | keyof typeof FILLED;
+const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+function draw([k, d, w = 2.4]: Part, i: number): ReactNode {
+  if (k === 'f') return <g key={i} strokeLinejoin="round">
+    <path d={d} transform="translate(0 1.25)" fill="var(--i-sh)" stroke="var(--i-sh)" strokeWidth={1.2} />
+    <path d={d} fill="currentColor" stroke="currentColor" strokeWidth={1.2} />
+    <path d={d} fill="url(#ic-body)" stroke="url(#ic-body)" strokeWidth={1.2} />
+    <path d={d} fill="url(#ic-glow)" stroke="none" />
+  </g>;
+  if (k === 's') return <g key={i} {...line}>
+    <path d={d} transform="translate(0 1.1)" stroke="var(--i-sh)" strokeWidth={w} />
+    <path d={d} stroke="currentColor" strokeWidth={w} />
+    <path d={d} stroke="var(--i-low)" strokeWidth={w} />
+    <path d={d} transform="translate(-.12 -.28)" stroke="currentColor" strokeWidth={w * .72} />
+    <path d={d} transform="translate(-.2 -.45)" stroke="var(--i-hi)" strokeWidth={w * .3} />
+  </g>;
+  if (k === 'g') return <g key={i} stroke="none"><path d={d} fill="currentColor" opacity={.16} /><path d={d} fill="url(#ic-lens)" /></g>;
+  if (k === 'c') return <path key={i} d={d} {...line} stroke="var(--i-cut)" strokeWidth={w} />;
+  if (k === 'C') return <path key={i} d={d} fill="var(--i-cut)" stroke="none" />;
+  return <path key={i} d={d} {...line} stroke="var(--i-spec)" strokeWidth={w} />;
+}
+
+export type IconName = keyof typeof ICONS;
 export function Icon({ name, ...rest }: { name: IconName } & SVGProps<SVGSVGElement>) {
-  const filled = name in FILLED;
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill={filled ? 'currentColor' : 'none'} stroke={filled ? 'none' : 'currentColor'} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" {...rest}>
-      <path d={filled ? FILLED[name] : P[name]} />
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" overflow="visible" {...rest}>
+      {(ICONS[name] as Part[]).map(draw)}
     </svg>
   );
 }

@@ -16,6 +16,9 @@ h1,h2,h3,p{margin:0}
 .shell__main--nomini{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .shell__nav{position:fixed;left:0;right:0;bottom:0;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
 .wd-nav a{-webkit-user-select:none;user-select:none}
+.wd-nav a svg{color:var(--ico)}
+.wd-nav a[aria-current="page"] svg{color:color-mix(in srgb,var(--ico) 72%,var(--accent-ink))}
+:root[data-theme="dark"] .wd-nav a[aria-current="page"] svg{color:var(--accent-ink)}
 .wd-nav .brand,.brand-full{display:none}
 .topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:var(--space-3);height:64px;padding-top:env(safe-area-inset-top);margin:0 calc(var(--space-5) * -1);padding-left:var(--space-5);padding-right:var(--space-5)}
 .topbar__brand{display:flex;align-items:center;min-height:44px;gap:10px;font:800 22px var(--font-display);letter-spacing:-.035em;text-decoration:none;margin-right:auto}
@@ -45,9 +48,10 @@ h1,h2,h3,p{margin:0}
 .wd-row__art{width:48px;height:48px}
 .wd-row__end{display:flex;align-items:center;gap:4px;color:var(--accent-strong)}
 .wd-row__end svg{width:20px;height:20px}
-.icon-btn{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:50%;cursor:pointer;color:var(--ink-muted)}
+.icon-btn{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:50%;cursor:pointer;color:var(--ico)}
+.icon-btn[aria-pressed="false"]{color:var(--ink-muted)}
 .icon-btn:hover{color:var(--ink)}
-.icon-btn svg{width:22px;height:22px}
+.icon-btn svg{width:25px;height:25px}
 .ring{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--track);border-top-color:var(--accent-strong);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
 
@@ -82,8 +86,7 @@ h1,h2,h3,p{margin:0}
 /* Tanpa transition: nilainya diperbarui tiap 250 ms, jadi transisi tidak pernah selesai dan memaksa gambar ulang 60x/detik */
 .mini__progress i{display:block;height:100%;background:var(--fill-bar);transform-origin:0 50%}
 .mini__back{display:none}
-.mini .icon-btn svg{fill:currentColor;stroke:none}
-.mini .icon-btn.plain svg{fill:none;stroke:currentColor}
+.mini .icon-btn svg{width:26px;height:26px}
 
 /* ---------- Full player ---------- */
 .full{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + var(--space-3)) var(--space-5) calc(env(safe-area-inset-bottom) + var(--space-4));animation:up .3s ease-out;overflow:hidden}
@@ -111,9 +114,7 @@ h1,h2,h3,p{margin:0}
 .full__controls .wd-transport{gap:var(--space-4)}
 .full__controls .wd-play{width:76px;height:76px}
 .wd-transport svg{width:26px;height:26px}
-.wd-transport .wd-play svg{width:30px;height:30px;fill:currentColor;stroke:none}
-.wd-transport .fill svg{fill:currentColor;stroke:none}
-.wd-transport .on{color:var(--accent-strong)}
+.wd-transport .wd-play svg{width:30px;height:30px}
 .full__tools{display:flex;justify-content:space-between}
 
 /* ---------- Toast ---------- */
@@ -283,8 +284,8 @@ a.wd-btn{text-decoration:none}
 @container main (min-width:980px){.list--grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .fav{flex-shrink:0}
-.fav svg{width:22px;height:22px}
-.fav.is-on{color:var(--accent-strong)}
+.fav svg{width:25px;height:25px}
+.fav.is-on{color:var(--ico)}
 .fav.is-on svg{animation:pop .35s var(--ease)}
 @keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 
@@ -412,7 +413,7 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 .continue__progress{height:6px;border-radius:3px;background:var(--track);box-shadow:inset 0 1px 2px rgba(var(--sh),.22);margin-top:10px;overflow:hidden}
 .continue__progress i{display:block;height:100%;border-radius:inherit;background:var(--fill-bar)}
 .continue__play{width:52px;height:52px;border:0;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
-.continue__play svg{width:24px;height:24px;fill:currentColor;stroke:none}
+.continue__play svg{width:24px;height:24px}
 @container main (min-width:700px){.continue{padding:20px 24px;gap:24px;max-width:760px}.continue__art{width:128px;height:128px}.continue__title{font-size:30px}.home__hello h1{font-size:38px}.continue__play{width:60px;height:60px}}
 
 /* Ubin genre (Cari) */
@@ -501,7 +502,7 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 /* Pemutar: langit di atas, lembar krem di bawah */
 .lw{padding:0 var(--sar) 0 var(--sal)}
 .lw__top{position:absolute;left:0;right:0;top:0;z-index:5;padding:calc(env(safe-area-inset-top) + 8px) calc(var(--space-4) + var(--sar)) 0 calc(var(--space-4) + var(--sal));color:var(--sk-ink)}
-.lw__top .icon-btn{background:var(--face-sky);color:var(--ink);box-shadow:var(--shadow-soft)}
+.lw__top .icon-btn{background:var(--face-sky);box-shadow:var(--shadow-soft)}
 .lw__weather{text-align:center;font:700 18px/1.1 var(--font-display)}
 .lw__weather small{display:block;font:800 12px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;opacity:.8}
 .lw__stage{position:relative;flex:0 0 auto;height:clamp(400px,64dvh,700px)}
@@ -682,7 +683,7 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 .vinyl__label{position:relative;width:44%;height:44%;border-radius:50%;background:var(--gloss),var(--lw-tint,var(--accent));box-shadow:0 0 0 2px rgba(0,0,0,.25),inset 0 1.5px 0 #fff,inset 0 -4px 6px rgba(88,66,120,.35)}
 .vinyl__hole{position:absolute;left:50%;top:50%;width:6%;height:6%;margin:-3% 0 0 -3%;border-radius:50%;background:#FFF8EE;opacity:.9}
 .vinyl__glyph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--lw-tint-ink,var(--accent-ink));pointer-events:none}
-.vinyl__glyph svg{width:26%;height:26%;fill:currentColor;stroke:none}
+.vinyl__glyph svg{width:26%;height:26%}
 .vinyl__arm{position:absolute;right:-7%;top:-12%;width:36%;height:90%;pointer-events:none;overflow:visible;transform-origin:75% 10%;transform:rotate(-8deg);transition:transform .6s cubic-bezier(.4,1.3,.5,1);filter:drop-shadow(0 3px 4px rgba(50,40,90,.25))}
 .vinyl[data-playing="true"] .vinyl__arm{transform:rotate(16deg)}
 .vinyl:focus-visible{outline:3px solid var(--accent-strong);outline-offset:4px}
@@ -1259,14 +1260,13 @@ button.trail__day{cursor:pointer}
 .sheet:focus{outline:none}
 .icon-btn--slim{flex-shrink:0}
 @media (hover:hover) and (pointer:fine){.lyricpanel .icon-btn--slim{width:36px}} /* panel sempit, dipakai dengan mouse */
-.more svg{stroke-width:3}
 .row-acts{display:flex;align-items:center;flex-shrink:0}
 .row-wrap:has(.wd-row__thumb)>.row-acts{flex-direction:column} /* baris video tinggi: tombol ditumpuk supaya judulnya tetap lega */
 .queue:has(.wd-row__thumb) .wd-row__title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
 .menu{display:flex;flex-direction:column;margin:0 calc(var(--space-3) * -1)}
 .menu__item{display:flex;align-items:center;gap:var(--space-4);min-height:52px;padding:0 var(--space-3);border:0;border-radius:var(--radius-md);background:transparent;font:800 16px/1.3 var(--font-sans);color:var(--ink);text-align:left;cursor:pointer}
 .menu__item:hover{background:var(--chip)}
-.menu__item svg{width:22px;height:22px;flex-shrink:0;color:var(--ink-muted)}
+.menu__item svg{width:22px;height:22px;flex-shrink:0;color:var(--ico)}
 .menu__head{display:flex;align-items:center;gap:var(--space-3)}
 .menu__head h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:800 16px/1.3 var(--font-sans)}
 .menu__head .wd-row__video>svg{display:none} /* di sini gambarnya bukan tombol putar */
@@ -1291,7 +1291,7 @@ button.trail__day{cursor:pointer}
 .pick:hover{background:var(--chip)}
 .pick:disabled{opacity:.45;cursor:not-allowed}
 .pick__tick{display:grid;place-items:center;flex-shrink:0;width:26px;height:26px;border:2px solid var(--ink-muted);border-radius:50%}
-.pick__tick svg{width:18px;height:18px;stroke-width:2.6}
+.pick__tick svg{width:18px;height:18px}
 .pick[aria-checked="true"] .pick__tick{border-color:var(--solid);background:var(--solid);color:var(--solid-ink)}
 .sheet:has(.picks--scroll)>*{flex-shrink:0}
 .sheet>.picks--scroll{flex:1 1 auto;min-height:130px;overflow-y:auto;overscroll-behavior:contain} /* tombol Selesai dan kolom saring tetap terlihat */

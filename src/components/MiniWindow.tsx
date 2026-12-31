@@ -7,6 +7,7 @@ import { visibleStrip, type MiniStrip } from '@/lib/miniEdge';
 import { useLibrary } from '@/store/library';
 import { useUi } from '@/store/ui';
 import { isYoutube } from '@/lib/youtube';
+import { Gradients } from './Gradients';
 import { Art } from './parts';
 import { Transport } from './Player';
 import { VideoPoster } from './Video';
@@ -66,6 +67,7 @@ function Panel({ win }: { win: Window }) {
 
   return (
     <main className="miniwin" aria-label="Jendela mini Warnada">
+      <Gradients />
       <div className="miniwin__video">
         <iframe title="Video YouTube" src={FRAME_URL} allow="autoplay; encrypted-media; fullscreen" onLoad={(e) => enterMini(e.currentTarget.contentDocument?.getElementById('host'))} />
         {track && !isYoutube(track) && <Art track={track} src={track.artwork} className="miniwin__art" />}

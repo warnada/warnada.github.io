@@ -10,6 +10,7 @@ import { pageTitle } from '@/lib/title';
 import { useOnline } from '@/audio/hooks';
 import { LyricPanel, MiniPlayer, PlayerBar } from '@/components/Player';
 import { Nav } from '@/components/parts';
+import { Gradients } from '@/components/Gradients';
 import { Icon } from '@/components/Icon';
 import { ConsentSheet, QueueSheet, ThemeSheet, Toast, useInstall } from '@/components/Overlays';
 import { ListSheet } from '@/components/ListSheet';
@@ -192,6 +193,7 @@ export default function App() {
   useEffect(() => { restoreLast(); }, [tracks, youtube]); // lanjutkan lagu terakhir begitu katalog tersedia, atau begitu YouTube disetujui
   return (
     <>
+      <Gradients />
       <Behind>
         <Routes>
           <Route path="/putar" element={<Suspense fallback={null}><PlayerPage /></Suspense>} />
