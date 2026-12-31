@@ -15,10 +15,11 @@ import { weatherOf } from '@/lib/sky';
 import { SkyMini } from './Sky';
 import { Icon } from './Icon';
 
+/** Gambar yang gagal cukup dibiarkan transparan: mencabut <img> membuat seluruh daftar dihitung dan digambar ulang di tiap kegagalan. */
 export const Art = ({ track, src, className = '' }: { track: Track; src?: string; className?: string }) => (
   <div className={`wd-art ${className}`} aria-hidden="true">
     <SkyMini weather={weatherOf(track)} />
-    {src && <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onLoad={(e) => e.currentTarget.classList.add('is-loaded')} onError={(e) => e.currentTarget.remove()} />}
+    {src && <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onLoad={(e) => e.currentTarget.classList.add('is-loaded')} onError={(e) => e.currentTarget.classList.remove('is-loaded')} />}
   </div>
 );
 
