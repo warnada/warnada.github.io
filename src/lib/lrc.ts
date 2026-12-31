@@ -36,3 +36,10 @@ export function lyricDelay(lines: LyricLine[], t: number): number {
   if (!next) return LYRIC_POLL_MS;
   return Math.min(LYRIC_POLL_MS, Math.max(LYRIC_MIN_MS, Math.ceil((next.time - t) * 1000)));
 }
+
+const WINDOW = 3;
+/** Tiga baris di sekitar baris aktif: sebelum, aktif, sesudah. `first` = nomor baris pertamanya. */
+export function lyricWindow(lines: LyricLine[], active: number): { first: number; rows: LyricLine[] } {
+  const first = Math.max(0, Math.min(active - 1, lines.length - WINDOW));
+  return { first, rows: lines.slice(first, first + WINDOW) };
+}

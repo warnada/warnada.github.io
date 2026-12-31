@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { type LyricLine } from '@/lib/lrc';
+import { lyricWindow, type LyricLine } from '@/lib/lrc';
 import type { Track } from '@/lib/types';
 import { isYoutube } from '@/lib/youtube';
 import { formatTime } from '@/lib/format';
@@ -105,15 +105,19 @@ export function CloudLyrics({ lines = NO_LINES }: LyricsProps) {
   const idx = useLyricIndex(lines);
   if (lines === null) return <p className="clouds__none">Memuat lirik…</p>;
   if (!lines.length) return <p className="clouds__none">Lagu ini belum punya lirik tersinkron.</p>;
-  const cur = Math.max(0, idx);
-  const first = Math.max(0, Math.min(cur - 1, lines.length - 3));
-  const win = lines.slice(first, first + 3);
+  return <LyricClouds lines={lines} idx={idx} />;
+}
+
+/** Gelembung tiga baris lirik. `children` tampil di bawahnya. */
+export function LyricClouds({ lines, idx, children }: { lines: LyricLine[]; idx: number; children?: ReactNode }) {
+  const { first, rows } = lyricWindow(lines, idx);
   return (
-    <div className="clouds" aria-label="Lirik">
-      {win.map((l, k) => {
+    <div className="clouds" role="group" aria-label="Lirik">
+      {rows.map((l, k) => {
         const i = first + k;
-        return <button key={i} type="button" className={`cloud ${i === idx ? 'cloud--now' : ''}`} aria-current={i === idx ? 'true' : undefined} onClick={() => seek(l.time)}>{l.text || '♪'}</button>;
+        return <button key={i} type="button" className={`cloud ${i === idx ? 'cloud--now' : ''}`} aria-current={i === idx ? 'true' : undefined} onClick={() => seek(Math.max(0, l.time))}><span>{l.text || '♪'}</span></button>;
       })}
+      {children}
     </div>
   );
 }
