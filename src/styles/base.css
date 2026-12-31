@@ -785,9 +785,24 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 .miniwin__video{position:relative;flex:1 1 0;min-height:200px;background:#14121a}
 .miniwin__video iframe{display:block;width:100%;height:100%;border:0}
 .miniwin__art{position:absolute;inset:0;width:100%;height:100%;border-radius:0;object-fit:cover}
-.miniwin__bar{display:flex;align-items:center;gap:12px;flex:0 0 auto;padding:12px 14px}
-.miniwin__text{flex:1;min-width:0}
-.miniwin__text strong,.miniwin__text .caption{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.miniwin__time{flex:0 0 3px;background:var(--glass-1)}
+.miniwin__time span{display:block;height:100%;background:var(--accent-strong)}
+.miniwin__bar{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:0 0 97px;width:100%;padding:0 12px;overflow:hidden;text-align:center}
+.miniwin__text{width:100%;min-width:0;font-size:13px;line-height:1.25}
+.miniwin__text strong,.miniwin__text .caption{display:block;overflow:hidden;font-size:inherit;line-height:inherit;text-overflow:ellipsis;white-space:nowrap}
+.miniwin__text .caption{font-size:12px}
+.miniwin__bar .wd-transport{gap:22px}
+.miniwin__bar .wd-transport button{width:40px;height:40px;padding:0}
+.miniwin__bar .wd-transport svg{width:22px;height:22px}
+/* sebagian jendela di luar layar: menunya hanya di bagian yang terlihat */
+.miniwin__bar:is(.miniwin__bar--left,.miniwin__bar--right){gap:6px;padding:0 3px}
+.miniwin__bar--right{align-self:flex-end}
+:is(.miniwin__bar--left,.miniwin__bar--right) .wd-transport{gap:0;width:100%;max-width:200px;justify-content:space-evenly}
+:is(.miniwin__bar--left,.miniwin__bar--right) .wd-transport button{width:24px;height:36px}
+:is(.miniwin__bar--left,.miniwin__bar--right) .wd-transport .wd-play{width:34px;height:34px}
+:is(.miniwin__bar--left,.miniwin__bar--right) .miniwin__text{font-size:12px}
+:is(.miniwin__bar--left,.miniwin__bar--right) :is(strong,.caption){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:normal;overflow-wrap:anywhere}
+:is(.miniwin__bar--left,.miniwin__bar--right):not([data-message]) .caption,:is(.miniwin__bar--left,.miniwin__bar--right)[data-message] strong{display:none}
 
 .wd-row__thumb{width:124px;height:70px;border-radius:var(--radius-sm)} /* aturan YouTube: gambar pemicu putar minimal 120x70 px */
 .wd-row:has(.wd-row__thumb){min-height:82px;contain-intrinsic-size:auto 82px}

@@ -7,8 +7,8 @@ interface DocumentPip { requestWindow(o: { width: number; height: number }): Pro
 const pip = (window as Window & { documentPictureInPicture?: DocumentPip }).documentPictureInPicture;
 export const canMini = !!pip;
 
-/** Video 16:9 selebar jendela (di atas batas 200px YouTube) ditambah judul dan tombol. */
-const SIZE = { width: 360, height: 326 };
+/** Potret kecil: 240 adalah lebar tersempit dari Chrome, dengan video setinggi batas 200px YouTube, lalu judul dan tombol. */
+const SIZE = { width: 240, height: 300 };
 const HINT_MS = 10_000;
 
 /** Lagu sedang diputar saat tombol ditekan. Dicatat di awal karena halaman bisa tersembunyi dan terjeda sebelum jendelanya siap. */
