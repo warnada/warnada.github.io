@@ -389,7 +389,7 @@ export function Search({ active = true }: { active?: boolean }) {
       </div>}
       <OfflineNotice />
       <Loading status={view.status} />
-      {view.status === 'ready' && youtube && <YoutubeSearch onWarnada={searchWarnada} />}
+      {view.status === 'ready' && youtube && <YoutubeSearch active={active} onWarnada={searchWarnada} />}
 
       {ready && !view.term && !view.genre && (
         <>

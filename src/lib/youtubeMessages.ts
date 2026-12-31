@@ -22,6 +22,16 @@ export function searchNotice(kind: BrowseError, now: number, timeZone?: string):
 
 export const emptyNotice = (term: string): Notice => ({ title: 'Tidak ketemu', body: `Tidak ada lagu di YouTube untuk “${term}”. Coba kata lain atau ejaan yang lebih pendek.` });
 
+/** Pesan di bawah hasil yang sudah tampil saat lanjutannya gagal dimuat. */
+export function moreNotice(kind: BrowseError, now: number, timeZone?: string): string {
+  if (kind === 'daily') return `Jatah pencarian hari ini habis. Hasil lain bisa dimuat lagi sekitar ${clockLabel(quotaResetAt(now), now, timeZone)}.`;
+  if (kind === 'busy') return 'YouTube sedang ramai. Tunggu sebentar, lalu coba lagi.';
+  if (kind === 'offline') return 'Kamu sedang offline. Hasil lain perlu internet.';
+  if (kind === 'offlineMode') return OFFLINE_MODE;
+  if (kind === 'network') return 'YouTube tidak bisa dihubungi. Cek koneksi atau pemblokir iklan.';
+  return 'Hasil lain belum bisa dimuat.';
+}
+
 export function chartNotice(kind: BrowseError): string {
   if (kind === 'offline') return 'Daftar populer perlu internet.';
   if (kind === 'offlineMode') return OFFLINE_MODE;

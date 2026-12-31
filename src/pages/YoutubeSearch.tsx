@@ -7,13 +7,16 @@ import { YoutubeMark } from '@/components/Video';
 import type { Track } from '@/lib/types';
 import { linkErrorMessage, lookupVideo, readYoutubeInput, YOUTUBE_ID_PREFIX, YoutubeLookupError, youtubeTracks, type YoutubeInput } from '@/lib/youtube';
 import { cleanTerm, TERM_MIN } from '@/lib/youtubeApi';
-import { chartNotice, emptyNotice, searchNotice } from '@/lib/youtubeMessages';
+import { chartNotice, emptyNotice, moreNotice, searchNotice } from '@/lib/youtubeMessages';
 import { useLibrary } from '@/store/library';
 import { useSettings } from '@/store/settings';
 import { askYoutube, useUi } from '@/store/ui';
-import { canBrowseYoutube, clearYoutubeSearch, loadYoutubeChart, searchYoutube, useYoutubeBrowse } from '@/store/youtube';
+import { canBrowseYoutube, clearYoutubeSearch, loadMoreYoutube, loadYoutubeChart, searchYoutube, useYoutubeBrowse } from '@/store/youtube';
 
 const SKELETON_ROWS = 5;
+const MORE_SKELETON_ROWS = 3;
+/** Lanjutan diminta saat ujung hasil tinggal sejauh ini di bawah layar. */
+const MORE_AHEAD_PX = 400;
 /** Link dengan parameter pelacak bisa panjang; kata cari dipotong sendiri oleh cleanTerm. */
 const INPUT_MAX = 500;
 
@@ -21,10 +24,10 @@ const INPUT_MAX = 500;
  * Isi halaman Cari untuk sumber YouTube. Sebelum disetujui tidak ada permintaan apa pun ke YouTube:
  * lembar izin baru dibuka saat kata atau link dikirim. `onWarnada`: cari kata yang sama di Warnada.
  */
-export function YoutubeSearch({ onWarnada }: { onWarnada: (text: string) => void }) {
+export function YoutubeSearch({ active, onWarnada }: { active: boolean; onWarnada: (text: string) => void }) {
   const allowed = useSettings((s) => s.youtube);
   if (!allowed) return <BeforeConsent onWarnada={onWarnada} />;
-  return canBrowseYoutube ? <Browse /> : <YoutubeList />;
+  return canBrowseYoutube ? <Browse active={active} /> : <YoutubeList />;
 }
 
 function BeforeConsent({ onWarnada }: { onWarnada: (text: string) => void }) {
@@ -129,7 +132,7 @@ export function YoutubeSearchBar({ active, inputRef: input }: SearchBarProps) {
   );
 }
 
-function Browse() {
+function Browse({ active }: { active: boolean }) {
   const { term, status, results, error, failedAt } = useYoutubeBrowse();
   if (status === 'loading') return (
     <section className="ytsection" aria-label="Hasil pencarian YouTube">
@@ -141,6 +144,7 @@ function Browse() {
     <section className="ytsection" aria-label="Hasil pencarian YouTube">
       <p className="ytsource caption" role="status"><YoutubeMark /><span>Hasil dari YouTube<span className="sr-only">: {results.length} lagu untuk “{term}”</span></span></p>
       <Rows tracks={results} />
+      <More active={active} />
     </section>
   );
   const notice = status !== 'done' ? null : error ? searchNotice(error, failedAt) : emptyNotice(term);
@@ -149,6 +153,33 @@ function Browse() {
     <Chart />
     <YoutubeList />
   </>;
+}
+
+/**
+ * Ujung hasil: lanjutan dimuat saat digulir mendekat. Sengaja menunggu guliran, bukan sekadar terlihat, karena di layar lebar
+ * ujungnya sudah terlihat sejak awal dan jatah pencarian terbuang. Tombolnya untuk daftar yang tidak bisa digulir.
+ */
+function More({ active }: { active: boolean }) {
+  const { next, pages, moreLoading: loading, moreError: error, failedAt } = useYoutubeBrowse();
+  const end = useRef<HTMLDivElement>(null);
+  const auto = active && !!next && !loading && !error; // setelah gagal, tunggu pengguna menekan Coba lagi
+  useEffect(() => {
+    const main = end.current?.closest('.shell__main');
+    if (!auto || !main) return;
+    const check = () => {
+      if (end.current && end.current.getBoundingClientRect().top < main.getBoundingClientRect().bottom + MORE_AHEAD_PX) void loadMoreYoutube();
+    };
+    main.addEventListener('scroll', check, { passive: true });
+    return () => main.removeEventListener('scroll', check);
+  }, [auto]);
+  return (
+    <div ref={end} className="ytmore">
+      {loading && <Skeleton rows={MORE_SKELETON_ROWS} video label="Memuat hasil lain" />}
+      {error && <p className="caption" role="status">{moreNotice(error, failedAt)}</p>}
+      {next && error !== 'daily' && <button type="button" className="wd-btn wd-btn--ghost" aria-disabled={loading} onClick={() => void loadMoreYoutube()}>{loading ? 'Memuat…' : error ? 'Coba lagi' : 'Muat hasil lain'}</button>}
+      {!next && pages > 1 && <p className="caption" role="status">Sudah sampai ujung hasil. Coba kata yang lebih spesifik untuk lagu lain.</p>}
+    </div>
+  );
 }
 
 function Rows({ tracks }: { tracks: Track[] }) {

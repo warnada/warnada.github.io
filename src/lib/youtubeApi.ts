@@ -5,7 +5,11 @@ import { isVideoId, MAX_DURATION_S, readYoutubeInput, youtubeTrack } from './you
 const API = 'https://www.googleapis.com/youtube/v3/';
 const MUSIC_CATEGORY = '10';
 const REGION = 'ID';
-const PAGE_SIZE = 25;
+const CHART_SIZE = 25;
+/** Batas YouTube per permintaan. Satu halaman memakai satu jatah pencarian, berapa pun isinya. */
+const SEARCH_PAGE_SIZE = 50;
+/** Paling banyak 4 x 50 = 200 lagu per kata, supaya satu orang tidak menghabiskan jatah semua pengunjung. */
+export const SEARCH_PAGES_MAX = 4;
 const HOUR_MS = 3600 * 1000;
 export const TERM_MIN = 2;
 export const TERM_MAX = 100;
@@ -22,6 +26,8 @@ export class YoutubeApiError extends Error {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const records = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter(isRecord) : []);
+/** Penanda halaman berikutnya dari YouTube; null bila tidak ada atau bentuknya tidak dikenal. */
+export const pageToken = (v: unknown): string | null => (typeof v === 'string' && /^[\w-]{1,200}={0,2}$/.test(v) ? v : null);
 const text = (v: unknown): string => (typeof v === 'string' && v.length <= 200 ? v.trim() : '');
 
 /** Durasi ISO 8601 dari YouTube ("PT4M13S") ke detik; 0 bila tidak dikenal atau siaran langsung ("P0D"). */
@@ -71,31 +77,35 @@ async function getJson(path: string, params: Record<string, string>, get: typeof
 const VIDEO_PARTS = 'snippet,status,contentDetails,topicDetails';
 const VIDEO_FIELDS = 'items(id,snippet(title,channelTitle),status(embeddable,privacyStatus),contentDetails(duration),topicDetails(topicCategories))';
 
+/** `next` null = tidak ada halaman lagi. Isi halaman bisa kosong walau masih ada halaman berikutnya. */
+export interface SearchPage { tracks: Track[]; next: string | null }
+
 export interface YoutubeApi {
-  /** Memakai 1 dari 100 pencarian per hari untuk SEMUA pengunjung. Panggil hanya saat pengguna mengirim pencarian. */
-  search(term: string, now?: number): Promise<Track[]>;
+  /** Memakai 1 dari 100 pencarian per hari untuk SEMUA pengunjung. Panggil hanya saat pengguna mengirim pencarian atau menggulir sampai ujung hasil. */
+  search(term: string, page?: string | null, now?: number): Promise<SearchPage>;
   /** Musik terpopuler di Indonesia. Tidak memakai jatah pencarian. */
   chart(now?: number): Promise<Track[]>;
 }
 
 export function createYoutubeApi(key: string, get: typeof fetch = (...args) => fetch(...args)): YoutubeApi {
   return {
-    async search(term, now = Date.now()) {
+    async search(term, page = null, now = Date.now()) {
       const found = await getJson('search', {
         part: 'snippet', type: 'video', videoCategoryId: MUSIC_CATEGORY, videoEmbeddable: 'true', videoSyndicated: 'true',
-        regionCode: REGION, maxResults: String(PAGE_SIZE), q: term, fields: 'items(id(videoId))', key
+        regionCode: REGION, maxResults: String(SEARCH_PAGE_SIZE), q: term, fields: 'nextPageToken,items(id(videoId))', key, ...(page && { pageToken: page })
       }, get);
       // `items` bisa tidak dikirim saat hasilnya kosong
       const ids = isRecord(found) ? [...new Set(records(found.items).flatMap((i) => (isRecord(i.id) && isVideoId(i.id.videoId) ? [i.id.videoId] : [])))] : [];
-      if (!ids.length) return [];
+      const next = isRecord(found) ? pageToken(found.nextPageToken) : null;
+      if (!ids.length) return { tracks: [], next };
       // judul dari search.list berisi entitas HTML dan tanpa durasi, jadi datanya diambil dari videos.list
       const tracks = parseVideos(await getJson('videos', { part: VIDEO_PARTS, id: ids.join(','), fields: VIDEO_FIELDS, key }, get), now);
       const rank = new Map(ids.map((id, i) => [`yt-${id}`, i]));
-      return tracks.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
+      return { tracks: tracks.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0)), next };
     },
     async chart(now = Date.now()) {
       return parseVideos(await getJson('videos', {
-        part: VIDEO_PARTS, chart: 'mostPopular', regionCode: REGION, videoCategoryId: MUSIC_CATEGORY, maxResults: String(PAGE_SIZE), fields: VIDEO_FIELDS, key
+        part: VIDEO_PARTS, chart: 'mostPopular', regionCode: REGION, videoCategoryId: MUSIC_CATEGORY, maxResults: String(CHART_SIZE), fields: VIDEO_FIELDS, key
       }, get), now);
     }
   };

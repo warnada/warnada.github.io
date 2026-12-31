@@ -49,15 +49,27 @@ describe('errorKind', () => {
 describe('createYoutubeApi', () => {
   it('mencari sekali, lalu mengambil data video dengan urutan hasil pencarian', async () => {
     const { get, urls } = fakeFetch({ body: { items: [{ id: { videoId: B } }, { id: { videoId: A } }, { id: {} }, { id: { videoId: B } }] } }, { body: { items: [video(A), video(B)] } });
-    expect((await createYoutubeApi('k', get).search('sheila & on', 1)).map((t) => t.id)).toEqual([`yt-${B}`, `yt-${A}`]);
+    expect((await createYoutubeApi('k', get).search('sheila & on', null, 1)).tracks.map((t) => t.id)).toEqual([`yt-${B}`, `yt-${A}`]);
     expect(urls.map((u) => u.pathname.split('/').pop())).toEqual(['search', 'videos']);
     expect(Object.fromEntries(urls[0].searchParams)).toMatchObject({ q: 'sheila & on', type: 'video', videoEmbeddable: 'true', videoCategoryId: '10', regionCode: 'ID' });
     expect(urls[1].searchParams.get('id')).toBe(`${B},${A}`);
   });
   it('hasil kosong tidak meminta data video', async () => {
     const { get, urls } = fakeFetch({ body: {} });
-    expect(await createYoutubeApi('k', get).search('zzz')).toEqual([]);
+    expect(await createYoutubeApi('k', get).search('zzz')).toEqual({ tracks: [], next: null });
     expect(urls).toHaveLength(1);
+  });
+  it('halaman lanjutan: 50 per halaman, penandanya diteruskan dan yang aneh diabaikan', async () => {
+    const urls: URL[] = [];
+    let token: unknown = 'CDIQAA';
+    const get = (async (u: string) => { urls.push(new URL(u)); return new Response(JSON.stringify({ nextPageToken: token })); }) as unknown as typeof fetch;
+    const api = createYoutubeApi('k', get);
+    expect(await api.search('dan')).toEqual({ tracks: [], next: 'CDIQAA' });
+    token = 'a&key=x';
+    expect(await api.search('dan', 'CDIQAA')).toEqual({ tracks: [], next: null });
+    expect(urls.map((u) => u.searchParams.get('pageToken'))).toEqual([null, 'CDIQAA']);
+    expect(urls[0].searchParams.get('maxResults')).toBe('50');
+    expect(urls[0].searchParams.get('fields')).toContain('nextPageToken');
   });
   it('daftar populer tidak memakai search.list', async () => {
     const { get, urls } = fakeFetch({ body: { items: [video(C)] } });

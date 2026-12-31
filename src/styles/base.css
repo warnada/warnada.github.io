@@ -824,6 +824,8 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 .ytsection{display:flex;flex-direction:column;gap:var(--space-3)}
 .ytsection .section__head,.ytsection>h2{margin-bottom:0}
 .ytsection>.wd-btn{align-self:flex-start}
+.ytmore{display:flex;flex-direction:column;align-items:center;gap:var(--space-3);text-align:center}
+.ytmore .list{width:100%;text-align:left}
 .ytbar__error{margin:0;grid-column:1/-1;font-weight:600;font-size:14px;padding:0 var(--space-3)}
 .sheet__link{align-self:center;padding:6px 8px}
 
