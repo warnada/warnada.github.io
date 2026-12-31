@@ -37,7 +37,7 @@ function BeforeConsent({ onWarnada }: { onWarnada: (text: string) => void }) {
   if (held && !asking) { // lembar izin ditutup tanpa setuju
     const term = readYoutubeInput(held).kind === 'video' ? null : cleanTerm(held);
     return (
-      <div className="ytnotice wd-glass wd-glass--raised" role="status">
+      <div className="ytnotice wd-glass" role="status">
         <h2>{term ? 'Belum dicari' : 'Belum dibuka'}</h2>
         <p>YouTube perlu persetujuanmu dulu. {term ? `Tekan cari lagi kapan saja, atau cari “${term}” di Warnada.` : 'Tekan Putar lagi kapan saja.'}</p>
         {term && <div className="btn-row"><button type="button" className="wd-btn wd-btn--ghost" onClick={() => onWarnada(term)}>Cari di Warnada</button></div>}
@@ -149,7 +149,7 @@ function Browse({ active }: { active: boolean }) {
   );
   const notice = status !== 'done' ? null : error ? searchNotice(error, failedAt) : emptyNotice(term);
   return <>
-    {notice && <div className="ytnotice wd-glass wd-glass--raised" role="status"><h2>{notice.title}</h2><p>{notice.body}</p></div>}
+    {notice && <div className="ytnotice wd-glass" role="status"><h2>{notice.title}</h2><p>{notice.body}</p></div>}
     <Chart />
     <YoutubeList />
   </>;

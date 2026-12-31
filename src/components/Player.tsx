@@ -133,7 +133,7 @@ export function MiniPlayer() {
   const swipe = useSwipe(['next', 'prev'], (a) => (a === 'next' ? next() : prev()));
   if (!track) return null;
   return (
-    <div className="mini wd-glass wd-glass--raised">
+    <div className="mini wd-glass">
       <Link to="/putar" className="mini__open" aria-label={`Buka pemutar: ${track.title}`} {...swipe}>
         <Icon name="back" className="mini__back" /> {/* hanya di layar terpisah (split.css) */}
         <Art track={track} src={track.artwork} />
@@ -151,11 +151,11 @@ export function PlayerBar() {
   const navigate = useNavigate();
   const panel = useUi((s) => s.lyricsPanel);
   const tab = useUi((s) => s.panelTab);
-  if (!track) return <div className="playerbar wd-glass wd-glass--raised"><span className="muted">Pilih lagu untuk mulai memutar.</span></div>;
+  if (!track) return <div className="playerbar wd-glass"><span className="muted">Pilih lagu untuk mulai memutar.</span></div>;
   const video = isYoutube(track); // tanpa lirik; di desktop panel kanan selalu berisi video dan antrean
   const wide = matchMedia('(min-width:1101px)').matches;
   return (
-    <div className="playerbar wd-glass wd-glass--raised">
+    <div className="playerbar wd-glass">
       <button type="button" className="playerbar__now" onClick={() => navigate('/putar')} aria-label={`Buka pemutar: ${track.title}`}>
         <Art track={track} src={track.artwork} />
         <span className="wd-row__text"><span className="wd-row__title">{track.title}</span><span className="wd-row__meta">{artistLine(track)}</span></span>

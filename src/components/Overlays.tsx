@@ -101,7 +101,7 @@ export function InstallBanner() {
   const dismissed = useSettings((s) => s.bannerDismissed);
   if (dismissed || (!canPrompt && !iosHint)) return null;
   return (
-    <div className="banner wd-glass wd-glass--raised">
+    <div className="banner wd-glass">
       <Icon name="install" width={26} height={26} />
       <p>{canPrompt ? 'Pasang Warnada di HP' : 'Di Safari: ketuk Bagikan, lalu “Tambah ke Layar Utama”.'}</p>
       {canPrompt && <button type="button" className="wd-btn wd-btn--accent" onClick={install}>Pasang</button>}

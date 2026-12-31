@@ -52,7 +52,7 @@ function OfflineNotice({ compact }: { compact?: boolean }) {
     </div>
   );
   return (
-    <div className="banner wd-glass wd-glass--raised" role="status">
+    <div className="banner wd-glass" role="status">
       <Icon name="wifioff" width={24} height={24} />
       <p>{online ? 'Mode offline aktif.' : 'Kamu sedang offline.'} Hanya lagu yang sudah diunduh yang bisa diputar.</p>
       <Link to="/unduhan" className="wd-btn wd-btn--ghost">Unduhan</Link>
