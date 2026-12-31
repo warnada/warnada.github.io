@@ -16,7 +16,7 @@ vi.mock('./youtube', () => ({
 }));
 
 const ID = 'yt-aaaaaaaaaaa';
-const track = { id: ID, title: 'Lagu', artist: 'Kanal', album: 'YouTube', genre: 'pop', duration: 200, audio: '', lyrics: null, size: 0, source: 'youtube', fetchedAt: Date.now() };
+const track = { id: ID, title: 'Lagu', artist: 'Kanal', album: 'YouTube', genre: 'pop', duration: 200, audio: '', size: 0, source: 'youtube', fetchedAt: Date.now() };
 let page: { hidden: boolean; addEventListener: () => void };
 
 beforeEach(() => {

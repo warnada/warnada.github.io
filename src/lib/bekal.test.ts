@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bekalOrder, bekalView, favoriteSkies, MAX_MISSES, pickBekal, spokenDuration, stopReason, totalSeconds } from './bekal';
 import type { Genre, Track } from './types';
 
-const song = (id: string, genre: Genre, p: Partial<Track> = {}): Track => ({ id, title: id, artist: 'a', album: 'b', genre, duration: 240, audio: id, lyrics: null, size: 100, source: 'jamendo', ...p });
+const song = (id: string, genre: Genre, p: Partial<Track> = {}): Track => ({ id, title: id, artist: 'a', album: 'b', genre, duration: 240, audio: id, size: 100, source: 'jamendo', ...p });
 const ids = (l: Track[]) => l.map((t) => t.id);
 const none = { favorites: [], history: [], downloaded: new Set<string>() };
 

@@ -8,7 +8,7 @@ export interface SleepStatus { /** detik tersisa; null = panjang lagu belum dike
 /** Lama lagu mengecil sebelum berhenti. */
 export const FADE_SECONDS = 300;
 export const TRACK_FADE_SECONDS = 30;
-/** Lagu pendek (lagu demo sekitar 1 menit): mengecil paling lama sepertiga lagu. */
+/** Lagu pendek: mengecil paling lama sepertiga lagu. */
 const TRACK_FADE_MAX_PART = 1 / 3;
 
 export function sleepStatus(timer: SleepTimer, now: number, track: { time: number; duration: number }): SleepStatus {

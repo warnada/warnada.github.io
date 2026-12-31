@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { keepSet, mergeTracks } from './library';
+import { isRemovedId, keepSet, mergeTracks, shownStatus } from './library';
 import type { Track } from './types';
 
-const t = (id: string, source: Track['source'] = 'demo'): Track => ({ id, title: id, artist: 'a', album: 'b', genre: 'pop', duration: 1, audio: 'audio/x.mp3', lyrics: null, size: 1, source });
+const t = (id: string, source: Track['source'] = 'youtube'): Track => ({ id, title: id, artist: 'a', album: 'b', genre: 'pop', duration: 1, audio: 'audio/x.mp3', size: 1, source });
 
 describe('mergeTracks', () => {
   it('menambah yang baru, mempertahankan urutan, dan membuang duplikat id', () => {
     const out = mergeTracks([t('a'), t('b')], [t('b', 'jamendo'), t('c', 'jamendo')]);
     expect(out.map((x) => x.id)).toEqual(['a', 'b', 'c']);
-    expect(out[1].source).toBe('demo');
+    expect(out[1].source).toBe('youtube');
   });
   it('mengembalikan array yang sama bila tidak ada yang baru (hindari render ulang)', () => {
     const base = [t('a')];
@@ -25,6 +25,24 @@ describe('mergeTracks', () => {
     expect(mergeTracks(base, [{ ...t('a'), topicMood: 'hype' }])).toBe(base);
     expect(mergeTracks(base, [t('a')])).toBe(base);
   });
+});
+
+describe('isRemovedId', () => {
+  it('hanya lagu contoh lama, bukan Jamendo atau YouTube', () => {
+    expect(['rinai-senja', 'jm-1', 'yt-M7lc1UVf-VE', 'gula-gula'].filter(isRemovedId)).toEqual(['rinai-senja', 'gula-gula']);
+  });
+});
+
+describe('shownStatus', () => {
+  const s = (over: object) => shownStatus({ status: 'ready', empty: true, loadingRemote: false, remoteFailed: false, ...over });
+  it('koleksi kosong mengikuti keadaan Jamendo', () => {
+    expect(s({ loadingRemote: true })).toBe('loading');
+    expect(s({ remoteFailed: true })).toBe('error');
+    expect(s({ loadingRemote: true, remoteFailed: true })).toBe('loading');
+    expect(s({})).toBe('ready');
+  });
+  it('koleksi yang berisi tetap tampil walau Jamendo gagal', () => expect(s({ empty: false, remoteFailed: true })).toBe('ready'));
+  it('status koleksi sendiri didahulukan', () => { expect(s({ status: 'error', loadingRemote: true })).toBe('error'); expect(s({ status: 'idle' })).toBe('idle'); });
 });
 
 describe('keepSet', () => {

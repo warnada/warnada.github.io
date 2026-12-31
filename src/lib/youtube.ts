@@ -58,7 +58,7 @@ export function readYoutubeInput(input: string): YoutubeInput {
 export function youtubeTrack(videoId: string, title: string, artist: string, fetchedAt: number, duration = 0, topicMood?: Track['topicMood']): Track {
   return {
     id: YOUTUBE_ID_PREFIX + videoId, title, artist, album: 'YouTube', genre: 'pop', duration, size: 0,
-    audio: watchUrl(videoId), lyrics: null, source: 'youtube', downloadable: false, fetchedAt, ...(topicMood && { topicMood })
+    audio: watchUrl(videoId), source: 'youtube', downloadable: false, fetchedAt, ...(topicMood && { topicMood })
   };
 }
 

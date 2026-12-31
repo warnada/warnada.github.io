@@ -60,7 +60,7 @@ describe('data tersimpan', () => {
 describe('youtubeTracks', () => {
   it('hanya lagu YouTube, terbaru di depan, tanpa mengubah array asli', () => {
     const old = youtubeTrack('AAAAAAAAAAA', 'Lama', 'X', 1), fresh = youtubeTrack('BBBBBBBBBBB', 'Baru', 'X', 2);
-    const all = [old, { ...old, id: 'demo-1', source: 'demo' as const }, fresh];
+    const all = [old, { ...old, id: 'jm-1', source: 'jamendo' as const }, fresh];
     expect(youtubeTracks(all)).toEqual([fresh, old]);
     expect(all[0]).toBe(old);
   });

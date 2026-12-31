@@ -2,6 +2,7 @@ import type { Track } from '@/lib/types';
 import { cleanIds } from '@/lib/history';
 import { QUEUE_SAVED_MAX, queueWindow } from '@/lib/queue';
 import { parseSavedTracks } from '@/lib/saved';
+import { isRemovedId } from '@/lib/library';
 import { isYoutube, videoIdOf } from '@/lib/youtube';
 import { LICENSE_POLICY } from '@/config';
 
@@ -12,7 +13,7 @@ interface SavedQueue { ids: string[]; tracks: Track[] }
 function read(): SavedQueue {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { ids?: unknown; tracks?: unknown } | null;
-    return { ids: cleanIds(raw?.ids, QUEUE_SAVED_MAX), tracks: parseSavedTracks(raw?.tracks, LICENSE_POLICY) };
+    return { ids: cleanIds(raw?.ids, QUEUE_SAVED_MAX).filter((id) => !isRemovedId(id)), tracks: parseSavedTracks(raw?.tracks, LICENSE_POLICY) };
   } catch { return { ids: [], tracks: [] }; }
 }
 const write = (q: SavedQueue) => { try { localStorage.setItem(KEY, JSON.stringify(q)); } catch { /* penyimpanan penuh atau diblokir: antrean tidak diingat */ } };
@@ -30,7 +31,7 @@ export const queuedTrack = (id: string): Track | undefined => pool.get(id);
 
 export function saveQueue(queue: string[], currentId: string, find: (id: string) => Track | undefined): void {
   const ids = queueWindow(queue, currentId);
-  write({ ids, tracks: ids.flatMap((id) => { const t = find(id); return t && t.source !== 'demo' ? [t] : []; }) });
+  write({ ids, tracks: ids.flatMap((id) => { const t = find(id); return t ? [t] : []; }) });
 }
 
 /** Buang lagu YouTube dari antrean tersimpan (saat pengguna mencabut persetujuan). */

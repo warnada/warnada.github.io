@@ -45,9 +45,9 @@ npm test && npm run lint
 
 ## Integrasi Jamendo (musik nyata)
 
-Katalog demo digabung dengan lagu Creative Commons dari [Jamendo](https://devportal.jamendo.com): populer per genre saat aplikasi dibuka, dan pencarian langsung ke Jamendo di halaman Cari.
+Lagu di menu Warnada adalah lagu Creative Commons dari [Jamendo](https://devportal.jamendo.com): populer per genre saat aplikasi dibuka, dan pencarian langsung ke Jamendo di halaman Cari.
 
-- Atur `VITE_JAMENDO_CLIENT_ID` (lihat `.env.example`; lokal di `.env.local`). Kosong = hanya katalog demo.
+- Atur `VITE_JAMENDO_CLIENT_ID` (lihat `.env.example`; lokal di `.env.local`). Kosong = tanpa lagu Jamendo; YouTube tetap jalan.
 - Di CI, isi **Settings → Secrets and variables → Actions → Variables**: `JAMENDO_CLIENT_ID` dan (opsional) `JAMENDO_LICENSE_POLICY`.
 - `VITE_JAMENDO_LICENSE_POLICY`: `all` (bawaan; Warnada non-komersial, jadi lagu CC-NC ikut) atau `commercial` (membuang lagu NC). **Ganti ke `commercial` sebelum menambah iklan atau langganan.** Atribusi lisensi selalu ditampilkan.
 - Atribusi (penyedia + lisensi CC, tertaut) tampil di layar pemutar. Lagu yang melarang unduhan tidak bisa diunduh.
@@ -71,12 +71,6 @@ Katalog demo digabung dengan lagu Creative Commons dari [Jamendo](https://devpor
 - **Jendela mini** (`src/audio/mini.ts`, `MiniWindow`): Document Picture-in-Picture, hanya Chrome dan Edge desktop. Video dimuat ulang di `public/mini.html` karena YouTube menolak pemutar tanpa alamat asal (error 153), dan API-nya dimuat di jendela yang sama dengan pemutarnya. Chrome meminta satu klik di jendela mini sebelum videonya boleh bersuara (klik di halaman utama tidak dihitung); setelah itu lagu berikutnya jalan sendiri sampai jendelanya ditutup. Ukurannya 240x300; bila digeser sebagian keluar layar, judul dan tombol menyempit ke bagian yang masih terlihat (`src/lib/miniEdge.ts`).
 - Genre lagu YouTube tidak diketahui. Nilai `pop` hanya untuk warna, jadi pakai `hasGenre()` untuk filter genre. Langitnya dipilih dari id lagu (`weatherOf()`), sama di semua layar, dan hanya hiasan, jadi tidak ikut pilihan langit di Beranda (`moodOf()`).
 - Domain YouTube tercantum di CSP (`vite.config.ts`).
-
-## Katalog & audio demo
-
-`public/catalog.json` berisi 8 lagu demo (satu per genre). Audio **disintesis** oleh `scripts/generate-audio.mjs` dan liriknya karangan sendiri (`scripts/tracks.mjs`), sehingga bebas hak cipta. Jalankan `npm run gen:audio` untuk membuat ulang.
-
-Untuk katalog/backend sungguhan, cukup implementasikan `CatalogSource` di `src/lib/catalog.ts` (mis. REST); UI tidak perlu berubah.
 
 ## Deploy
 

@@ -38,6 +38,8 @@ describe('cleanText', () => {
 describe('langit dan kalimat', () => {
   it('langit mengikuti sumber lagu', () => {
     expect(letterWeather(letter())).toBe('rain');
+    expect(letterSource(letter())).toBe('removed');
+    expect(letterSource(letter({ trackId: 'jm-1' }))).toBe('jamendo');
     const yt = letter({ trackId: 'yt-M7lc1UVf-VE', genre: 'pop' });
     expect(letterSource(yt)).toBe('youtube');
     expect(letterWeather(yt)).toBe(weatherOf({ id: yt.trackId, genre: 'pop', source: 'youtube' }));

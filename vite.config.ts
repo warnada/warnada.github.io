@@ -21,7 +21,7 @@ export default defineConfig({
       filename: 'sw.ts',
       registerType: 'prompt',
       injectRegister: false,
-      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'], globIgnores: ['**/audio/**', '**/lyrics/**', '**/catalog.json'] },
+      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'] },
       manifest: {
         id: '/',
         name: 'Warnada',

@@ -2,7 +2,6 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { Link, useSearchParams } from 'react-router-dom';
 import { GENRES, GENRE_LABEL, type Genre, type Track } from '@/lib/types';
 import { formatSize } from '@/lib/format';
-import { loadLyrics } from '@/lib/catalog';
 import { cacheSupported, canDownload, storageEstimate } from '@/lib/offline';
 import { canPlay, playTrack, toggle, usePlayer } from '@/audio/engine';
 import { useOnline } from '@/audio/hooks';
@@ -12,12 +11,12 @@ import { useSession } from '@/store/session';
 import { askYoutube, closeYoutubeSheet, useUi, type LibraryFilter } from '@/store/ui';
 import { FOCUS_SEARCH_EVENT, matchTrack, readGenre, readSource, shouldAutofocus, withTerm, type SearchSource } from '@/lib/search';
 import { holdHiddenPanes } from '@/lib/paneHold';
-import { hasGenre } from '@/lib/library';
+import { hasGenre, shownStatus } from '@/lib/library';
 import { isYoutube } from '@/lib/youtube';
 import { searchableTerm } from '@/lib/youtubeApi';
 import { greetingFor, quickPicks } from '@/lib/home';
 import { useSettings } from '@/store/settings';
-import { Chip, Highlight, Skeleton, SongRow, Switch } from '@/components/parts';
+import { Chip, Skeleton, SongRow, Switch } from '@/components/parts';
 import { Wada } from '@/components/Wada';
 import { PageSky, SkyMini, SkyOrb, TimedSky } from '@/components/Sky';
 import { SKY, weatherFor, type Weather } from '@/lib/sky';
@@ -61,7 +60,8 @@ function OfflineNotice({ compact }: { compact?: boolean }) {
   );
 }
 function useTracks() {
-  const tracks = useLibrary((s) => s.tracks); const status = useLibrary((s) => s.status);
+  const tracks = useLibrary((s) => s.tracks);
+  const status = useLibrary((s) => shownStatus({ status: s.status, empty: !s.tracks.length, loadingRemote: s.loadingRemote, remoteFailed: s.remoteFailed }));
   return useMemo(() => ({ tracks, status }), [tracks, status]);
 }
 /** Untuk halaman berdaftar panjang: baris baru dirender di sela-sela, tidak menahan ketukan. Status ikut ditunda supaya daftar kosong tidak sempat tampil. */
@@ -78,7 +78,7 @@ function useDeferredTracks() {
 }
 export function Loading({ status }: { status: string }) {
   if (status === 'error') return (
-    <div className="empty" role="alert"><h2>Katalog belum bisa dimuat</h2><p>Cek koneksimu, lalu coba lagi.</p>
+    <div className="empty" role="alert"><h2>Lagu belum bisa dimuat</h2><p>Cek koneksimu, lalu coba lagi.</p>
       <button type="button" className="wd-btn wd-btn--accent" onClick={() => void useLibrary.getState().retry()}>Coba lagi</button></div>
   );
   if (status !== 'ready') return <Skeleton />;
@@ -127,7 +127,7 @@ export function Home() {
   return (
     <div className="page home">
       <Loading status={status} />
-      {status === 'ready' && !hero && <Empty title="Belum ada lagu">Katalog masih kosong.</Empty>}
+      {status === 'ready' && !hero && <Empty title="Belum ada lagu">Cari lagu di menu Cari untuk mulai mendengarkan.</Empty>}
       {!hero && status !== 'ready' && (
         <header className="home__hello">
           <Wada size={64} mood="happy" />
@@ -304,13 +304,6 @@ export function Search({ active = true }: { active?: boolean }) {
     return () => clearTimeout(timer);
   }, [q, setParams, active, youtube]);
 
-  const [lyr, setLyr] = useState<Record<string, string[]>>({});
-  useEffect(() => { // muat lirik sekali untuk pencarian berbasis lirik
-    if (!tracks.length) return;
-    void Promise.all(tracks.map((t) => loadLyrics(t).then((l) => [t.id, l.map((x) => x.text)] as const).catch(() => [t.id, []] as const)))
-      .then((e) => setLyr(Object.fromEntries(e)));
-  }, [tracks]);
-
   const [remote, setRemote] = useState<'idle' | 'loading' | 'error'>('idle');
   const [found, setFound] = useState<{ key: string; ids: Set<string> }>({ key: '', ids: new Set() });
   useEffect(() => { // pencarian katalog Jamendo (debounce + batal saat mengetik lagi)
@@ -328,22 +321,20 @@ export function Search({ active = true }: { active?: boolean }) {
 
   // Satu potret yang menyusul di belakang ketikan: kolom dan filter langsung merespons, isi halaman dirender di sela-sela.
   // Semua masukan ditunda bersama supaya kata, hasil, dan status selalu cocok satu sama lain.
-  const live = useMemo(() => ({ q, term, key, genre, tracks, status, lyr, found, remote }), [q, term, key, genre, tracks, status, lyr, found, remote]);
+  const live = useMemo(() => ({ q, term, key, genre, tracks, status, found, remote }), [q, term, key, genre, tracks, status, found, remote]);
   const view = useDeferredValue(live);
   const inGenre = useMemo(() => { const g = view.genre; return g ? view.tracks.filter((t) => hasGenre(t, g)) : view.tracks; }, [view.tracks, view.genre]);
   const genreQueue = useMemo(() => ids(inGenre), [inGenre]);
-  const results = useMemo(() => !view.term ? [] : inGenre.flatMap((t) => {
-    const m = matchTrack(t, view.term, view.lyr[t.id] ?? []);
-    if (m) return [{ t, line: m.kind === 'lyric' ? m.line : undefined }];
-    return t.source === 'jamendo' && view.found.key === view.key && view.found.ids.has(t.id) ? [{ t, line: undefined }] : [];
-  }), [view.term, inGenre, view.lyr, view.found, view.key]);
-  const resultQueue = useMemo(() => results.map((r) => r.t.id), [results]);
+  const results = useMemo(() => !view.term ? [] : inGenre.filter((t) =>
+    matchTrack(t, view.term) || (t.source === 'jamendo' && view.found.key === view.key && view.found.ids.has(t.id))),
+  [view.term, inGenre, view.found, view.key]);
+  const resultQueue = useMemo(() => ids(results), [results]);
 
   const ready = view.status === 'ready' && !youtube; // isi mode Warnada
   const online = useOnline();
   const offlineMode = useSettings((s) => s.offlineMode);
   const youtubeTerm = canBrowseYoutube && online && !offlineMode ? searchableTerm(view.q) : null; // null = tanpa tombol "Cari di YouTube"
-  const skyWeather = weatherFor(genre ?? results[0]?.t.genre ?? 'lofi');
+  const skyWeather = weatherFor(genre ?? results[0]?.genre ?? 'lofi');
   const submit = (e: React.FormEvent) => { e.preventDefault(); addRecentSearch(q); inputRef.current?.blur(); };
   const onKeyDown = (e: React.KeyboardEvent) => { if (e.key === 'Escape') { if (q) setQ(''); else inputRef.current?.blur(); } };
   const pickRecent = (t: string) => { setQ(t); inputRef.current?.focus(); };
@@ -370,7 +361,7 @@ export function Search({ active = true }: { active?: boolean }) {
 
   return (
     <div className="page search" data-source={youtube ? 'youtube' : 'warnada'}>
-      {!searching && <PageSky weather={skyWeather} title={youtube ? 'Mau dengar apa?' : 'Cari di langit'} sub={!youtube ? 'Judul, artis, atau potongan lirik' : canBrowseYoutube ? undefined : 'Putar lagu dari link YouTube'} />}
+      {!searching && <PageSky weather={skyWeather} title={youtube ? 'Mau dengar apa?' : 'Cari di langit'} sub={!youtube ? 'Ketik judul atau nama artis' : canBrowseYoutube ? undefined : 'Putar lagu dari link YouTube'} />}
       {!searching && <div className="seg search__source" role="group" aria-label="Sumber lagu">
         <button type="button" aria-pressed={!youtube} onClick={() => setSource('warnada')}>Warnada</button>
         <button type="button" aria-pressed={youtube} onClick={() => setSource('youtube')}><YoutubeMark />YouTube</button>
@@ -379,7 +370,7 @@ export function Search({ active = true }: { active?: boolean }) {
       {!youtube && <div className="searchhead">
         <form role="search" onSubmit={submit}>
           <label className="wd-search"><Icon name="search" width={20} height={20} />
-            <input ref={inputRef} type="search" enterKeyHint="search" autoComplete="off" aria-label="Cari lagu, artis, atau lirik" placeholder="Lagu, artis, atau potongan lirik" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown} />
+            <input ref={inputRef} type="search" enterKeyHint="search" autoComplete="off" aria-label="Cari lagu atau artis" placeholder="Judul lagu atau artis" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown} />
             {q && <button type="button" className="icon-btn search-clear" aria-label="Hapus pencarian" onClick={() => { setQ(''); inputRef.current?.focus(); }}><Icon name="close" width={18} height={18} /></button>}</label>
         </form>
         <div className="chips" role="group" aria-label="Filter genre">
@@ -406,7 +397,6 @@ export function Search({ active = true }: { active?: boolean }) {
             <div className="genre-grid">{GENRES.map((g) => (
               <button key={g} type="button" className="tile" data-genre={g} onClick={() => setGenre(g)}><SkyMini weather={weatherFor(g)} /><span className="tile__label" style={{ color: SKY[weatherFor(g)].ink }}>{GENRE_LABEL[g]}<small>{SKY[weatherFor(g)].title} · {counts[g]} lagu</small></span></button>))}</div>
           </section>
-          <p className="search__hint"><Wada size={44} mood="sing" />Ingat liriknya, lupa judulnya? Ketik potongan liriknya di kolom atas.</p>
         </>
       )}
 
@@ -430,9 +420,7 @@ export function Search({ active = true }: { active?: boolean }) {
           </p>
           {!!results.length && youtubeTerm && <button type="button" className="wd-btn wd-btn--ghost search__yt" onClick={() => openOnYoutube(youtubeTerm)}><YoutubeMark /><span>Cari “<b>{youtubeTerm}</b>” di YouTube</span></button>}
           {!!results.length && (
-            <div className="list list--grid" onClickCapture={() => addRecentSearch(q)}>{results.map(({ t, line }) => (
-              <div key={t.id}><SongRow track={t} queue={resultQueue} highlight={view.q} />
-                {line && <p className="snippet"><Icon name="mic" width={14} height={14} />“<Highlight text={line} term={view.q} />”</p>}</div>))}</div>
+            <div className="list list--grid" onClickCapture={() => addRecentSearch(q)}>{results.map((t) => <SongRow key={t.id} track={t} queue={resultQueue} highlight={view.q} />)}</div>
           )}
           {!results.length && view.remote !== 'loading' && (
             <div className="empty search__empty">

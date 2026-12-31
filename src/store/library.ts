@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import type { Track } from '@/lib/types';
-import { staticCatalog } from '@/lib/catalog';
-import { keepSet, mergeTracks } from '@/lib/library';
+import { isRemovedId, keepSet, mergeTracks, type LibraryStatus } from '@/lib/library';
 import { audioKey, canDownload, downloadTrack, listCachedAudio, removeTrack } from '@/lib/offline';
 import { downloadErrorMessage } from '@/lib/downloadError';
 import { createJamendoSource } from '@/lib/jamendo';
@@ -25,9 +24,11 @@ export const jamendo = JAMENDO_CLIENT_ID ? createJamendoSource(JAMENDO_CLIENT_ID
 
 interface LibraryState {
   tracks: Track[];
-  status: 'idle' | 'loading' | 'ready' | 'error';
+  status: LibraryStatus;
   /** true selama lagu Jamendo masih dimuat di belakang layar */
   loadingRemote: boolean;
+  /** true bila Jamendo tidak memberi lagu sama sekali (biasanya karena koneksi) */
+  remoteFailed: boolean;
   cachedKeys: Set<string>;
   downloaded: Set<string>;
   busy: Set<string>;
@@ -44,8 +45,12 @@ interface LibraryState {
 const downloadedIds = (tracks: Track[], keys: Set<string>) => new Set(tracks.filter((t) => keys.has(audioKey(t))).map((t) => t.id));
 
 export const useLibrary = create<LibraryState>((set, get) => ({
-  tracks: [], status: 'idle', loadingRemote: false, cachedKeys: new Set(), downloaded: new Set(), busy: new Set(),
-  async retry() { set({ status: 'idle' }); await get().load(); },
+  tracks: [], status: 'idle', loadingRemote: false, remoteFailed: false, cachedKeys: new Set(), downloaded: new Set(), busy: new Set(),
+  async retry() {
+    if (get().status === 'ready') return loadFeatured();
+    set({ status: 'idle' });
+    await get().load();
+  },
   addTracks(incoming) {
     set((s) => {
       const tracks = mergeTracks(s.tracks, incoming);
@@ -56,22 +61,16 @@ export const useLibrary = create<LibraryState>((set, get) => ({
     if (get().status === 'loading' || get().status === 'ready') return;
     set({ status: 'loading' });
     try {
-      const [catalog, cachedKeys] = await Promise.all([staticCatalog.tracks(), listCachedAudio()]);
-      const tracks = mergeTracks(catalog, readSavedTracks());
-      set({ tracks, cachedKeys, downloaded: downloadedIds(tracks, cachedKeys), status: 'ready' });
+      const cachedKeys = await listCachedAudio();
+      forgetRemovedTracks();
+      const tracks = readSavedTracks();
+      set({ tracks, cachedKeys, downloaded: downloadedIds(tracks, cachedKeys), status: 'ready', loadingRemote: !!jamendo });
     } catch {
       set({ status: 'error' });
       return;
     }
     void refreshYoutube();
-    if (!jamendo) return;
-    set({ loadingRemote: true });
-    try {
-      const featured = await jamendo.featured(FEATURED_PER_GENRE);
-      set((s) => ({ tracks: adoptGenres(s.tracks, featured) }));
-      get().addTracks(featured);
-    } catch { /* katalog demo tetap jalan */ }
-    finally { set({ loadingRemote: false }); }
+    await loadFeatured();
   },
   async save(t, signal) {
     const flag = (on: boolean) => set((s) => { const busy = new Set(s.busy); if (on) busy.add(t.id); else busy.delete(t.id); return { busy }; });
@@ -106,6 +105,25 @@ export const useLibrary = create<LibraryState>((set, get) => ({
     usePlaylists.getState().forget(fromYoutube);
   }
 }));
+
+/** Lagu populer Jamendo. Dipanggil lagi lewat tombol "Coba lagi" bila gagal. */
+async function loadFeatured() {
+  if (!jamendo) return;
+  useLibrary.setState({ loadingRemote: true, remoteFailed: false });
+  const featured = await jamendo.featured(FEATURED_PER_GENRE).catch(() => []);
+  if (featured.length) {
+    useLibrary.setState((s) => ({ tracks: adoptGenres(s.tracks, featured) }));
+    useLibrary.getState().addTracks(featured);
+  }
+  useLibrary.setState({ loadingRemote: false, remoteFailed: !featured.length });
+}
+
+/** Bersihkan jejak lagu contoh lama dari favorit, riwayat, dan playlist, supaya jumlah lagunya cocok dengan isinya. */
+function forgetRemovedTracks() {
+  const { favorites, history, last, forget } = useSession.getState();
+  if ([...favorites, ...history, ...(last ? [last.id] : [])].some(isRemovedId)) forget(isRemovedId);
+  if (playlistIds().some(isRemovedId)) usePlaylists.getState().forget(isRemovedId);
+}
 
 const playlistIds = () => usePlaylists.getState().lists.flatMap((p) => p.ids);
 

@@ -4,7 +4,7 @@ import { WEATHERS } from './sky';
 import { GENRES, type Track } from './types';
 import { youtubeTrack } from './youtube';
 
-const t = (genre: Track['genre']): Track => ({ id: genre, title: genre, artist: 'a', album: 'b', genre, duration: 1, audio: 'x', lyrics: null, size: 1, source: 'demo' });
+const t = (genre: Track['genre']): Track => ({ id: genre, title: genre, artist: 'a', album: 'b', genre, duration: 1, audio: 'x', size: 1, source: 'jamendo' });
 
 describe('MOODS', () => {
   it('tiap langit punya tepat satu suasana', () => {

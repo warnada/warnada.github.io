@@ -3,28 +3,24 @@ import { RECENT_MAX, matchTrack, pushRecent, readGenre, readSource, shouldAutofo
 import type { Track } from './types';
 import { youtubeTrack } from './youtube';
 
-const track: Track = { id: 'a', title: 'Rinai Senja', artist: 'Sore Pelan', album: 'Hujan di Jendela', genre: 'jazz', duration: 1, audio: 'x', lyrics: null, size: 1, source: 'demo' };
+const track: Track = { id: 'a', title: 'Rinai Senja', artist: 'Sore Pelan', album: 'Hujan di Jendela', genre: 'jazz', duration: 1, audio: 'x', size: 1, source: 'jamendo' };
 
 describe('matchTrack', () => {
   it('cocok pada judul, artis, album (tanpa peduli huruf besar)', () => {
-    expect(matchTrack(track, 'rinai', [])).toEqual({ kind: 'meta' });
-    expect(matchTrack(track, 'PELAN', [])).toEqual({ kind: 'meta' });
-    expect(matchTrack(track, 'hujan', [])).toEqual({ kind: 'meta' });
+    expect(matchTrack(track, 'rinai')).toBe(true);
+    expect(matchTrack(track, 'PELAN')).toBe(true);
+    expect(matchTrack(track, 'hujan')).toBe(true);
   });
-  it('cocok pada nama genre', () => expect(matchTrack(track, 'jazz', [])).toEqual({ kind: 'meta' }));
+  it('cocok pada nama genre', () => expect(matchTrack(track, 'jazz')).toBe(true));
   it('lagu YouTube tidak cocok lewat genre pengganti, tetapi cocok pada judul dan "youtube"', () => {
     const video = youtubeTrack('M7lc1UVf-VE', 'Dan', 'Sheila On 7', 1);
-    expect(matchTrack(video, 'pop', [])).toBeNull();
-    expect(matchTrack(video, 'dan', [])).toEqual({ kind: 'meta' });
-    expect(matchTrack(video, 'youtube', [])).toEqual({ kind: 'meta' });
+    expect(matchTrack(video, 'pop')).toBe(false);
+    expect(matchTrack(video, 'dan')).toBe(true);
+    expect(matchTrack(video, 'youtube')).toBe(true);
   });
-  it('cocok pada lirik dan mengembalikan barisnya', () => {
-    expect(matchTrack(track, 'kopi', ['Kopi hangat menemani'])).toEqual({ kind: 'lyric', line: 'Kopi hangat menemani' });
-  });
-  it('meta didahulukan dari lirik', () => expect(matchTrack(track, 'rinai', ['rinai turun'])).toEqual({ kind: 'meta' }));
   it('tidak cocok / kata kosong', () => {
-    expect(matchTrack(track, 'zzz', ['abc'])).toBeNull();
-    expect(matchTrack(track, '   ', [])).toBeNull();
+    expect(matchTrack(track, 'zzz')).toBe(false);
+    expect(matchTrack(track, '   ')).toBe(false);
   });
 });
 

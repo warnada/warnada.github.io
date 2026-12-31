@@ -39,7 +39,7 @@ describe('isTrustedMediaUrl', () => {
 describe('parseJamendoTracks', () => {
   it('memetakan bidang ke Track dengan id berprefiks dan atribusi', () => {
     const [t] = parseJamendoTracks(ok([item()]), { genre: 'jazz', policy: 'commercial' });
-    expect(t).toMatchObject({ id: 'jm-1234', title: 'Lagu A', artist: 'Artis A', album: 'Album A', genre: 'jazz', duration: 201, source: 'jamendo', lyrics: null });
+    expect(t).toMatchObject({ id: 'jm-1234', title: 'Lagu A', artist: 'Artis A', album: 'Album A', genre: 'jazz', duration: 201, source: 'jamendo' });
     expect(t.license).toEqual({ label: 'CC BY 3.0', url: 'https://creativecommons.org/licenses/by/3.0/' });
     expect(t.audio).toMatch(/^https:\/\/prod-1\.storage\.jamendo\.com/);
   });

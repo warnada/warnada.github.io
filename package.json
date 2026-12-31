@@ -10,7 +10,6 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "gen:audio": "node scripts/generate-audio.mjs",
     "gen:icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
@@ -29,7 +28,6 @@
     "@vitejs/plugin-react": "^6.1.1",
     "eslint": "^10.11.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "lamejs": "^1.2.1",
     "playwright-core": "^1.63.0",
     "sharp": "^0.35.5",
     "typescript": "^6.0.3",

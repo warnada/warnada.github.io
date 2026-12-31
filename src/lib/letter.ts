@@ -18,14 +18,15 @@ const HASH_MAX = 4000;
 const MARK = 'langit';
 const VERSION = '1';
 const JAMENDO_ID = /^jm-\d{1,12}$/;
-const DEMO_ID = /^(?!jm-|yt-)[a-z0-9-]{1,64}$/;
+/** Lagu contoh bawaan versi lama: suratnya masih sah, tetapi lagunya sudah tidak ada. */
+const REMOVED_ID = /^(?!jm-|yt-)[a-z0-9-]{1,64}$/;
 /** Karakter kontrol dan pembalik arah tulisan: bisa menyamarkan isi pesan. */
 // eslint-disable-next-line no-control-regex
 const UNSAFE = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u2028-\u202e\u2066-\u2069]+/g;
 
-export type LetterSource = Track['source'];
+export type LetterSource = Track['source'] | 'removed';
 const sourceOf = (id: string): LetterSource | null =>
-  id.startsWith(YOUTUBE_ID_PREFIX) ? (videoIdOf(id) ? 'youtube' : null) : JAMENDO_ID.test(id) ? 'jamendo' : DEMO_ID.test(id) ? 'demo' : null;
+  id.startsWith(YOUTUBE_ID_PREFIX) ? (videoIdOf(id) ? 'youtube' : null) : JAMENDO_ID.test(id) ? 'jamendo' : REMOVED_ID.test(id) ? 'removed' : null;
 
 export function cleanText(v: string, max: number): string {
   return [...v.replace(UNSAFE, ' ').replace(/\s+/g, ' ').trim()].slice(0, max).join('').trim();
@@ -53,9 +54,9 @@ export function parseLetter(hash: string): Letter | null {
   return { trackId, genre, from: cleanText(q.get('dari') ?? '', FROM_MAX), message: cleanText(q.get('pesan') ?? '', MESSAGE_MAX) };
 }
 
-export const letterSource = (l: Letter): LetterSource => sourceOf(l.trackId) ?? 'demo';
+export const letterSource = (l: Letter): LetterSource => sourceOf(l.trackId) ?? 'removed';
 /** Langit yang dilihat pengirim. Bisa dihitung sebelum data lagunya datang. */
-export const letterWeather = (l: Letter): Weather => weatherOf({ id: l.trackId, genre: l.genre, source: letterSource(l) });
+export const letterWeather = (l: Letter): Weather => weatherOf({ id: l.trackId, genre: l.genre, source: letterSource(l) === 'youtube' ? 'youtube' : 'jamendo' });
 
 const skyName = (w: Weather) => `langit ${SKY[w].label.toLowerCase()}`;
 export const senderLine = (l: Letter): string => `${l.from || 'Seseorang'} mengirim ${skyName(letterWeather(l))}`;

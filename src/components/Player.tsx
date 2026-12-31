@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { type LyricLine } from '@/lib/lrc';
 import type { Track } from '@/lib/types';
 import { isYoutube } from '@/lib/youtube';
-import { loadLyrics } from '@/lib/catalog';
 import { formatTime } from '@/lib/format';
 import { cycleRepeat, currentTrack, moveQueueItem, next, playTrack, prev, removeQueueItem, seek, toggle, toggleShuffle, trackById, usePlayer } from '@/audio/engine';
 import { useLyricIndex, useTime } from '@/audio/hooks';
@@ -70,21 +69,13 @@ export function Transport({ big = false }: { big?: boolean }) {
   );
 }
 
-/** Lirik lagu yang sedang diputar: null = memuat, [] = tidak ada. */
-function useLyricLines(): LyricLine[] | null {
-  const track = useCurrent();
-  const [data, setData] = useState<{ id: string; lines: LyricLine[] } | null>(null);
-  useEffect(() => {
-    if (!track) return;
-    let ok = true;
-    loadLyrics(track).then((l) => ok && setData({ id: track.id, lines: l })).catch(() => ok && setData({ id: track.id, lines: [] }));
-    return () => { ok = false; };
-  }, [track]);
-  return data && data.id === track?.id ? data.lines : null;
-}
+/** Jamendo tidak menyediakan lirik. */
+const NO_LINES: LyricLine[] = [];
 
-export function Lyrics({ className = '' }: { className?: string }) {
-  const lines = useLyricLines();
+/** lines: null = memuat, [] = tidak ada. */
+interface LyricsProps { lines?: LyricLine[] | null }
+
+export function Lyrics({ lines = NO_LINES }: LyricsProps) {
   const idx = useLyricIndex(lines);
   const box = useRef<HTMLDivElement>(null);
 
@@ -97,7 +88,7 @@ export function Lyrics({ className = '' }: { className?: string }) {
   }, [idx, lines]);
 
   return (
-    <div ref={box} className={`full__lyrics ${className}`} aria-label="Lirik" tabIndex={0}>
+    <div ref={box} className="full__lyrics" aria-label="Lirik" tabIndex={0}>
       <div className="wd-lyrics">
         {lines === null ? <p className="none">Memuat lirik…</p>
           : !lines.length ? <p className="none">Lagu ini belum punya lirik tersinkron.</p>
@@ -110,8 +101,7 @@ export function Lyrics({ className = '' }: { className?: string }) {
 }
 
 /** Lirik sebagai awan: baris yang sedang dinyanyikan berupa awan besar, baris sebelum dan sesudahnya awan kecil. Ketuk untuk lompat. */
-export function CloudLyrics() {
-  const lines = useLyricLines();
+export function CloudLyrics({ lines = NO_LINES }: LyricsProps) {
   const idx = useLyricIndex(lines);
   if (lines === null) return <p className="clouds__none">Memuat lirik…</p>;
   if (!lines.length) return <p className="clouds__none">Lagu ini belum punya lirik tersinkron.</p>;

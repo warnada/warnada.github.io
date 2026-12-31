@@ -159,7 +159,7 @@ function AddTracks({ playlist }: { playlist: Playlist }) {
   const [first] = useState(() => { const { favorites, history } = useSession.getState(); return [...favorites, ...history]; }); // dibekukan: urutan tidak berubah saat lagu berganti
   const [q, setQ] = useState('');
   const ordered = useMemo(() => suggestOrder(tracks, first), [tracks, first]);
-  const found = useMemo(() => (q.trim() ? ordered.filter((t) => matchTrack(t, q, [])) : ordered), [ordered, q]);
+  const found = useMemo(() => (q.trim() ? ordered.filter((t) => matchTrack(t, q)) : ordered), [ordered, q]);
   const inside = useMemo(() => new Set(playlist.ids), [playlist.ids]);
   const full = isFull(playlist);
   const note = full ? `Playlist penuh (${PLAYLIST_TRACKS_MAX} lagu)` : !found.length ? 'Tidak ada lagu yang cocok' : found.length > ADD_ROWS_MAX ? `${ADD_ROWS_MAX} dari ${found.length} lagu, saring untuk lainnya` : `${found.length} lagu`;

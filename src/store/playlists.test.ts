@@ -1,11 +1,10 @@
-import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/config', () => ({ YOUTUBE_API_KEY: '', JAMENDO_CLIENT_ID: '', LICENSE_POLICY: 'all' }));
 const DAY = 86_400_000;
 const YT = 'yt-aaaaaaaaaaa', YT2 = 'yt-bbbbbbbbbbb';
-const yt = (id: string, fetchedAt = Date.now()) => ({ id, title: `Lagu ${id[3]}`, artist: 'Kanal', album: 'YouTube', genre: 'pop', duration: 200, audio: '', lyrics: null, size: 0, source: 'youtube', fetchedAt });
-const jm = { id: 'jm-1', title: 'Satu', artist: 'Band', album: 'Album', genre: 'pop', duration: 100, audio: 'https://prod-1.storage.jamendo.com/?trackid=1', lyrics: null, size: 5, source: 'jamendo', license: { label: 'CC BY', url: 'https://creativecommons.org/licenses/by/3.0/' }, downloadable: true };
+const yt = (id: string, fetchedAt = Date.now()) => ({ id, title: `Lagu ${id[3]}`, artist: 'Kanal', album: 'YouTube', genre: 'pop', duration: 200, audio: '', size: 0, source: 'youtube', fetchedAt });
+const jm = { id: 'jm-1', title: 'Satu', artist: 'Band', album: 'Album', genre: 'pop', duration: 100, audio: 'https://prod-1.storage.jamendo.com/?trackid=1', size: 5, source: 'jamendo', license: { label: 'CC BY', url: 'https://creativecommons.org/licenses/by/3.0/' }, downloadable: true };
 
 let data: Map<string, string>;
 let listeners: ((e: { key: string | null }) => void)[];
@@ -21,7 +20,7 @@ beforeEach(() => {
   listeners = [];
   vi.stubGlobal('addEventListener', (type: string, run: (e: { key: string | null }) => void) => { if (type === 'storage') listeners.push(run); });
   vi.stubGlobal('caches', { open: async () => ({ keys: async () => [] }) });
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(readFileSync('public/catalog.json'))));
+  vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('tidak boleh ada permintaan jaringan'); }));
   vi.resetModules();
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -62,19 +61,19 @@ describe('playlist tersimpan', () => {
     data.set('warnada:playlists', JSON.stringify({ state: { lists: [{ id, name: 'Malam', ids: [YT] }] }, version: 1 }));
     listeners.forEach((run) => run({ key: 'warnada:playlists' }));
     expect(library.getState().tracks.map((t) => t.id)).toContain(YT);
-    lists.getState().add(id, 'demo-1');
-    expect(stored('warnada:playlists').state.lists[0].ids).toEqual([YT, 'demo-1']);
+    lists.getState().add(id, 'jm-2');
+    expect(stored('warnada:playlists').state.lists[0].ids).toEqual([YT, 'jm-2']);
     expect(stored('warnada:saved-tracks').map((t: { id: string }) => t.id)).toEqual([YT]);
   });
   it('mencabut izin YouTube membuang lagunya dari playlist dan antrean, playlistnya tetap ada', async () => {
-    data.set('warnada:queue', JSON.stringify({ ids: ['demo-1', YT, 'jm-1'], tracks: [yt(YT), jm] }));
+    data.set('warnada:queue', JSON.stringify({ ids: ['jm-2', YT, 'jm-1'], tracks: [yt(YT), jm] }));
     const { lists, library, queue } = await open();
     library.getState().addTracks([yt(YT)] as never);
-    lists.getState().create('Campur', ['demo-1', YT]);
+    lists.getState().create('Campur', ['jm-2', YT]);
     expect(queue.queuedTrack(YT)).toBeTruthy();
     library.getState().forgetYoutube();
-    expect(lists.getState().lists[0].ids).toEqual(['demo-1']);
-    expect(queue.lastQueue()).toEqual(['demo-1', 'jm-1']);
+    expect(lists.getState().lists[0].ids).toEqual(['jm-2']);
+    expect(queue.lastQueue()).toEqual(['jm-2', 'jm-1']);
     expect(queue.queuedTrack(YT)).toBeUndefined();
     expect(queue.queuedTrack('jm-1')).toBeTruthy();
     for (const key of data.keys()) expect(data.get(key), key).not.toContain('aaaaaaaaaaa');
@@ -96,10 +95,26 @@ describe('antrean tersimpan', () => {
     data.set('warnada:queue', '{"ids":5,"tracks":{"a":1}}');
     expect((await import('./queue')).lastQueue()).toEqual([]);
   });
-  it('data lagu demo tidak ikut disimpan, yang lain ikut', async () => {
+  it('data lagu yang masih dikenal ikut disimpan', async () => {
     const queue = await import('./queue');
-    const all = new Map<string, unknown>([['demo-1', { id: 'demo-1', source: 'demo' }], ['jm-1', jm]]);
-    queue.saveQueue(['demo-1', 'jm-1', 'hilang'], 'jm-1', (id) => all.get(id) as never);
-    expect(stored('warnada:queue')).toEqual({ ids: ['demo-1', 'jm-1', 'hilang'], tracks: [jm] });
+    queue.saveQueue(['jm-1', 'jm-404'], 'jm-1', (id) => (id === 'jm-1' ? jm : undefined) as never);
+    expect(stored('warnada:queue')).toEqual({ ids: ['jm-1', 'jm-404'], tracks: [jm] });
+  });
+});
+
+describe('lagu contoh versi lama', () => {
+  it('dibuang dari favorit, riwayat, lagu terakhir, playlist, dan antrean; lagu lain tetap', async () => {
+    data.set('warnada:session', JSON.stringify({ state: { favorites: ['rinai-senja', 'jm-1'], history: ['gula-gula', 'jm-1'], recentSearches: ['hujan'], last: { id: 'rinai-senja', position: 9 } }, version: 1 }));
+    data.set('warnada:playlists', JSON.stringify({ state: { lists: [{ id: 'p1', name: 'Campur', ids: ['rinai-senja', 'jm-1'] }] }, version: 1 }));
+    data.set('warnada:queue', JSON.stringify({ ids: ['rinai-senja', 'jm-1'], tracks: [jm] }));
+    data.set('warnada:saved-tracks', JSON.stringify([jm]));
+    const { lists, library, queue } = await open();
+    const { useSession } = await import('./session');
+    const s = useSession.getState();
+    expect([s.favorites, s.history, s.recentSearches, s.last]).toEqual([['jm-1'], ['jm-1'], ['hujan'], null]);
+    expect(lists.getState().lists).toEqual([{ id: 'p1', name: 'Campur', ids: ['jm-1'] }]);
+    expect(queue.lastQueue()).toEqual(['jm-1']);
+    expect(library.getState().tracks.map((t) => t.id)).toEqual(['jm-1']);
+    expect(stored('warnada:saved-tracks').map((t: { id: string }) => t.id)).toEqual(['jm-1']);
   });
 });

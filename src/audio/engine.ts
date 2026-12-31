@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Track } from '@/lib/types';
-import { assetUrl, mediaUrl } from '@/lib/catalog';
+import { assetUrl, mediaUrl } from '@/lib/media';
 import { appendLast, insertNext, pickNext, QUEUE_SAVED_MAX, removeFromQueue, type Repeat } from '@/lib/queue';
 import { moveTo } from '@/lib/playlists';
 import { useLibrary } from '@/store/library';
