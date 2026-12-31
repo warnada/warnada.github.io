@@ -33,6 +33,14 @@ export function pickNext(ctx: QueueContext, dir: 1 | -1): QueueDecision {
   return { type: 'play', id: playable[(i + dir + playable.length) % playable.length] };
 }
 
+/** Lagu sesudah yang sedang diputar, berurutan. Saat acak hanya yang dari "Putar berikutnya" yang sudah pasti. */
+export function upcoming({ queue, currentId, shuffle, repeat, upNext }: Pick<QueueContext, 'queue' | 'currentId' | 'shuffle' | 'repeat'> & { upNext: string[] }): string[] {
+  const i = currentId ? queue.indexOf(currentId) : -1;
+  if (i < 0) return [];
+  if (shuffle) return upNext.filter((id) => id !== currentId && queue.includes(id));
+  return repeat === 'all' ? [...queue.slice(i + 1), ...queue.slice(0, i)] : queue.slice(i + 1);
+}
+
 /** Hapus satu item dari antrean. Lagu yang sedang diputar tidak boleh dihapus; tanpa perubahan = array yang sama. */
 export function removeFromQueue(queue: string[], currentId: string | null, id: string): string[] {
   if (id === currentId || !queue.includes(id)) return queue;

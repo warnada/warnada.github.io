@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appendLast, insertNext, pickNext, queueWindow, removeFromQueue } from './queue';
+import { appendLast, insertNext, pickNext, queueWindow, removeFromQueue, upcoming } from './queue';
 
 const base = { queue: ['a', 'b', 'c'], currentId: 'b', shuffle: false, repeat: 'off' as const, auto: false, isPlayable: () => true, random: () => 0 };
 
@@ -53,6 +53,18 @@ describe('insertNext dan appendLast', () => {
     const q = ['a', 'b'];
     expect(insertNext(q, 'a', 'a')).toBe(q);
     expect(appendLast(q, 'a', 'a')).toBe(q);
+  });
+});
+
+describe('upcoming', () => {
+  const base = { queue: ['a', 'b', 'c', 'd'], currentId: 'b', shuffle: false, repeat: 'off' as const, upNext: [] as string[] };
+  it('berisi lagu sesudah yang sedang diputar', () => expect(upcoming(base)).toEqual(['c', 'd']));
+  it('ulangi semua: berputar ke awal, tanpa lagu yang sedang diputar', () => expect(upcoming({ ...base, repeat: 'all' })).toEqual(['c', 'd', 'a']));
+  it('di ujung antrean kosong', () => expect(upcoming({ ...base, currentId: 'd' })).toEqual([]));
+  it('acak: hanya "Putar berikutnya" yang masih ada di antrean', () => expect(upcoming({ ...base, shuffle: true, upNext: ['b', 'd', 'x'] })).toEqual(['d']));
+  it('tanpa lagu, atau lagunya tidak ada di antrean: kosong', () => {
+    expect(upcoming({ ...base, currentId: null })).toEqual([]);
+    expect(upcoming({ ...base, currentId: 'x' })).toEqual([]);
   });
 });
 

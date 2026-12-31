@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getTime, pauseVideo, resumeVideo, toggle, usePlayer } from '@/audio/engine';
 import { canMini, closeMini, toggleMini } from '@/audio/mini';
 import { setYoutubeHost } from '@/audio/youtube';
@@ -114,12 +114,18 @@ export function VideoSlot({ track }: { track: Track }) {
 /** Ikon resmi YouTube ukuran kecil. Warna dan bentuknya tidak boleh diubah. */
 export const YoutubeMark = () => <img className="ytmark" src={`${import.meta.env.BASE_URL}icons/youtube.svg`} alt="" width={20} height={20} />;
 
-/** Sumber video: wajib tampil di dekat pemutar. */
-export function YoutubeSource({ track }: { track: Track }) {
-  const mini = useUi((s) => !!s.mini);
+/** Tautan ke videonya di YouTube, mulai dari detik yang sedang diputar. */
+export function YoutubeLink({ track, className, children }: { track: Track; className?: string; children: ReactNode }) {
   const videoId = videoIdOf(track.id);
   if (!videoId) return null;
   // detik terakhir baru diketahui saat link disentuh
   const keepTime = (e: React.SyntheticEvent<HTMLAnchorElement>) => { e.currentTarget.href = watchUrl(videoId, getTime()); };
-  return <p className="ytsource caption"><YoutubeMark /><span><a href={watchUrl(videoId)} onPointerDown={keepTime} onClick={keepTime} target="_blank" rel="noopener noreferrer">Buka di YouTube</a></span>{canMini && <button type="button" className="ytsource__mini" aria-label="Jendela mini" title="Jendela mini" aria-pressed={mini} onClick={toggleMini}><Icon name="mini" /><span>Jendela mini</span></button>}</p>;
+  return <a href={watchUrl(videoId)} className={className} aria-label="Buka di YouTube" onPointerDown={keepTime} onClick={keepTime} target="_blank" rel="noopener noreferrer">{children}</a>;
+}
+
+/** Sumber video: wajib tampil di dekat pemutar. */
+export function YoutubeSource({ track }: { track: Track }) {
+  const mini = useUi((s) => !!s.mini);
+  if (!videoIdOf(track.id)) return null;
+  return <p className="ytsource caption"><YoutubeMark /><span><YoutubeLink track={track}>Buka di YouTube</YoutubeLink></span>{canMini && <button type="button" className="ytsource__mini" aria-label="Jendela mini" title="Jendela mini" aria-pressed={mini} onClick={toggleMini}><Icon name="mini" /><span>Jendela mini</span></button>}</p>;
 }

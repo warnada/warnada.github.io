@@ -81,6 +81,7 @@ h1,h2,h3,p{margin:0}
 .mini__progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--track)}
 /* Tanpa transition: nilainya diperbarui tiap 250 ms, jadi transisi tidak pernah selesai dan memaksa gambar ulang 60x/detik */
 .mini__progress i{display:block;height:100%;background:var(--accent-strong);transform-origin:0 50%}
+.mini__back{display:none}
 .mini .icon-btn svg{fill:currentColor;stroke:none}
 .mini .icon-btn.plain svg{fill:none;stroke:currentColor}
 

@@ -11,7 +11,7 @@ const csp = (): Plugin => ({ name: 'warnada-csp', apply: 'build', transformIndex
 export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   build: { target: 'es2022', sourcemap: false, assetsInlineLimit: 0 },
-  test: { environment: 'node', include: ['src/**/*.test.ts'] },
+  test: { environment: 'node', include: ['src/**/*.test.ts'], css: { include: [/split\.css/] } },
   plugins: [
     react(),
     csp(),
