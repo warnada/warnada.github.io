@@ -298,7 +298,6 @@ a.wd-btn{text-decoration:none}
 
 /* Antrean */
 .queue{list-style:none;margin:0 calc(var(--space-3) * -1);padding:0;display:flex;flex-direction:column;gap:2px}
-.queue .row-wrap:has([aria-current="true"]) .wd-row__title{color:var(--accent-strong)}
 .eq{display:inline-flex;align-items:flex-end;gap:2px;height:16px;margin-right:var(--space-2);color:var(--accent-strong)}
 .eq i{width:3px;background:currentColor;border-radius:2px;animation:eq 1s ease-in-out infinite}
 .eq i:nth-child(1){height:60%;animation-delay:-.4s}.eq i:nth-child(2){height:100%;animation-delay:-.2s}.eq i:nth-child(3){height:40%}
@@ -634,9 +633,9 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 /* Beranda ponsel: langit naik sampai ke tepi atas, di bawah bilah atas yang transparan */
 .lhero__sky .sky__layer--arc{inset:50px 0 auto 38%;height:calc(72% - 50px)}
 @media (max-width:479.98px),(max-width:600px) and (min-height:520.02px),(max-width:600px) and (orientation:portrait){
-  .shell__main:has(.pane.is-active .lhero) .topbar:not(.is-scrolled){background:transparent;border-bottom-color:transparent}
-  .shell__main:has(.pane.is-active .lhero) .topbar:not(.is-scrolled) .topbar__brand{color:#4A3F4B} /* langit tetap terang di tema gelap */
-  .shell__main:has(.pane.is-active .lhero[data-weather="aurora"]) .topbar:not(.is-scrolled) .topbar__brand{color:#F3F0FF}
+  .shell[data-menu="beranda"] .shell__main:has(.lhero) .topbar:not(.is-scrolled){background:transparent;border-bottom-color:transparent}
+  .shell[data-menu="beranda"] .shell__main:has(.lhero) .topbar:not(.is-scrolled) .topbar__brand{color:#4A3F4B} /* langit tetap terang di tema gelap */
+  .shell[data-menu="beranda"] .shell__main:has(.lhero[data-weather="aurora"]) .topbar:not(.is-scrolled) .topbar__brand{color:#F3F0FF}
   .lhero{margin-top:calc(-64px - var(--space-2))}
   .lhero__sky{aspect-ratio:390/482;max-height:max(290px,calc(100dvh - 332px))} /* layar pendek: pilihan langit tetap terlihat di atas pemutar mini dan menu */
   .lhero__sky .sky__layer--arc{inset:180px 0 auto 0;height:calc(74% - 180px)}

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import { TAB_NAMES, TAB_PATHS } from '@/lib/tabs';
 
 // Halaman dibungkus <div class="behind"> (App.tsx), jadi toast dan video bukan saudara .full atau .shell.
 it('aturan toast dan video tidak memakai .full atau .shell sebagai saudara', () => {
@@ -79,7 +80,11 @@ it('tombol hapus bawaan browser di kolom cari disembunyikan', () => {
 it('panel menu tersembunyi: hanya kelas beranimasi yang dijeda, bukan semua elemen', () => {
   const css = readFileSync(new URL('./base.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   expect(css).not.toMatch(/\.pane:not\(\.is-active\)\s+\*/);
-  expect(css).not.toMatch(/:has\(\.pane\.is-active[^{]*\{--/);
+  const split = readFileSync(new URL('./split.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  // aria-current juga berganti di menu bawah; satu :has() yang membacanya cukup untuk menghitung ulang seluruh layar
+  expect(css + split).not.toMatch(/:has\([^{]*(?:\.is-active|aria-current)[^{]*\)[^{]*\{/);
+  for (const [, name] of (css + split).matchAll(/\[data-menu="(\w+)"\]/g)) expect(TAB_NAMES).toContain(name);
+  expect(TAB_NAMES).toHaveLength(TAB_PATHS.length);
   const paused = css.match(/\.pane:not\(\.is-active\) :is\(([^)]*)\)\{animation-play-state:paused!important\}/)?.[1].split(',') ?? [];
   const OUTSIDE = ['.vinyl__disc', '.night__zzz i']; // pemutar penuh dan layar tidur, tidak pernah ada di dalam panel
   const endless = [...css.matchAll(/([^{}]+)\{[^{}]*animation(?:-iteration-count)?:[^;}]*infinite/g)].map((m) => m[1].trim().split(/\s*,\s*/)).flat();

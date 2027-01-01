@@ -54,15 +54,16 @@
   #root:has(.vstage--dock) .lhero>*{display:none}
   #root:has(.vstage--dock) .page.home{padding-top:10px}
 
+  /* data-menu, bukan :has(.pane.is-active): Chrome menghitung ulang gaya seluruh layar tiap :has() itu berubah. .shell ditulis tiga kali supaya bobotnya tetap */
   /* Cari: [ke pemutar] [kolom] [jeda] satu baris tepat di bawah video, tanpa menu bawah */
-  #root:has(.vstage--dock) .shell:has(.pane.is-active>.search) .shell__nav{display:none}
-  #root:has(.vstage--dock) .shell:has(.pane.is-active>.search) .shell__main{padding-bottom:calc(var(--sb) + 12px)}
+  #root:has(.vstage--dock) .shell.shell.shell[data-menu="cari"] .shell__nav{display:none}
+  #root:has(.vstage--dock) .shell.shell.shell[data-menu="cari"] .shell__main{padding-bottom:calc(var(--sb) + 12px)}
   #root:has(.vstage--dock) .searchhead form{padding:0 40px 0 32px}
-  #root:has(.vstage--dock) .shell:has(.pane.is-active>.search) .mini{left:0;top:calc(var(--st) + var(--sv));bottom:auto;width:auto;height:56px;padding:0 6px 0 4px;justify-content:space-between;pointer-events:none}
-  #root:has(.vstage--dock) .shell:has(.pane.is-active>.search) .mini>.mini__open{display:grid;flex:none;place-items:center;width:44px;height:44px;pointer-events:auto}
-  #root:has(.vstage--dock) .shell:has(.pane.is-active>.search) .mini>.icon-btn{pointer-events:auto}
-  #root:has(.vstage--dock) .shell:has(.pane.is-active>.search) .mini__open>:not(.mini__back){display:none}
-  #root:has(.vstage--dock) .shell:has(.pane.is-active>.search) .mini__open>.mini__back{display:block;width:22px;height:22px}
+  #root:has(.vstage--dock) .shell.shell.shell[data-menu="cari"] .mini{left:0;top:calc(var(--st) + var(--sv));bottom:auto;width:auto;height:56px;padding:0 6px 0 4px;justify-content:space-between;pointer-events:none}
+  #root:has(.vstage--dock) .shell.shell.shell[data-menu="cari"] .mini>.mini__open{display:grid;flex:none;place-items:center;width:44px;height:44px;pointer-events:auto}
+  #root:has(.vstage--dock) .shell.shell.shell[data-menu="cari"] .mini>.icon-btn{pointer-events:auto}
+  #root:has(.vstage--dock) .shell.shell.shell[data-menu="cari"] .mini__open>:is(.wd-art,.wd-row__text){display:none}
+  #root:has(.vstage--dock) .shell.shell.shell[data-menu="cari"] .mini__open>.mini__back{display:block;width:22px;height:22px}
 
   /* ---- lembar dengan video: selalu bertumpuk, setengah lebar kurang dari 200px ---- */
   .sheet-backdrop--video{flex-direction:column;justify-content:flex-end;padding-top:var(--st)}

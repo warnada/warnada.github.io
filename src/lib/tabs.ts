@@ -1,5 +1,7 @@
 /** Menu utama dalam urutan geser kiri → kanan. */
 export const TAB_PATHS = ['/', '/cari', '/pustaka', '/unduhan'] as const;
+/** Nama menu untuk CSS (data-menu di .shell), urutannya sama dengan TAB_PATHS. */
+export const TAB_NAMES = ['beranda', 'cari', 'pustaka', 'unduhan'] as const;
 export type Dir = 'next' | 'prev';
 
 const norm = (p: string) => (p.length > 1 ? p.replace(/\/+$/, '') : p);
