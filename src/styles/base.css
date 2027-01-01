@@ -926,6 +926,11 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 }
 @media (max-width:599px) and (min-height:620.02px) and (max-height:760px) and (orientation:portrait){.lw--video .sky__layer--arc{height:calc(57% - 56px)}} /* ujung busur dan matahari tidak tertutup awan */
 @media (max-width:899px) and (max-height:620px) and (orientation:portrait){.clouds:has(.cloud--now) .cloud:not(.cloud--now),.clouds:not(:has(.cloud--now)) .cloud:nth-child(n+2){display:none}}
+/* lebih pendek lagi: busur naik ke bawah tombol dan mengecil mengikuti sisa langit di atas lirik 3 baris, lirik turun sedikit */
+@media (max-width:899px) and (max-height:620px) and (orientation:portrait){
+  .lw--video .sky__layer--arc{top:40px;height:min(54% - 56px,(100% - 210px)*1.1)}
+  .lw--video .lw__clouds{bottom:34px}
+}
 /* layar lebar dan ponsel rebah: awan mulai di kanan Wada, bukan di belakangnya */
 @media (min-width:900px),(max-height:520px) and (orientation:landscape){.lw--video .lw__clouds{left:calc(34px + clamp(88px,14vw,140px) + var(--sal));bottom:8%}}
 @media (max-width:760px) and (max-height:520px) and (orientation:landscape){
