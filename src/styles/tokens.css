@@ -3,7 +3,7 @@
 :root {
   --surface-base: #FFF9F3;
   --ink: #4A3F4B;
-  --ink-muted: #655A6D;
+  --ink-muted: #574C5F;
   --ink-faint: rgba(74,63,75,0.4);
   --glass-1: rgba(255,255,255,.66);
   --glass-2: rgba(255,255,255,.72);
@@ -28,7 +28,7 @@
 :root[data-theme="dark"] {
   --surface-base: #231F2C;
   --ink: #F4EEF6;
-  --ink-muted: #BBB1C4;
+  --ink-muted: #CDC4D5;
   --ink-faint: rgba(244,238,246,0.42);
   --glass-1: rgba(255,255,255,.085);
   --glass-2: rgba(255,255,255,.1);
@@ -88,6 +88,7 @@
   --face: radial-gradient(70% 90% at 92% 118%,rgba(255,255,255,.7),transparent 72%),var(--streak),linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.04) 58%),linear-gradient(rgba(255,255,255,.46),rgba(255,255,255,.46));
   --face-pop: radial-gradient(60% 90% at 90% 125%,rgba(255,255,255,.7),transparent 72%),linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.1) 46%,rgba(255,255,255,0) 47%),linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.6));
   --face-solid: linear-gradient(170deg,rgba(255,255,255,.96),rgba(252,248,255,.9));
+  --face-row: linear-gradient(180deg,#fff,rgba(255,255,255,.97)); /* baris yang sedang diputar: judulnya berwarna aksen, jadi alasnya harus pekat */
   --face-sheet: linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.56));
   --face-list: linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.4) 160px);
   --face-sky: var(--face); /* tombol di atas langit */
@@ -119,6 +120,7 @@
   --face: radial-gradient(70% 90% at 92% 118%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 72%),var(--streak),linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.01) 58%),linear-gradient(rgba(255,255,255,.11),rgba(255,255,255,.11));
   --face-pop: radial-gradient(60% 90% at 90% 125%,color-mix(in srgb,var(--accent) 34%,transparent),transparent 72%),linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.05) 46%,rgba(255,255,255,0) 47%),linear-gradient(rgba(38,30,56,.66),rgba(38,30,56,.66));
   --face-solid: linear-gradient(170deg,rgba(66,57,86,.97),rgba(43,37,58,.95));
+  --face-row: var(--face-solid);
   --face-sheet: linear-gradient(180deg,rgba(66,54,92,.76),rgba(34,27,50,.72));
   --face-list: linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05) 160px);
   --face-sky: linear-gradient(170deg,rgba(92,80,118,.84),rgba(44,37,60,.8)); /* ikon tema gelap berwarna terang, jadi alasnya harus gelap */

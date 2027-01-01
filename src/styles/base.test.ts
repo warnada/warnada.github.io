@@ -22,3 +22,27 @@ it('ponsel pendek: matahari di ujung busur berada di atas lirik 3 baris', () => 
     expect(sunBottom, `tinggi layar ${screen}`).toBeLessThanOrEqual(stage - bottom - LYRICS);
   }
 });
+
+// Alas di bawah diukur dari piksel nyata di Chrome: permukaan kaca paling sulit di tiap tema.
+it('kontras teks redup dan judul baris yang sedang diputar minimal 4,5', () => {
+  const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
+  const lum = (c: number[]) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a: number[], b: number[]) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const themes = [
+    { name: 'terang', muted: 0, glass: [243, 179, 200], row: [255, 253, 253], isDark: false },
+    { name: 'gelap', muted: 1, glass: [90, 76, 95], row: [66, 57, 86], isDark: true }
+  ];
+  const muted = [...css.matchAll(/--ink-muted: (#\w{6});/g)].map((m) => m[1]);
+  const accents = [...css.matchAll(/^(.*)\{.*--accent-strong: (#\w{6});/gm)];
+  expect(muted).toHaveLength(2);
+  expect(accents).toHaveLength(12);
+  for (const t of themes) {
+    expect(contrast(rgb(muted[t.muted]), t.glass), `teks redup, tema ${t.name}`).toBeGreaterThanOrEqual(4.5);
+    for (const [, selector, color] of accents.filter((a) => a[1].includes('data-theme="dark"') === t.isDark)) {
+      expect(contrast(rgb(color), t.row), selector).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+  const base = readFileSync(new URL('./base.css', import.meta.url), 'utf8');
+  expect(base).toContain('.wd-row[aria-current="true"]{background:var(--face-row)');
+});

@@ -41,7 +41,7 @@ h1,h2,h3,p{margin:0}
 /* ---------- Rows ---------- */
 .wd-row{width:100%;border:0;background:transparent;text-align:left;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 60px;color:inherit}
 .wd-row:hover{background:var(--glass-1)}
-.wd-row[aria-current="true"]{background:var(--face);box-shadow:var(--shadow-soft)}
+.wd-row[aria-current="true"]{background:var(--face-row);box-shadow:var(--shadow-soft)}
 .wd-row:disabled{opacity:.45;cursor:not-allowed}
 .wd-row__title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wd-row__meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -460,7 +460,7 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 .sky__arc{fill:none;stroke:var(--sk-ink);stroke-width:4;stroke-linecap:round;stroke-dasharray:.01 3;opacity:.45}
 .sky__arc--done{stroke-dasharray:0 100;opacity:.65;stroke-width:5}
 .sky__end{fill:var(--sk-ink);opacity:.5}
-.sky__endtext{fill:var(--sk-ink);font:800 13px var(--font-sans);opacity:.8}
+.sky__endtext{fill:var(--sk-ink);font:800 13px var(--font-sans)}
 .sky__chip{fill:#fff;fill-opacity:.78}
 .sky__chiptext{fill:#3D3345;font:800 13px var(--font-sans)}
 .sky__layer--scrub{touch-action:none}
@@ -494,9 +494,10 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 .lhero__sky{width:100%;aspect-ratio:400/320;max-height:300px;border-radius:var(--radius-xl)}
 @media (max-height:520px){.lhero{max-width:380px}.lhero__sky{max-height:230px}}
 .lhero__text{position:absolute;left:18px;top:16px;right:112px;color:var(--sk-ink)}
-.lhero__text .hello__greet{color:inherit;opacity:.8}
+.lhero__text .hello__greet{color:inherit}
+.lhero[data-weather="aurora"] .sky__clouds{opacity:.35} /* awan terang lewat di belakang teks terang */
 .lhero__text h1{font:700 30px/1.05 var(--font-display);margin:0;letter-spacing:0}
-.lhero__sub{margin:4px 0 0;font:700 14px var(--font-sans);opacity:.8}
+.lhero__sub{margin:4px 0 0;font:700 14px var(--font-sans)}
 .lhero__wada{position:absolute;right:14px;bottom:30px}
 .lhero__now{position:relative;z-index:1;margin:-26px 12px 0;display:flex;align-items:center;gap:12px;padding:12px 16px 12px 12px;border-radius:var(--radius-xl);background:var(--face);box-shadow:var(--shadow-float)}
 .lhero__now .continue__open{flex:1;min-width:0}
@@ -595,10 +596,11 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 .lhero__text h1{font-size:38px}
 .lhero__wada{left:20px;right:auto;bottom:70px}
 .lhero__sheet{position:relative;z-index:1;margin:-30px 12px 0}
-.lhero__now{margin:0}
+.lhero__now{margin:0;background:var(--face-solid)} /* separuh kartu ada di atas langit */
 @media (max-width:479.98px),(max-width:600px) and (min-height:520.02px),(max-width:600px) and (orientation:portrait){
   .lhero{max-width:none;margin:0 calc(var(--space-5) * -1);width:auto}
   .lhero__sky{aspect-ratio:390/470;max-height:560px;border-radius:0}
+  .lhero__now{background:var(--face)} /* di sini alasnya lembar, bukan langit */
   .lhero__sheet{margin:-34px 0 0;padding:18px var(--space-5) 0;border-radius:32px 32px 0 0;background:linear-gradient(var(--slab),var(--slab)) top/100% 34px no-repeat;box-shadow:var(--shadow-lip);clip-path:inset(-40px 0 -120px)}
   .lhero__sheet::after{content:'';position:absolute;z-index:-1;left:0;right:0;top:34px;height:110px;background:linear-gradient(var(--slab),transparent);pointer-events:none} /* tepi bawah langit tidak tembus lembar */
   .moods{position:relative;z-index:2}
@@ -862,8 +864,8 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 .lw--video .lw__weather small{white-space:nowrap}
 .lw--video .full__actions .icon-btn[aria-pressed="true"]{background:var(--candy);color:var(--accent-ink);--ico:var(--accent-ink);box-shadow:var(--shadow-candy)}
 .lw--video .lw__sheet{--ink:#fff;--ink-muted:#EDE6FF;--ico:#DDD3FF;--accent-strong:#fff;
-  --face:linear-gradient(170deg,rgba(255,255,255,.34),rgba(255,255,255,.1)),rgba(30,18,50,.42);--shadow-soft:inset 0 1.5px 0 rgba(255,255,255,.55),0 8px 18px -6px rgba(0,0,0,.6);--shadow-lift:var(--shadow-soft);
-  background:linear-gradient(180deg,rgba(22,13,38,.6),rgba(22,13,38,.46) 45%,rgba(22,13,38,.68));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4);color:#fff}
+  --face:linear-gradient(170deg,rgba(255,255,255,.34),rgba(255,255,255,.1)),rgba(30,18,50,.62);--shadow-soft:inset 0 1.5px 0 rgba(255,255,255,.55),0 8px 18px -6px rgba(0,0,0,.6);--shadow-lift:var(--shadow-soft);
+  background:linear-gradient(180deg,rgba(22,13,38,.68),rgba(22,13,38,.62) 45%,rgba(22,13,38,.72));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4);color:#fff} /* sepekat ini supaya teks terbaca di atas video putih */
 .lw--video .lw__sheet .full__meta :is(h1,p){color:#fff;text-shadow:0 1px 10px rgba(10,4,24,.75)}
 .lw--video .lw__sheet .full__meta>div{min-width:0}
 .lw--video .lw__sheet .full__meta h1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:22px;line-height:1.15}
