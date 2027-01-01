@@ -634,7 +634,6 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
 /* Beranda ponsel: langit naik sampai ke tepi atas, di bawah bilah atas yang transparan */
 .lhero__sky .sky__layer--arc{inset:50px 0 auto 38%;height:calc(72% - 50px)}
 @media (max-width:479.98px),(max-width:600px) and (min-height:520.02px),(max-width:600px) and (orientation:portrait){
-  .shell__main:has(.pane.is-active .lhero){--lhero-under:64px}
   .shell__main:has(.pane.is-active .lhero) .topbar:not(.is-scrolled){background:transparent;border-bottom-color:transparent}
   .shell__main:has(.pane.is-active .lhero) .topbar:not(.is-scrolled) .topbar__brand{color:#4A3F4B} /* langit tetap terang di tema gelap */
   .shell__main:has(.pane.is-active .lhero[data-weather="aurora"]) .topbar:not(.is-scrolled) .topbar__brand{color:#F3F0FF}
@@ -726,7 +725,9 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
    mengubah opacity + transform di compositor tanpa paint di main thread. inert + pointer-events:none
    memastikan tidak bisa disentuh, difokus, atau dibaca pembaca layar. */
 .pane:not(.is-active){position:absolute;left:0;right:0;top:-80px;padding-top:80px;height:calc(var(--pane-h,100dvh) + 16px);overflow:visible clip;opacity:0;pointer-events:none;contain:layout style}
-.pane:not(.is-active) *{animation-play-state:paused!important;transition:none!important}
+/* Daftar kelas, bukan *: dengan * setiap ganti menu menghitung ulang gaya semua elemen di dua panel. Elemen baru yang beranimasi atau bertransisi di halaman menu ditambahkan di sini (dijaga base.test.ts) */
+.pane:not(.is-active) :is(.eq i,.skeleton,.ring,.sky__clouds,.sky__parts i,.wada--bob,.fav svg){animation-play-state:paused!important}
+.pane:not(.is-active) :is(.wd-btn,.wd-chip,.wd-swatch,.card,.tile,.seg button,.wd-progress,.wd-progress__knob,.cloud,.mood,.wd-switch,.bekal__bar i,.is-sorting>*,.guide__chev,.wd-row,.icon-btn,.wd-art img){transition:none!important}
 /* Sesaat setelah tema berganti atau daftar lagu bertambah (lib/paneHold): gaya panel tersembunyi dihitung belakangan, satu per satu */
 .pane[data-held]:not(.is-active){content-visibility:hidden}
 .pane:not(.is-active) .searchhead{position:static}

@@ -74,3 +74,15 @@ it('tombol hapus bawaan browser di kolom cari disembunyikan', () => {
   expect(rule).toContain('::-webkit-search-decoration');
   expect(rule).toContain('display:none');
 });
+
+// Aturan dengan * di panel tersembunyi atau variabel turunan lewat :has() menghitung ulang gaya semua elemen tiap ganti menu.
+it('panel menu tersembunyi: hanya kelas beranimasi yang dijeda, bukan semua elemen', () => {
+  const css = readFileSync(new URL('./base.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  expect(css).not.toMatch(/\.pane:not\(\.is-active\)\s+\*/);
+  expect(css).not.toMatch(/:has\(\.pane\.is-active[^{]*\{--/);
+  const paused = css.match(/\.pane:not\(\.is-active\) :is\(([^)]*)\)\{animation-play-state:paused!important\}/)?.[1].split(',') ?? [];
+  const OUTSIDE = ['.vinyl__disc', '.night__zzz i']; // pemutar penuh dan layar tidur, tidak pernah ada di dalam panel
+  const endless = [...css.matchAll(/([^{}]+)\{[^{}]*animation(?:-iteration-count)?:[^;}]*infinite/g)].map((m) => m[1].trim().split(/\s*,\s*/)).flat();
+  expect(endless.length).toBeGreaterThan(5);
+  expect(endless.filter((s) => !paused.includes(s) && !OUTSIDE.includes(s))).toEqual([]);
+});
