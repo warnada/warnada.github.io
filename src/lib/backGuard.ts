@@ -4,6 +4,12 @@
  */
 const MARK = 'warnadaSheet';
 
+/**
+ * Ada halaman Warnada lain sebelum halaman ini di tab yang sama? Memakai nomor urut dari router, bukan history.length:
+ * panjang riwayat ikut menghitung entri maju bekas lembar yang sudah ditutup, dan halaman situs lain.
+ */
+export const hasPreviousPage = (state: unknown): boolean => ((state as { idx?: number } | null)?.idx ?? 0) > 0;
+
 export interface BackGuardHost {
   history: Pick<History, 'state' | 'pushState' | 'back'>;
   isOpen: () => boolean;

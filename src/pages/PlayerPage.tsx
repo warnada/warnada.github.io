@@ -23,6 +23,7 @@ import { canMini, toggleMini } from '@/audio/mini';
 import { isYoutube } from '@/lib/youtube';
 import { useOnline } from '@/audio/hooks';
 import { useAxisDrag } from '@/lib/useAxisDrag';
+import { hasPreviousPage } from '@/lib/backGuard';
 
 /** Area yang punya geser/gulir sendiri: gestur atas/bawah tidak dimulai dari sini. */
 const SWIPE_BLOCKED = '.sky__slider, .full__lyrics, input, textarea';
@@ -45,7 +46,7 @@ export default function PlayerPage() {
   const online = useOnline();
   const split = useSplit();
   const busy = useLibrary((s) => (id ? s.busy.has(id) : false));
-  const back = useCallback(() => { if (history.length > 1) navigate(-1); else navigate('/'); }, [navigate]);
+  const back = useCallback(() => { if (hasPreviousPage(history.state)) navigate(-1); else navigate('/', { replace: true }); }, [navigate]);
   const root = useRef<HTMLElement>(null);
   const swapTimer = useRef(0);
   // Geser atas = berikutnya, bawah = sebelumnya. Konten mengikuti jari (CSS variable, tanpa render ulang), lalu masuk dari arah lawan.
