@@ -141,6 +141,7 @@ export function Home() {
               <p className="hello__greet">{greetingFor(new Date().getHours())}</p>
               <h1>Lagi ngerasa apa?</h1>
               <p className="lhero__sub">Pilih langitnya, Wada putarkan lagunya</p>
+              <Link to="/panduan" className="icon-btn lhero__help" aria-label="Panduan singkat"><Icon name="help" /></Link>
             </div>
             <Wada className="lhero__wada" size={80} mood={running ? 'sing' : 'happy'} bounce={running} />
           </TimedSky>

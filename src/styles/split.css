@@ -31,6 +31,8 @@
   .lhero__text::before{content:'';flex:none;width:30px;height:30px;border-radius:9px;background:url(/favicon.svg) center/cover}
   .lhero__text h1{flex:1;min-width:0;font-size:21px}
   .lhero__text .hello__greet,.lhero__sub{display:none}
+  .lhero__help{display:inline-flex;flex:none;margin-right:-10px}
+  .shell__main>.guide{padding-top:4px}
   .lhero__sheet{margin:0;padding:0;border-radius:0;background:none;box-shadow:none;clip-path:none}
   .lhero__now{padding:8px 12px}
   .shell:has(>.mini) .lhero__sheet{display:none}

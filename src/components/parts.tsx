@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Fragment, memo, type ReactNode } from 'react';
 import type { Track } from '@/lib/types';
 import { ACCENTS, ACCENT_LABEL, type AccentName } from '@/lib/types';
@@ -148,4 +148,11 @@ export function Nav({ children }: { children?: ReactNode }) {
       {children}
     </nav>
   );
+}
+
+/** `fallback` = tujuan bila halaman ini yang pertama dibuka; mundur dari sana keluar dari aplikasi. */
+export function BackButton({ fallback }: { fallback: string }) {
+  const navigate = useNavigate();
+  const { key } = useLocation();
+  return <button type="button" className="icon-btn" aria-label="Kembali" onClick={() => { if (key === 'default') void navigate(fallback); else void navigate(-1); }}><Icon name="back" /></button>;
 }

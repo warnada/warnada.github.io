@@ -14,12 +14,15 @@ export type ListSheet =
 /** Yang menunggu persetujuan YouTube: dijalankan hanya bila pengguna setuju. `text` = kata cari; null = link video. */
 export interface YoutubeAsk { text: string | null; run: () => void }
 
+/** Tombol di toast: menjalankan sesuatu, atau membuka halaman. */
+export type ToastAction = { label: string; run: () => void } | { label: string; to: string };
+
 export type LibraryFilter = 'semua' | 'disukai' | 'offline' | Genre;
 
 interface UiState {
   /** chip yang dipilih di Pustaka; di sini supaya tetap ada saat halamannya dilepas oleh layar Putar */
   libraryFilter: LibraryFilter;
-  toast: { id: number; text: string; action?: { label: string; run: () => void } } | null;
+  toast: { id: number; text: string; action?: ToastAction } | null;
   themeSheet: boolean;
   queueSheet: boolean;
   /** menu lagu atau playlist; null = tertutup */
@@ -68,7 +71,7 @@ export const closeListSheet = () => useUi.setState({ listSheet: null });
 
 let timer: number | undefined;
 /** ms 0 = tetap tampil sampai ditutup. Mengembalikan id untuk dismissToast. */
-export function toast(text: string, action?: { label: string; run: () => void }, ms = 4000): number {
+export function toast(text: string, action?: ToastAction, ms = 4000): number {
   const id = Date.now();
   useUi.setState({ toast: { id, text, action } });
   clearTimeout(timer);

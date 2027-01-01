@@ -1,3 +1,4 @@
+import { SPLIT_QUERY } from '@/lib/split';
 import { dismissToast, toast, useUi } from '@/store/ui';
 import { moveVideo, onVideoReturn, usePlayer, videoVisibility } from './engine';
 import { inMini, setMiniHost } from './youtube';
@@ -55,8 +56,10 @@ function leave() {
 }
 
 let hinted = false;
-if (canMini) onVideoReturn(() => {
+onVideoReturn(() => {
   if (hinted) return; // cukup sekali per kunjungan
+  if (!canMini && matchMedia(SPLIT_QUERY).matches) return; // sudah memakai layar terpisah
   hinted = true;
+  if (!canMini) { toast('Musik YouTube dijeda karena Warnada tidak terlihat.', { label: 'Lihat caranya', to: '/panduan#latar' }, HINT_MS); return; }
   const id = toast('Musik YouTube dijeda karena Warnada tidak terlihat. Jendela mini membuatnya tetap jalan.', { label: 'Jendela mini', run: () => { dismissToast(id); void openMini(); } }, HINT_MS);
 });

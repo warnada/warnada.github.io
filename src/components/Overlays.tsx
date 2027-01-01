@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSettings } from '@/store/settings';
-import { dismissToast, useUi, closeYoutubeSheet } from '@/store/ui';
+import { closeTopLayer, closeYoutubeSheet, dismissToast, useUi, type ToastAction } from '@/store/ui';
 import { afterSheet } from '@/sheetBack';
 import { GOOGLE_PRIVACY_URL, YOUTUBE_TERMS_URL } from '@/lib/youtube';
 import { AccentSwatches, Switch } from './parts';
@@ -11,11 +11,21 @@ import { Icon } from './Icon';
 
 export function Toast() {
   const t = useUi((s) => s.toast);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   if (!t) return null;
+  const act = (action: ToastAction) => {
+    if ('run' in action) action.run();
+    else {
+      closeTopLayer();
+      afterSheet(() => { void navigate(action.to, { replace: action.to.split('#')[0] === pathname }); }); // sudah di halamannya: Kembali cukup sekali
+    }
+    dismissToast();
+  };
   return (
     <div className="toast wd-glass wd-glass--pop" role="status" aria-live="polite">
       <span>{t.text}</span>
-      {t.action && <button type="button" className="wd-btn wd-btn--accent" style={{ minHeight: 36, padding: '0 14px' }} onClick={() => { t.action!.run(); dismissToast(); }}>{t.action.label}</button>}
+      {t.action && <button type="button" className="wd-btn wd-btn--accent" style={{ minHeight: 36, padding: '0 14px' }} onClick={() => act(t.action!)}>{t.action.label}</button>}
       <button type="button" className="icon-btn" style={{ width: 36, height: 36 }} aria-label="Tutup" onClick={() => dismissToast()}><Icon name="close" width={18} height={18} /></button>
     </div>
   );

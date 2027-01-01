@@ -1234,6 +1234,52 @@ button.trail__day{cursor:pointer}
 .toast>span{min-width:0;overflow-wrap:anywhere} /* nama playlist panjang tidak mendorong tombolnya keluar layar */
 .toast>button{flex-shrink:0}
 
+@media (max-width:359.98px) and (min-height:520.02px){
+  .toast:has(>.wd-btn){flex-wrap:wrap;justify-content:flex-end;gap:2px;padding:12px 12px 8px 16px;border-radius:var(--radius-xl)} /* tombol turun ke bawah teks */
+  .toast:has(>.wd-btn)>span{flex:1 0 100%}
+}
+
+/* ---------- Bilah atas di HP: tiga tombol tetap 44px; yang mengalah tulisannya (font-size:0 masih terbaca pembaca layar) ---------- */
+.topbar>.wd-btn{flex:none}
+@media (max-width:539.98px){
+  .topbar>.wd-btn--icon+.wd-btn--icon{margin-left:-8px}
+  .topbar:has(>.wd-btn--solid)>.topbar__brand{margin-left:-12px;padding-left:12px;gap:0;font-size:0} /* padding: area ketuk logo tetap 44px */
+  .topbar:has(>.wd-btn--solid)>.overline{font-size:0}
+}
+@media (max-width:389.98px){
+  .topbar>.overline{font-size:0}
+  .topbar:has(>.overline)>.wd-btn--solid{width:44px;padding:0;gap:0;font-size:0}
+}
+@media (max-width:359.98px){
+  .topbar>.topbar__brand{gap:6px;font-size:21px}
+  .topbar:has(>.overline)>.topbar__brand{margin-left:-12px;padding-left:12px;gap:0;font-size:0}
+  .topbar>.wd-btn--solid{width:44px;padding:0;gap:0;font-size:0}
+}
+
+/* ---------- Panduan singkat ---------- */
+.lhero__help{display:none} /* hanya di layar terpisah, tempat bilah atas dilepas */
+.shell__main:has(>.guide)>.topbar{display:none}
+.shell__main>.guide{max-width:680px;gap:12px;padding-top:calc(env(safe-area-inset-top) + 10px)}
+.guide__head{display:flex;align-items:center;gap:4px;margin:0 -10px 4px}
+.guide__head h1{font:600 26px/1.2 var(--font-display);letter-spacing:0;outline:none}
+.guide__item{flex:none;border-radius:var(--radius-lg);background:var(--face);box-shadow:var(--shadow-soft)}
+.guide__item summary{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px 10px 12px;border-radius:inherit;list-style:none;cursor:pointer}
+.guide__item summary::-webkit-details-marker{display:none}
+.guide__item summary:focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px}
+.guide__item h2{flex:1;min-width:0;font:800 16px/1.3 var(--font-sans);letter-spacing:0}
+.guide__icon{display:grid;flex:none;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--candy);box-shadow:var(--shadow-candy);color:var(--accent-ink);--i-cut:var(--accent)}
+.guide__icon svg{width:21px;height:21px}
+.guide__chev{flex:none;width:18px;height:18px;color:var(--ink-muted);transition:transform var(--t-fast) var(--ease)}
+.guide__item[open] .guide__chev{transform:rotate(180deg)}
+.guide__body{display:flex;flex-direction:column;gap:14px;padding:2px 16px 18px;line-height:1.55}
+.guide__steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:420px;margin:0;padding:0;list-style:none;counter-reset:langkah;font-size:14px;line-height:1.4}
+.guide__steps li{counter-increment:langkah;overflow-wrap:break-word}
+.guide__steps li::before{content:counter(langkah) '. '}
+.guide__steps svg{display:block;width:100%;margin-bottom:8px}
+.guide__screen{fill:var(--glass-1);stroke:var(--ink)}
+.guide__mark{stroke:#0B7A52}
+[data-theme="dark"] .guide__mark{stroke:#5FD3A4}
+
 /* =====================  HP landscape: ruang isi lebih tinggi  =====================
    Bilah atas dilepas (tema dan warna pindah ke bawah menu kiri) dan pemutar jadi satu baris. */
 .railacts{display:none}
@@ -1241,14 +1287,19 @@ button.trail__day{cursor:pointer}
   .shell{grid-template-columns:calc(72px + var(--sal)) minmax(0,1fr)}
   .topbar{display:none}
   .shell__nav{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;padding:8px 0 calc(8px + var(--sab)) var(--sal);overflow-y:auto}
-  .shell__nav .wd-nav{flex:0 1 auto;min-height:0;width:100%;gap:2px;padding:0 4px}
+  .shell__nav .wd-nav{flex:0 1 auto;min-height:182px;width:100%;gap:2px;padding:0 4px} /* 4 menu x 44px: tidak menyusut sampai tertimpa tombol di bawahnya */
   .shell__nav .wd-nav a{flex:0 1 54px;height:auto;min-height:44px}
   .railacts{display:flex;flex:none;flex-direction:column;align-items:center}
   .railacts [role="status"]{display:grid;place-items:center;height:24px;color:var(--ink-muted)}
+  @media (max-height:345px){
+    .shell__nav{padding-block:4px calc(4px + var(--sab))}
+    .railacts .icon-btn{height:36px}
+    .railacts [role="status"]{height:18px}
+  }
   .shell__main{padding:12px 20px 16px}
   .shell__main :is(.chips,.hscroll,.searchhead){margin-inline:-20px;padding-inline:20px}
   .searchhead{top:0}
-  .page{padding-top:0}
+  .page,.shell__main>.guide{padding-top:0}
   .pagesky{height:96px}
   .pagesky .sky{inset:0 0 auto;height:200px}
   .pagesky__text{top:16px}
