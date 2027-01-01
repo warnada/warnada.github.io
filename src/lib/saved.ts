@@ -15,7 +15,7 @@ function parseSavedTrack(raw: unknown, policy: LicensePolicy): Track | null {
   if (!/^jm-\d+$/.test(id) || !title || !artist || !album || !duration || !size || !genre || !license || !isTrustedMediaUrl(raw.audio)) return null;
   if (policy === 'commercial' && !license.commercial) return null;
   return {
-    id, title, artist, album, genre, duration, size, audio: raw.audio as string, lyrics: null, source: 'jamendo',
+    id, title, artist, album, genre, duration, size, audio: raw.audio as string, source: 'jamendo',
     license: { label: license.label, url: license.url }, downloadable: raw.downloadable !== false,
     artwork: isTrustedMediaUrl(raw.artwork) ? (raw.artwork as string) : undefined
   };
@@ -37,7 +37,7 @@ export function parseSavedTracks(raw: unknown, policy: LicensePolicy, now = Date
  */
 export function tracksToSave(stored: Track[], tracks: Track[], keep: ReadonlySet<string>): Track[] {
   const known = new Set(tracks.map((t) => t.id));
-  return [...tracks.filter((t) => t.source !== 'demo' && keep.has(t.id)), ...stored.filter((t) => !known.has(t.id))];
+  return [...tracks.filter((t) => keep.has(t.id)), ...stored.filter((t) => !known.has(t.id))];
 }
 
 /** Hasil pencarian tanpa filter bergenre perkiraan; daftar populer per genre lebih akurat. Data lain (termasuk URL audio unduhan) tidak diubah. */

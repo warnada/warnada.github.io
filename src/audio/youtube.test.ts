@@ -108,7 +108,7 @@ describe('createYoutube', () => {
     void yt.load('AAAAAAAAAAA');
     scripts[0].onerror?.();
     await flush();
-    expect(on.onError.mock.calls).toEqual([[null]]);
+    expect(on.onError.mock.calls).toEqual([[null, 0]]);
     expect(yt.loaded()).toBe(false);
     void yt.load('AAAAAAAAAAA');
     expect(scripts).toHaveLength(2);
@@ -125,7 +125,7 @@ describe('createYoutube', () => {
       void yt.load('AAAAAAAAAAA');
       await apiReady();
       vi.advanceTimersByTime(60_000);
-      expect(on.onError.mock.calls).toEqual([[null]]);
+      expect(on.onError.mock.calls).toEqual([[null, 0]]);
       expect(players[0].destroy).toHaveBeenCalled();
       expect(yt.loaded()).toBe(false);
       players[0].events.onReady(); // siap terlambat: sudah dilepas
@@ -158,12 +158,28 @@ describe('createYoutube', () => {
     players[0].events.onStateChange({ data: 1 });
     expect(on.onState).toHaveBeenCalledWith('playing');
     players[0].events.onError({ data: 150 });
-    expect(on.onError).toHaveBeenCalledWith(150);
+    expect(on.onError).toHaveBeenCalledWith(150, expect.any(Number));
     expect(players[0].destroy).toHaveBeenCalled();
     players[0].events.onStateChange({ data: 2 });
     players[0].events.onError({ data: 150 });
     expect(on.onState).toHaveBeenCalledTimes(1);
     expect(on.onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('gagal di tengah video melaporkan detik terakhir; gagal sebelum berputar melaporkan detik yang diminta', async () => {
+    const { yt, on } = await setup();
+    void yt.load('AAAAAAAAAAA', 20);
+    await apiReady();
+    players[0].events.onReady();
+    players[0].events.onError({ data: 5 });
+    expect(on.onError).toHaveBeenLastCalledWith(5, 20);
+    void yt.load('AAAAAAAAAAA', 20);
+    await flush();
+    players[1].events.onReady();
+    players[1].events.onStateChange({ data: 1 });
+    players[1].getCurrentTime = () => 470;
+    players[1].events.onError({ data: 5 });
+    expect(on.onError).toHaveBeenLastCalledWith(5, 470);
   });
 });
 

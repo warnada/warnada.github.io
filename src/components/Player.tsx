@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { type LyricLine } from '@/lib/lrc';
+import { lyricWindow, type LyricLine } from '@/lib/lrc';
 import type { Track } from '@/lib/types';
 import { isYoutube } from '@/lib/youtube';
-import { loadLyrics } from '@/lib/catalog';
 import { formatTime } from '@/lib/format';
 import { cycleRepeat, currentTrack, moveQueueItem, next, playTrack, prev, removeQueueItem, seek, toggle, toggleShuffle, trackById, usePlayer } from '@/audio/engine';
 import { useLyricIndex, useTime } from '@/audio/hooks';
@@ -70,21 +69,13 @@ export function Transport({ big = false }: { big?: boolean }) {
   );
 }
 
-/** Lirik lagu yang sedang diputar: null = memuat, [] = tidak ada. */
-function useLyricLines(): LyricLine[] | null {
-  const track = useCurrent();
-  const [data, setData] = useState<{ id: string; lines: LyricLine[] } | null>(null);
-  useEffect(() => {
-    if (!track) return;
-    let ok = true;
-    loadLyrics(track).then((l) => ok && setData({ id: track.id, lines: l })).catch(() => ok && setData({ id: track.id, lines: [] }));
-    return () => { ok = false; };
-  }, [track]);
-  return data && data.id === track?.id ? data.lines : null;
-}
+/** Jamendo tidak menyediakan lirik. */
+const NO_LINES: LyricLine[] = [];
 
-export function Lyrics({ className = '' }: { className?: string }) {
-  const lines = useLyricLines();
+/** lines: null = memuat, [] = tidak ada. */
+interface LyricsProps { lines?: LyricLine[] | null }
+
+export function Lyrics({ lines = NO_LINES }: LyricsProps) {
   const idx = useLyricIndex(lines);
   const box = useRef<HTMLDivElement>(null);
 
@@ -97,7 +88,7 @@ export function Lyrics({ className = '' }: { className?: string }) {
   }, [idx, lines]);
 
   return (
-    <div ref={box} className={`full__lyrics ${className}`} aria-label="Lirik" tabIndex={0}>
+    <div ref={box} className="full__lyrics" aria-label="Lirik" tabIndex={0}>
       <div className="wd-lyrics">
         {lines === null ? <p className="none">Memuat lirik…</p>
           : !lines.length ? <p className="none">Lagu ini belum punya lirik tersinkron.</p>
@@ -110,20 +101,23 @@ export function Lyrics({ className = '' }: { className?: string }) {
 }
 
 /** Lirik sebagai awan: baris yang sedang dinyanyikan berupa awan besar, baris sebelum dan sesudahnya awan kecil. Ketuk untuk lompat. */
-export function CloudLyrics() {
-  const lines = useLyricLines();
+export function CloudLyrics({ lines = NO_LINES }: LyricsProps) {
   const idx = useLyricIndex(lines);
   if (lines === null) return <p className="clouds__none">Memuat lirik…</p>;
   if (!lines.length) return <p className="clouds__none">Lagu ini belum punya lirik tersinkron.</p>;
-  const cur = Math.max(0, idx);
-  const first = Math.max(0, Math.min(cur - 1, lines.length - 3));
-  const win = lines.slice(first, first + 3);
+  return <LyricClouds lines={lines} idx={idx} />;
+}
+
+/** Gelembung tiga baris lirik. `children` tampil di bawahnya. */
+export function LyricClouds({ lines, idx, children }: { lines: LyricLine[]; idx: number; children?: ReactNode }) {
+  const { first, rows } = lyricWindow(lines, idx);
   return (
-    <div className="clouds" aria-label="Lirik">
-      {win.map((l, k) => {
+    <div className="clouds" role="group" aria-label="Lirik">
+      {rows.map((l, k) => {
         const i = first + k;
-        return <button key={i} type="button" className={`cloud ${i === idx ? 'cloud--now' : ''}`} aria-current={i === idx ? 'true' : undefined} onClick={() => seek(l.time)}>{l.text || '♪'}</button>;
+        return <button key={i} type="button" className={`cloud ${i === idx ? 'cloud--now' : ''}`} aria-current={i === idx ? 'true' : undefined} onClick={() => seek(Math.max(0, l.time))}><span>{l.text || '♪'}</span></button>;
       })}
+      {children}
     </div>
   );
 }
@@ -143,7 +137,7 @@ export function MiniPlayer() {
   const swipe = useSwipe(['next', 'prev'], (a) => (a === 'next' ? next() : prev()));
   if (!track) return null;
   return (
-    <div className="mini wd-glass wd-glass--raised">
+    <div className="mini wd-glass">
       <Link to="/putar" className="mini__open" aria-label={`Buka pemutar: ${track.title}`} {...swipe}>
         <Icon name="back" className="mini__back" /> {/* hanya di layar terpisah (split.css) */}
         <Art track={track} src={track.artwork} />
@@ -161,11 +155,11 @@ export function PlayerBar() {
   const navigate = useNavigate();
   const panel = useUi((s) => s.lyricsPanel);
   const tab = useUi((s) => s.panelTab);
-  if (!track) return <div className="playerbar wd-glass wd-glass--raised"><span className="muted">Pilih lagu untuk mulai memutar.</span></div>;
+  if (!track) return <div className="playerbar wd-glass"><span className="muted">Pilih lagu untuk mulai memutar.</span></div>;
   const video = isYoutube(track); // tanpa lirik; di desktop panel kanan selalu berisi video dan antrean
   const wide = matchMedia('(min-width:1101px)').matches;
   return (
-    <div className="playerbar wd-glass wd-glass--raised">
+    <div className="playerbar wd-glass">
       <button type="button" className="playerbar__now" onClick={() => navigate('/putar')} aria-label={`Buka pemutar: ${track.title}`}>
         <Art track={track} src={track.artwork} />
         <span className="wd-row__text"><span className="wd-row__title">{track.title}</span><span className="wd-row__meta">{artistLine(track)}</span></span>

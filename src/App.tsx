@@ -10,6 +10,7 @@ import { pageTitle } from '@/lib/title';
 import { useOnline } from '@/audio/hooks';
 import { LyricPanel, MiniPlayer, PlayerBar } from '@/components/Player';
 import { Nav } from '@/components/parts';
+import { Gradients } from '@/components/Gradients';
 import { Icon } from '@/components/Icon';
 import { ConsentSheet, QueueSheet, ThemeSheet, Toast, useInstall } from '@/components/Overlays';
 import { ListSheet } from '@/components/ListSheet';
@@ -19,6 +20,7 @@ import { MiniWindow } from '@/components/MiniWindow';
 import { VideoStage } from '@/components/Video';
 import { TabPager } from '@/components/TabPager';
 import { PlaylistPage } from '@/pages/PlaylistPage';
+import { Guide } from '@/pages/Guide';
 import { Privacy } from '@/pages/Privacy';
 import { readGenre } from '@/lib/search';
 import { resolveAccent } from '@/lib/style';
@@ -89,9 +91,10 @@ function useDocumentTitle() {
   }, [pathname, track, playing]);
 }
 
-function ThemeButtons({ className }: { className: string }) {
+function BarButtons({ className }: { className: string }) {
   const { theme, set } = useSettings();
   return <>
+    <Link to="/panduan" className={className} aria-label="Panduan singkat"><Icon name="help" /></Link>
     <button type="button" className={className} aria-label={theme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'} onClick={() => set({ theme: theme === 'dark' ? 'light' : 'dark' })}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
     <button type="button" className={className} aria-label="Pilih warna aksen" onClick={() => useUi.setState({ themeSheet: true })}><Icon name="palette" /></button>
   </>;
@@ -103,7 +106,7 @@ function RailActions() {
   return (
     <div className="railacts">
       {!online && <span role="status" title="Offline"><Icon name="wifioff" width={18} height={18} /><span className="sr-only">Offline</span></span>}
-      <ThemeButtons className="icon-btn" />
+      <BarButtons className="icon-btn" />
     </div>
   );
 }
@@ -116,7 +119,7 @@ function TopBar({ scrolled }: { scrolled: boolean }) {
       <Link to="/" className="topbar__brand"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />warnada</Link>
       {!online && <span className="overline" role="status"><Icon name="wifioff" width={16} height={16} style={{ verticalAlign: '-3px' }} /> Offline</span>}
       {canPrompt && <button type="button" className="wd-btn wd-btn--solid" onClick={install}><Icon name="install" />Pasang</button>}
-      <ThemeButtons className="wd-btn wd-btn--icon" />
+      <BarButtons className="wd-btn wd-btn--icon" />
     </header>
   );
 }
@@ -164,6 +167,7 @@ function Shell() {
         <Routes>
           <Route path="jelajah" element={<JelajahRedirect />} />
           <Route path="playlist/:id" element={<PlaylistPage />} />
+          <Route path="panduan" element={<Guide />} />
           <Route path="privasi" element={<Privacy />} />
           <Route path="*" element={<div className="page"><h1>Halaman tidak ditemukan</h1><Link to="/" className="wd-btn wd-btn--accent" style={{ alignSelf: 'flex-start' }}>Ke Beranda</Link></div>} />
         </Routes>
@@ -192,6 +196,7 @@ export default function App() {
   useEffect(() => { restoreLast(); }, [tracks, youtube]); // lanjutkan lagu terakhir begitu katalog tersedia, atau begitu YouTube disetujui
   return (
     <>
+      <Gradients />
       <Behind>
         <Routes>
           <Route path="/putar" element={<Suspense fallback={null}><PlayerPage /></Suspense>} />

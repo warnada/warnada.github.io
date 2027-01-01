@@ -59,7 +59,7 @@ export function parseJamendoTracks(json: unknown, opts: ParseOptions): Track[] {
     if (opts.policy === 'commercial' && !license.commercial) continue;
     out.push({
       id: `jm-${id}`, title, artist, album: text(r.album_name) || 'Single', genre: opts.genre, duration,
-      audio: r.audio as string, lyrics: null, size: duration * BYTES_PER_SECOND, source: 'jamendo',
+      audio: r.audio as string, size: duration * BYTES_PER_SECOND, source: 'jamendo',
       license: { label: license.label, url: license.url }, downloadable: r.audiodownload_allowed !== false,
       artwork: isTrustedMediaUrl(r.image) ? (r.image as string) : undefined
     });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createBackGuard } from './backGuard';
+import { createBackGuard, hasPreviousPage } from './backGuard';
 
 /** Riwayat tiruan: back() baru berpindah saat flush(), seperti di peramban. */
 function setup(sheets: string[] = []) {
@@ -29,6 +29,30 @@ function setup(sheets: string[] = []) {
     go: (url: string, replace = false) => { if (!replace) { entries.splice(at + 1); at++; } entries[at] = { url, state: { key: url } }; }
   };
 }
+
+describe('halaman sebelumnya di aplikasi', () => {
+  it('halaman pertama di tab tetap tanpa pendahulu setelah lembar dibuka lalu ditutup', () => {
+    const t = setup();
+    t.entries.splice(0, 1, { url: '/putar', state: { key: 'a', idx: 0 } });
+    t.pressBack();
+    t.open('antrean');
+    expect(hasPreviousPage(t.entries[t.depth()].state)).toBe(false);
+    t.close(); t.flush();
+    expect(t.depth()).toBe(0);
+    expect(t.entries.length).toBe(2); // entri maju tersisa, jadi history.length > 1 salah dibaca sebagai "ada pendahulu"
+    expect(hasPreviousPage(t.entries[t.depth()].state)).toBe(false);
+  });
+  it('halaman yang dibuka dari halaman lain punya pendahulu, juga selagi lembar terbuka', () => {
+    const t = setup();
+    expect(hasPreviousPage(t.entries[t.depth()].state)).toBe(true);
+    t.open('antrean');
+    expect(hasPreviousPage(t.entries[t.depth()].state)).toBe(true);
+  });
+  it('tanpa state dari router dianggap halaman pertama', () => {
+    expect(hasPreviousPage(null)).toBe(false);
+    expect(hasPreviousPage({ key: 'a' })).toBe(false);
+  });
+});
 
 describe('tombol Back saat lembar terbuka', () => {
   it('menutup lembar dan tetap di halaman yang sama; Back berikutnya baru pindah', () => {

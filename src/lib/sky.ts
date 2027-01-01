@@ -59,9 +59,3 @@ export function timeFromX(x: number): number {
 
 /** t dari posisi waktu; aman untuk durasi 0. */
 export const fraction = (time: number, duration: number): number => (duration > 0 ? clamp01(time / duration) : 0);
-
-export type TimeSide = 'up' | 'left' | 'right';
-/** Di bawah ketinggian ini (bagian dari t) matahari dekat tepi layar, jadi tulisan waktu ditaruh di atasnya. */
-const LOW_SUN = 0.26;
-/** Letak tulisan waktu terhadap matahari: selalu di sisi luar busur supaya tidak menimpa Wada. */
-export const timeSide = (t: number): TimeSide => (t < LOW_SUN || t > 1 - LOW_SUN ? 'up' : t < 0.5 ? 'left' : 'right');

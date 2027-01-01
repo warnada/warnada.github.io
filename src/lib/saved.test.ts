@@ -4,10 +4,10 @@ import type { Track } from './types';
 
 const jm = (n: number, extra: Partial<Track> = {}): Track => ({
   id: `jm-${n}`, title: `Lagu ${n}`, artist: 'A', album: 'B', genre: 'pop', duration: 80, size: 1000,
-  audio: `https://prod-1.storage.jamendo.com/?trackid=${n}`, lyrics: null, source: 'jamendo', downloadable: true, artwork: undefined,
+  audio: `https://prod-1.storage.jamendo.com/?trackid=${n}`, source: 'jamendo', downloadable: true, artwork: undefined,
   license: { label: 'CC BY-NC-ND 3.0', url: 'https://creativecommons.org/licenses/by-nc-nd/3.0/' }, ...extra
 });
-const demo: Track = { id: 'demo', title: 'D', artist: 'A', album: 'B', genre: 'lofi', duration: 1, size: 1, audio: 'audio/x.mp3', lyrics: null, source: 'demo' };
+const other: Track = { id: 'jm-77', title: 'D', artist: 'A', album: 'B', genre: 'lofi', duration: 1, size: 1, audio: 'audio/x.mp3', source: 'jamendo' };
 
 describe('parseSavedTracks', () => {
   it('mengembalikan lagu yang sama setelah disimpan sebagai JSON', () => {
@@ -28,7 +28,7 @@ describe('parseSavedTracks', () => {
 
 describe('tracksToSave', () => {
   it('hanya menyimpan lagu Jamendo yang masih dipakai', () => {
-    expect(tracksToSave([jm(2)], [demo, jm(1), jm(2)], new Set(['demo', 'jm-1'])).map((t) => t.id)).toEqual(['jm-1']);
+    expect(tracksToSave([jm(2)], [other, jm(1), jm(2)], new Set(['jm-1'])).map((t) => t.id)).toEqual(['jm-1']);
   });
   it('mempertahankan simpanan tab lain yang tidak dikenal sesi ini', () => {
     expect(tracksToSave([jm(9)], [jm(1)], new Set(['jm-1'])).map((t) => t.id)).toEqual(['jm-1', 'jm-9']);
@@ -38,8 +38,8 @@ describe('tracksToSave', () => {
 describe('adoptGenres', () => {
   it('memperbarui genre tanpa mengubah URL audio', () => {
     const saved = jm(1);
-    const [out, other] = adoptGenres([saved, demo], [jm(1, { genre: 'jazz', audio: 'https://prod-2.storage.jamendo.com/?trackid=1' }), jm(1, { genre: 'rock' })]);
+    const [out, rest] = adoptGenres([saved, other], [jm(1, { genre: 'jazz', audio: 'https://prod-2.storage.jamendo.com/?trackid=1' }), jm(1, { genre: 'rock' })]);
     expect(out).toEqual({ ...saved, genre: 'jazz' });
-    expect(other).toBe(demo);
+    expect(rest).toBe(other);
   });
 });

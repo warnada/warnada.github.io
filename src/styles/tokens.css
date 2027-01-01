@@ -1,16 +1,18 @@
-/* Token Warnada "Cute": krem hangat + satu aksen halus. Dihasilkan dari prototipe; aksen dipilih lewat [data-accent]. */
+/* Token Warnada: kaca bening di atas latar gradasi + satu aksen halus. Aksen dipilih lewat [data-accent].
+   Kaca dibuat dari gradien dan bayangan; blur asli (--blur-pop, --blur-sheet) hanya untuk elemen yang melayang. */
 :root {
   --surface-base: #FFF9F3;
   --ink: #4A3F4B;
-  --ink-muted: #74687A;
+  --ink-muted: #574C5F;
   --ink-faint: rgba(74,63,75,0.4);
-  --glass-1: #FFFFFF;
-  --glass-2: #FFFFFF;
-  --glass-pop: #FFFFFF;
-  --stroke-glass: #F0E4D9;
-  --stroke-strong: #E2D3C6;
-  --track: #EFE3D8;
-  --chip: #FBEFE6;
+  --glass-1: rgba(255,255,255,.66);
+  --glass-2: rgba(255,255,255,.72);
+  --glass-pop: rgba(255,255,255,.7);
+  --stroke-glass: rgba(255,255,255,.75);
+  --stroke-strong: rgba(94,74,120,.2);
+  --track: rgba(94,74,120,.14);
+  --chip: rgba(255,255,255,.5);
+  --slab: #FDF9FC;
   --solid: #4A3F4B;
   --solid-ink: #FFFFFF;
   --on-art: #FFFFFF;
@@ -18,8 +20,6 @@
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px;
   --radius-xs: 12px; --radius-sm: 14px; --radius-md: 18px; --radius-lg: 24px; --radius-xl: 30px; --radius-art: 34px; --radius-pill: 999px;
   --shadow-art: 0 10px 26px rgba(74,63,75,0.12);
-  --shadow-float: 0 6px 18px rgba(74,63,75,0.10);
-  --shadow-pop: 0 14px 36px rgba(74,63,75,0.18);
   --shadow-knob: 0 1px 4px rgba(74,63,75,0.25);
   --font-display: "Fredoka Variable", "Fredoka", system-ui, sans-serif;
   --font-sans: "Nunito Variable", "Nunito", system-ui, sans-serif;
@@ -28,20 +28,19 @@
 :root[data-theme="dark"] {
   --surface-base: #231F2C;
   --ink: #F4EEF6;
-  --ink-muted: #BBB1C4;
+  --ink-muted: #D6CDDE;
   --ink-faint: rgba(244,238,246,0.42);
-  --glass-1: #2E2939;
-  --glass-2: #2E2939;
-  --glass-pop: #2E2939;
-  --stroke-glass: #3D3749;
-  --stroke-strong: #52495F;
-  --track: #3D3749;
-  --chip: #332E40;
+  --glass-1: rgba(255,255,255,.085);
+  --glass-2: rgba(255,255,255,.1);
+  --glass-pop: rgba(48,41,64,.68);
+  --stroke-glass: rgba(255,255,255,.12);
+  --stroke-strong: rgba(255,255,255,.2);
+  --track: rgba(255,255,255,.15);
+  --chip: rgba(255,255,255,.075);
+  --slab: #2C2539;
   --solid: #F4EEF6;
   --solid-ink: #231F2C;
   --shadow-art: 0 10px 26px rgba(0,0,0,0.35);
-  --shadow-float: 0 6px 18px rgba(0,0,0,0.30);
-  --shadow-pop: 0 14px 36px rgba(0,0,0,0.45);
   --shadow-knob: 0 1px 4px rgba(0,0,0,0.5);
   color-scheme: dark;
 }
@@ -63,3 +62,85 @@
 /* Warna titik pada pemilih aksen */
 :root { --fill-lilac: #D8CFF2; --fill-sage: #BFE0CD; --fill-peach: #FFD1B8; --fill-sky: #C6E1F5; --fill-rose: #FBC8D3; --fill-butter: #F6E3A3; }
 :root[data-theme="dark"] { --fill-lilac: #BFB2EA; --fill-sage: #9BCDB3; --fill-peach: #F4B996; --fill-sky: #9FCDEB; --fill-rose: #F0A5B6; --fill-butter: #EAD68A; }
+
+/* Warna jernih per aksen: --vivid untuk pantulan dan bayangan, --ico untuk ikon dan progres. --accent-strong terlalu keruh di atas kaca */
+:root { --vivid: #8A68F0; --ico: #7650E8; }
+:root[data-accent="sage"] { --vivid: #22AE7C; --ico: #0C9068; }
+:root[data-accent="peach"] { --vivid: #F47A3A; --ico: #DE5518; }
+:root[data-accent="sky"] { --vivid: #2F98F0; --ico: #1876D6; }
+:root[data-accent="rose"] { --vivid: #F04A7A; --ico: #DF2F68; }
+:root[data-accent="butter"] { --vivid: #EFA616; --ico: #C27400; }
+:root[data-theme="dark"] { --ico: color-mix(in srgb,var(--accent) 88%,#fff); }
+/* Lapisan ikon: bayangan, sisi gelap, sisi terang, bagian potong, kilau */
+:root { --i-sh: color-mix(in srgb,var(--ico) 34%,transparent); --i-low: rgba(60,0,80,.24); --i-hi: rgba(255,255,255,.8); --i-cut: rgba(255,255,255,.93); --i-spec: rgba(255,255,255,.88); }
+:root[data-theme="dark"] { --i-sh: rgba(0,0,0,.42); --i-low: rgba(24,6,50,.46); --i-hi: rgba(255,255,255,.85); --i-cut: rgba(34,24,54,.88); --i-spec: rgba(255,255,255,.92); }
+/* Ikon di atas tombol berwarna: bagian potongnya mengikuti warna tombol */
+.wd-btn--accent, .wd-nav a[aria-current="page"], [aria-pressed="true"] { --i-cut: var(--accent); }
+.wd-btn--solid { --i-cut: var(--solid); }
+
+/* ---------- Kaca ---------- */
+:root {
+  --sh: 88,66,120; /* warna bayangan */
+  --blur-pop: blur(16px) saturate(1.9);
+  --blur-sheet: blur(22px) saturate(1.8);
+  /* permukaan: --face diam, --face-pop melayang, --face-solid pengganti --face-pop tanpa blur */
+  --streak: linear-gradient(113deg,rgba(255,255,255,.6) 0,rgba(255,255,255,.2) 17%,rgba(255,255,255,0) 17.4%,rgba(255,255,255,0) 21%,rgba(255,255,255,.16) 21.4%,rgba(255,255,255,.05) 26%,rgba(255,255,255,0) 26.4%);
+  --face: radial-gradient(70% 90% at 92% 118%,rgba(255,255,255,.7),transparent 72%),var(--streak),linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.04) 58%),linear-gradient(rgba(255,255,255,.46),rgba(255,255,255,.46));
+  --face-pop: radial-gradient(60% 90% at 90% 125%,rgba(255,255,255,.7),transparent 72%),linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.1) 46%,rgba(255,255,255,0) 47%),linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.6));
+  --face-solid: linear-gradient(170deg,rgba(255,255,255,.96),rgba(252,248,255,.9));
+  --face-row: linear-gradient(180deg,#fff,rgba(255,255,255,.97)); /* baris yang sedang diputar: judulnya berwarna aksen, jadi alasnya harus pekat */
+  --face-sheet: linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.82)); /* langit dan video gelap di belakangnya tidak boleh meredupkan teks */
+  --face-list: linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.4) 160px);
+  --face-sky: var(--face); /* tombol di atas langit */
+  --well: rgba(var(--sh),.08); /* cekungan */
+  /* aksen dan tombol gelap: permen kaca */
+  --gloss: radial-gradient(80% 70% at 50% 122%,rgba(255,255,255,.75),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.26) 46%,rgba(255,255,255,0) 47%);
+  --candy: var(--gloss),color-mix(in srgb,var(--accent) 78%,var(--vivid) 22%);
+  --candy-solid: radial-gradient(70% 70% at 50% 125%,color-mix(in srgb,var(--accent) 70%,transparent),transparent 72%),linear-gradient(180deg,rgba(255,255,255,.56),rgba(255,255,255,.12) 46%,rgba(255,255,255,0) 47%),color-mix(in srgb,var(--solid) 88%,var(--vivid));
+  --fill-bar: linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.1) 55%,rgba(255,255,255,.25)),var(--ico);
+  /* tepi dan bayangan */
+  --rim: inset 0 1.5px .5px #fff,inset 1.5px 0 1px rgba(255,255,255,.75),inset -1px 0 1px rgba(255,255,255,.55),inset 0 -1.5px .5px rgba(255,255,255,.85),inset 0 -9px 12px -9px color-mix(in srgb,var(--vivid) 42%,transparent),0 0 0 .75px rgba(var(--sh),.13);
+  --shadow-soft: var(--rim),0 1px 2px rgba(var(--sh),.1),0 10px 18px -8px color-mix(in srgb,var(--vivid) 38%,transparent);
+  --shadow-lift: var(--rim),0 2px 4px rgba(var(--sh),.1),0 16px 26px -10px color-mix(in srgb,var(--vivid) 48%,transparent);
+  --shadow-float: var(--shadow-lift);
+  --shadow-pop: var(--rim),0 3px 6px rgba(var(--sh),.12),0 22px 36px -14px color-mix(in srgb,var(--vivid) 62%,transparent);
+  --shadow-candy: inset 0 1.5px .5px #fff,inset 0 0 0 1px rgba(255,255,255,.42),inset 0 -5px 8px -3px color-mix(in srgb,var(--vivid) 62%,transparent),0 0 0 .75px color-mix(in srgb,var(--vivid) 34%,transparent),0 9px 16px -6px color-mix(in srgb,var(--vivid) 66%,transparent);
+  --shadow-solid: inset 0 1.5px 0 rgba(255,255,255,.42),inset 0 -2px 3px rgba(0,0,0,.3),0 10px 20px -8px rgba(var(--sh),.6);
+  --shadow-well: inset 0 2px 5px rgba(var(--sh),.16),inset 0 -1px 0 rgba(255,255,255,.5);
+  --shadow-lip: inset 0 2px 0 rgba(255,255,255,.9),0 -14px 30px -10px rgba(var(--sh),.34); /* lembar yang menimpa langit */
+  --shadow-sheet: inset 0 2px .5px #fff,inset 1px 0 1px rgba(255,255,255,.7),0 -20px 50px -12px rgba(var(--sh),.5);
+  --shadow-bar: inset 0 -1px 0 rgba(255,255,255,.6),0 10px 22px -16px rgba(var(--sh),.5);
+  --shadow-cover: 0 0 0 1px rgba(255,255,255,.55),0 6px 14px -5px rgba(var(--sh),.42);
+  /* latar: satu lapisan diam, tidak ikut digulir */
+  --mesh: radial-gradient(90% 42% at 0% 12%,color-mix(in srgb,var(--accent) 88%,transparent),transparent),radial-gradient(80% 40% at 106% 48%,rgba(255,206,190,.55),transparent),radial-gradient(95% 44% at 0% 92%,color-mix(in srgb,var(--accent) 45%,#dbe8fc),transparent),linear-gradient(#FCF7FC,#F6F0FA);
+}
+:root[data-theme="dark"] {
+  --sh: 6,3,14;
+  --streak: linear-gradient(113deg,rgba(255,255,255,.2) 0,rgba(255,255,255,.06) 17%,rgba(255,255,255,0) 17.4%,rgba(255,255,255,0) 21%,rgba(255,255,255,.06) 21.4%,rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 26.4%);
+  --face: radial-gradient(70% 90% at 92% 118%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 72%),var(--streak),linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.01) 58%),linear-gradient(rgba(255,255,255,.11),rgba(255,255,255,.11));
+  --face-pop: radial-gradient(60% 90% at 90% 125%,color-mix(in srgb,var(--accent) 34%,transparent),transparent 72%),linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.05) 46%,rgba(255,255,255,0) 47%),linear-gradient(rgba(38,30,56,.66),rgba(38,30,56,.66));
+  --face-solid: linear-gradient(170deg,rgba(66,57,86,.97),rgba(43,37,58,.95));
+  --face-row: var(--face-solid);
+  --face-sheet: linear-gradient(180deg,rgba(66,54,92,.76),rgba(34,27,50,.72));
+  --face-list: linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05) 160px);
+  --face-sky: linear-gradient(170deg,rgba(92,80,118,.84),rgba(44,37,60,.8)); /* ikon tema gelap berwarna terang, jadi alasnya harus gelap */
+  --well: rgba(0,0,0,.26);
+  --gloss: radial-gradient(80% 70% at 50% 122%,rgba(255,255,255,.6),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.16) 46%,rgba(255,255,255,0) 47%);
+  --candy: var(--gloss),color-mix(in srgb,var(--accent) 88%,#4a2f9a 12%);
+  --rim: inset 0 1.5px .5px rgba(255,255,255,.5),inset 1.5px 0 1px rgba(255,255,255,.16),inset -1px 0 1px rgba(255,255,255,.1),inset 0 -1px .5px rgba(255,255,255,.24),0 0 0 .75px rgba(255,255,255,.08);
+  --shadow-soft: var(--rim),0 10px 18px -8px rgba(0,0,0,.7);
+  --shadow-lift: var(--rim),0 16px 26px -10px rgba(0,0,0,.8);
+  --shadow-pop: var(--rim),0 22px 36px -14px #000;
+  --shadow-candy: inset 0 1.5px .5px rgba(255,255,255,.9),inset 0 -5px 8px -3px rgba(40,10,90,.5),0 9px 18px -6px color-mix(in srgb,var(--vivid) 55%,transparent);
+  --shadow-well: inset 0 2px 5px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.08);
+  --shadow-lip: inset 0 1.5px 0 rgba(255,255,255,.24),0 -14px 30px -10px rgba(0,0,0,.6);
+  --shadow-sheet: inset 0 1.5px 0 rgba(255,255,255,.25),0 -20px 50px -12px #000;
+  --shadow-bar: inset 0 -1px 0 rgba(255,255,255,.1),0 10px 22px -16px #000;
+  --shadow-cover: 0 0 0 1px rgba(255,255,255,.14),0 6px 14px -5px rgba(0,0,0,.8);
+  --mesh: radial-gradient(90% 42% at 0% 12%,color-mix(in srgb,var(--accent) 24%,transparent),transparent),radial-gradient(80% 40% at 106% 48%,rgba(150,78,130,.32),transparent),radial-gradient(95% 44% at 0% 92%,rgba(66,92,190,.42),transparent),linear-gradient(#1D182A,#161122);
+}
+/* Lembar terbuka: hanya lembarnya yang memakai blur, supaya tidak ada dua lapis blur sekaligus */
+body:has(.sheet-backdrop) { --face-pop: var(--face-solid); --blur-pop: none; }
+@media (prefers-reduced-transparency: reduce) {
+  body { --face-pop: var(--face-solid); --face-sheet: var(--face-solid); --blur-pop: none; --blur-sheet: none; }
+}

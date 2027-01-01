@@ -23,7 +23,7 @@ class FakeAudio {
   load() { this.error = null; this.currentTime = 0; }
 }
 
-const song = (id: string) => ({ id, title: id, artist: 'Warnada', album: 'Demo', genre: 'pop', duration: 200, audio: `audio/${id}.mp3`, lyrics: null, size: 1 });
+const song = (id: string) => ({ id, title: id, artist: 'Warnada', album: 'Demo', genre: 'pop', duration: 200, audio: `audio/${id}.mp3`, size: 1 });
 
 beforeEach(() => {
   vi.useFakeTimers();

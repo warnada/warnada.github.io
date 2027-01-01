@@ -14,7 +14,8 @@ type YtWindow = Window & { YT?: YtNamespace; onYouTubeIframeAPIReady?: () => voi
 export interface YoutubeHandlers {
   onState: (s: VideoState) => void;
   /** null = pemutar YouTube sendiri gagal dimuat */
-  onError: (code: number | null) => void;
+  /** `at`: detik terakhir sebelum pemutar dilepas. */
+  onError: (code: number | null, at: number) => void;
   onBlocked: () => void;
 }
 
@@ -77,7 +78,8 @@ export function createYoutube(handlers: YoutubeHandlers) {
     player = null;
     currentHost()?.replaceChildren();
   };
-  const fail = (code: number | null) => { stop(); handlers.onError(code); };
+  const time = () => (ready && started ? player?.getCurrentTime() ?? 0 : wanted?.startSeconds ?? 0);
+  const fail = (code: number | null) => { const at = time(); stop(); handlers.onError(code, at); };
 
   async function load(videoId: string, startSeconds = 0) {
     const mine = wanted = { videoId, startSeconds };
@@ -111,7 +113,7 @@ export function createYoutube(handlers: YoutubeHandlers) {
     pause: () => { if (ready) player?.pauseVideo(); },
     setLevel: (next: number) => { if (next !== level) { level = next; applyLevel(); } },
     seek: (sec: number) => { if (wanted && !started) wanted.startSeconds = sec; if (ready) player?.seekTo(sec, true); },
-    time: () => (ready && started ? player?.getCurrentTime() ?? 0 : wanted?.startSeconds ?? 0),
+    time,
     duration: () => (ready ? player?.getDuration() ?? 0 : 0)
   };
 }

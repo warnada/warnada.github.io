@@ -7,6 +7,7 @@ import type { Track } from '@/lib/types';
 import { SHIFT_MAX_S, SHIFT_STEP_S, useLyricsStore } from '@/store/lyrics';
 import { useMoodStore } from '@/store/mood';
 import { Icon } from './Icon';
+import { LyricClouds } from './Player';
 
 type Found = LyricLine[] | 'loading' | 'error';
 
@@ -27,7 +28,7 @@ function useFoundLyrics(track: Track): [Found, () => void] {
 
 const secs = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(1).replace('.', ',')} dtk`;
 
-/** Awan nyanyian Wada: baris yang sedang dinyanyikan besar, baris berikutnya kecil. Ketuk untuk menggeser waktunya. Pasang dengan key={track.id}. */
+/** Lirik lagu YouTube: gelembung yang sama dengan lagu biasa, ditambah pengatur waktu karena versi videonya bisa berbeda. Pasang dengan key={track.id}. */
 export function LyricCloud({ track }: { track: Track }) {
   const [found, retry] = useFoundLyrics(track);
   const shift = useLyricsStore((s) => s.shifts[track.id] ?? 0);
@@ -36,29 +37,24 @@ export function LyricCloud({ track }: { track: Track }) {
   const idx = useLyricIndex(lines);
   useEffect(() => { if (Array.isArray(found)) useMoodStore.getState().hear(track.id, moodOfLyrics(found)); }, [found, track.id]);
   const move = (by: number) => useLyricsStore.getState().shift(track.id, by);
-  let body;
-  if (found === 'loading') body = <p className="songcloud__note" role="status">Mencari lirik…</p>;
-  else if (found === 'error') body = <><p className="songcloud__note" role="status">Lirik gagal dimuat.</p><button type="button" className="songcloud__retry" onClick={retry}>Coba lagi</button></>;
-  else if (!lines?.length) body = <p className="songcloud__note" role="status">Belum ada lirik yang cocok untuk video ini.</p>;
-  else body = (
-    <button type="button" className="songcloud__lines" aria-expanded={tuning} aria-label="Lirik. Ketuk untuk mengatur waktunya" onClick={() => setTuning((v) => !v)}>
-      <strong key={idx}>{lines[idx]?.text || '♪'}</strong>
-      {!tuning && <span>{lines[idx + 1]?.text || ' '}</span>}
-    </button>
-  );
-  return (
-    <div className="songcloud" role="group" aria-label="Lirik">
-      <svg className="songcloud__shape" viewBox="0 0 320 120" preserveAspectRatio="none" aria-hidden="true"><path d="M46 108C16 108 6 88 12 70C2 46 24 30 46 34C58 10 92 6 112 20C134 2 176 2 194 18C218 4 254 10 264 32C292 26 314 44 308 68C318 90 300 108 274 108Z" /></svg>
-      <div className="songcloud__body">
-        {body}
-        {tuning && !!lines?.length && (
-          <div className="songcloud__tune" role="group" aria-label="Geser waktu lirik">
-            <button type="button" aria-label="Lirik lebih awal" disabled={shift <= -SHIFT_MAX_S} onClick={() => move(-SHIFT_STEP_S)}>−</button>
-            <output>{secs(shift)}</output>
-            <button type="button" aria-label="Lirik lebih lambat" disabled={shift >= SHIFT_MAX_S} onClick={() => move(SHIFT_STEP_S)}><Icon name="plus" /></button>
-          </div>
-        )}
+  if (!lines?.length) return (
+    <div className="clouds">
+      <div className="cloud cloud--now clouds__note" role="status">
+        {found === 'loading' ? 'Mencari lirik…' : found === 'error' ? 'Lirik gagal dimuat.' : 'Belum ada lirik yang cocok untuk video ini.'}
+        {found === 'error' && <button type="button" className="clouds__retry" onClick={retry}>Coba lagi</button>}
       </div>
     </div>
+  );
+  return (
+    <LyricClouds lines={lines} idx={idx}>
+      {tuning ? (
+        <div className="clouds__tune" role="group" aria-label="Geser waktu lirik">
+          <button type="button" aria-label="Lirik lebih awal" disabled={shift <= -SHIFT_MAX_S} onClick={() => move(-SHIFT_STEP_S)}>−</button>
+          <output>{secs(shift)}</output>
+          <button type="button" aria-label="Lirik lebih lambat" disabled={shift >= SHIFT_MAX_S} onClick={() => move(SHIFT_STEP_S)}><Icon name="plus" /></button>
+          <button type="button" className="clouds__done" aria-label="Selesai mengatur waktu" onClick={() => setTuning(false)}><Icon name="check" /></button>
+        </div>
+      ) : <button type="button" className="clouds__chip" onClick={() => setTuning(true)}>Atur waktu</button>}
+    </LyricClouds>
   );
 }

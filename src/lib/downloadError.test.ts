@@ -18,6 +18,6 @@ describe('downloadErrorMessage', () => {
     expect(downloadErrorMessage(full, { source: 'jamendo', online: false })).toContain('Penyimpanan perangkat penuh');
   });
   it('lagu bawaan dan error tak dikenal memakai pesan umum', () => {
-    for (const e of [failedFetch, null, undefined, 'x']) expect(downloadErrorMessage(e, { source: 'demo', online: true })).toBe('Gagal mengunduh. Cek koneksi lalu coba lagi.');
+    for (const e of [failedFetch, null, undefined, 'x']) expect(downloadErrorMessage(e, { source: 'youtube', online: true })).toBe('Gagal mengunduh. Cek koneksi lalu coba lagi.');
   });
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { greetingFor, quickPicks } from './home';
 import type { Track } from './types';
 
-const t = (id: string): Track => ({ id, title: id, artist: 'a', album: 'b', genre: 'pop', duration: 1, audio: 'x', lyrics: null, size: 1, source: 'demo' });
+const t = (id: string): Track => ({ id, title: id, artist: 'a', album: 'b', genre: 'pop', duration: 1, audio: 'x', size: 1, source: 'jamendo' });
 const all = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(t);
 
 describe('greetingFor', () => {

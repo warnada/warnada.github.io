@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { formatLong } from '@/lib/format';
 import { playList } from '@/audio/engine';
 import { useOnline } from '@/audio/hooks';
@@ -8,19 +8,12 @@ import { usePlaylists } from '@/store/playlists';
 import { useSettings } from '@/store/settings';
 import { openListSheet } from '@/store/ui';
 import { Icon } from '@/components/Icon';
-import { MenuButton, SongButton } from '@/components/parts';
+import { BackButton, MenuButton, SongButton } from '@/components/parts';
 import { Cover } from '@/components/Playlist';
 import { SortHandle, useSortable } from '@/components/Sort';
 import { Loading } from './pages';
 
 const NONE: string[] = [];
-
-function BackButton() {
-  const navigate = useNavigate();
-  const { key } = useLocation();
-  // 'default' = halaman pertama yang dibuka; mundur dari sini keluar dari aplikasi
-  return <button type="button" className="icon-btn" aria-label="Kembali" onClick={() => { if (key === 'default') void navigate('/pustaka'); else void navigate(-1); }}><Icon name="back" /></button>;
-}
 
 function Missing({ onRemove }: { onRemove: () => void }) {
   return (
@@ -56,7 +49,7 @@ function Detail({ id }: { id: string }) {
   return (
     <div className="page playlist">
       <div className="playlist__bar">
-        <BackButton />
+        <BackButton fallback="/pustaka" />
         <button type="button" className="icon-btn more" aria-haspopup="dialog" aria-label={`Menu playlist ${playlist.name}`} onClick={() => openListSheet({ kind: 'playlist', playlistId: id })}><Icon name="more" /></button>
       </div>
       <div className="playlist__head"><Cover ids={ids} /><div><h1>{playlist.name}</h1><p>{ids.length} lagu{total}</p></div></div>

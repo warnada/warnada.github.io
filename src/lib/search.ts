@@ -1,21 +1,16 @@
 import { GENRES, GENRE_LABEL, type Genre, type Track } from './types';
 import { isYoutube } from './youtube';
 
-export type Match = { kind: 'meta' } | { kind: 'lyric'; line: string };
-
 export const RECENT_MAX = 8;
 export const RECENT_TERM_MIN = 2;
 export const RECENT_TERM_MAX = 60;
 
-/** Judul/artis/album/genre didahulukan; bila tidak ada, cari di baris lirik. */
-export function matchTrack(track: Track, term: string, lyricLines: readonly string[]): Match | null {
+/** Cocok pada judul, artis, album, atau genre. */
+export function matchTrack(track: Track, term: string): boolean {
   const q = term.trim().toLowerCase();
-  if (!q) return null;
+  if (!q) return false;
   const genre = isYoutube(track) ? '' : GENRE_LABEL[track.genre]; // genre lagu YouTube tidak diketahui
-  const meta = `${track.title} ${track.artist} ${track.album} ${genre}`.toLowerCase();
-  if (meta.includes(q)) return { kind: 'meta' };
-  const line = lyricLines.find((l) => l.toLowerCase().includes(q));
-  return line ? { kind: 'lyric', line } : null;
+  return `${track.title} ${track.artist} ${track.album} ${genre}`.toLowerCase().includes(q);
 }
 
 /** Rapikan spasi; null bila terlalu pendek/panjang untuk disimpan sebagai pencarian terakhir. */

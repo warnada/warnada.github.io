@@ -16,7 +16,7 @@ vi.mock('./youtube', () => ({
 }));
 
 const ID = 'yt-aaaaaaaaaaa';
-const track = { id: ID, title: 'Lagu', artist: 'Kanal', album: 'YouTube', genre: 'pop', duration: 200, audio: '', lyrics: null, size: 0, source: 'youtube', fetchedAt: Date.now() };
+const track = { id: ID, title: 'Lagu', artist: 'Kanal', album: 'YouTube', genre: 'pop', duration: 200, audio: '', size: 0, source: 'youtube', fetchedAt: Date.now() };
 let page: { hidden: boolean; addEventListener: () => void };
 
 beforeEach(() => {
@@ -134,7 +134,7 @@ describe('video di jendela mini', () => {
     vi.advanceTimersByTime(60_000);
     const offer = a.useUi.getState().toast;
     expect(offer?.text).toContain('Lanjut dari 1:28');
-    offer?.action?.run();
+    if (offer?.action && 'run' in offer.action) offer.action.run();
     expect(yt.plays).toBe(1);
     yt.handlers.onState('playing');
     expect(a.useUi.getState().toast).toBeNull();

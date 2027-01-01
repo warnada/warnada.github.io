@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Fragment, memo, type ReactNode } from 'react';
 import type { Track } from '@/lib/types';
 import { ACCENTS, ACCENT_LABEL, type AccentName } from '@/lib/types';
@@ -15,10 +15,11 @@ import { weatherOf } from '@/lib/sky';
 import { SkyMini } from './Sky';
 import { Icon } from './Icon';
 
+/** Gambar yang gagal cukup dibiarkan transparan: mencabut <img> membuat seluruh daftar dihitung dan digambar ulang di tiap kegagalan. */
 export const Art = ({ track, src, className = '' }: { track: Track; src?: string; className?: string }) => (
   <div className={`wd-art ${className}`} aria-hidden="true">
     <SkyMini weather={weatherOf(track)} />
-    {src && <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onLoad={(e) => e.currentTarget.classList.add('is-loaded')} onError={(e) => e.currentTarget.remove()} />}
+    {src && <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onLoad={(e) => e.currentTarget.classList.add('is-loaded')} onError={(e) => e.currentTarget.classList.remove('is-loaded')} />}
   </div>
 );
 
@@ -147,4 +148,11 @@ export function Nav({ children }: { children?: ReactNode }) {
       {children}
     </nav>
   );
+}
+
+/** `fallback` = tujuan bila halaman ini yang pertama dibuka; mundur dari sana keluar dari aplikasi. */
+export function BackButton({ fallback }: { fallback: string }) {
+  const navigate = useNavigate();
+  const { key } = useLocation();
+  return <button type="button" className="icon-btn" aria-label="Kembali" onClick={() => { if (key === 'default') void navigate(fallback); else void navigate(-1); }}><Icon name="back" /></button>;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARC, fraction, sunPoint, timeFromX, timeSide, WEATHERS, SKY, weatherFor, weatherOf } from './sky';
+import { ARC, fraction, sunPoint, timeFromX, WEATHERS, SKY, weatherFor, weatherOf } from './sky';
 import { GENRES } from './types';
 
 describe('sunPoint', () => {
@@ -52,11 +52,5 @@ describe('weatherOf', () => {
   it('lagu YouTube: semua langit terpakai, tidak selalu mengikuti nilai genre', () => {
     const seen = new Set(Array.from({ length: 200 }, (_, i) => weatherOf(yt(`yt-video${i}`))));
     expect([...seen].sort()).toEqual([...WEATHERS].sort());
-  });
-});
-
-describe('timeSide', () => {
-  it('di atas matahari saat rendah, di sisi luar busur saat tinggi', () => {
-    expect([0, 0.25, 0.27, 0.49, 0.5, 0.73, 0.75, 1].map(timeSide)).toEqual(['up', 'up', 'left', 'left', 'right', 'right', 'up', 'up']);
   });
 });

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Track } from '@/lib/types';
-import { assetUrl, mediaUrl } from '@/lib/catalog';
+import { assetUrl, mediaUrl } from '@/lib/media';
 import { appendLast, insertNext, pickNext, QUEUE_SAVED_MAX, removeFromQueue, type Repeat } from '@/lib/queue';
 import { moveTo } from '@/lib/playlists';
 import { useLibrary } from '@/store/library';
@@ -75,10 +75,12 @@ const yt = createYoutube({
     if (s === 'paused' && was !== 'paused') savePosition(true);
     if (s === 'ended') trackEnded();
   },
-  onError: (code) => {
+  onError: (code, at) => {
     const id = usePlayer.getState().currentId;
     const videoId = id && videoIdOf(id);
+    resumeAt = at; // tombol putar melanjutkan dari sini, bukan dari awal
     usePlayer.setState({ video: 'off', playing: false, buffering: false });
+    savePosition(true);
     if (code === null) toast('Pemutar YouTube gagal dimuat. Cek koneksi atau pemblokir iklan.', { label: 'Coba lagi', run: () => { if (usePlayer.getState().currentId === id && usePlayer.getState().video === 'off') toggle(); } }, 8000);
     else toast(playerErrorMessage(code), videoId ? { label: 'Buka di YouTube', run: () => window.open(watchUrl(videoId), '_blank') } : undefined, 8000);
   },

@@ -11,7 +11,7 @@ Pemutar musik berbasis PWA dengan **lirik tersinkron**, bisa dipasang di HP dan 
 - **Bisa dipasang**: web app manifest, ikon maskable, shortcut, banner pasang (Android/desktop) dan petunjuk iOS.
 - **Update aman**: versi baru menunggu persetujuan lewat toast "Muat ulang".
 - **Cari** (menggantikan Jelajah): satu halaman untuk mencari dan menjelajah. Cari berdasarkan judul, artis, album, genre, atau **potongan lirik** (kata yang cocok disorot); pilih genre lewat chip atau ubin tanpa mengetik, lalu "Putar semua". Menyimpan pencarian terakhir, dan keadaannya ada di URL (`/cari?q=hujan&genre=jazz`) sehingga tombol Back dan tautan bekerja. Tautan lama `/jelajah` dialihkan ke sini.
-- **YouTube** (sumber bawaan halaman Cari, `/cari`; Warnada di `/cari?sumber=warnada`): satu kolom untuk mencari lagu atau menempel link video, dan daftar "Lagi ramai di Indonesia" yang baru dimuat saat dibuka. Kolomnya tampil sebelum YouTube disetujui; izin baru diminta saat kata atau link dikirim. Hasil pencarian Warnada punya tombol "Cari di YouTube" yang membawa katanya (hanya saat online), dan Back kembali ke hasil Warnada. Diputar lewat pemutar resmi YouTube. Bisa masuk antrean dan disukai, hanya online, dan video selalu terlihat: di pemutar Wada memegang videonya, dan matahari di busur menunjukkan waktu lagu serta bisa digeser (dijeda saat tertutup lembar atau tab disembunyikan). Lihat bagian Integrasi YouTube.
+- **YouTube** (sumber bawaan halaman Cari, `/cari`; Warnada di `/cari?sumber=warnada`): satu kolom untuk mencari lagu atau menempel link video, dan daftar "Lagi ramai di Indonesia" yang baru dimuat saat dibuka. Kolomnya tampil sebelum YouTube disetujui; izin baru diminta saat kata atau link dikirim. Hasil pencarian Warnada punya tombol "Cari di YouTube" yang membawa katanya (hanya saat online), dan Back kembali ke hasil Warnada. Diputar lewat pemutar resmi YouTube. Bisa masuk antrean dan disukai, hanya online, dan video selalu terlihat: di pemutar videonya berjalan di balik panel tombol dan bisa dilihat utuh lewat ikon perbesar, sedangkan langit, Wada, dan matahari yang bisa digeser sama dengan lagu biasa. Lihat bagian Integrasi YouTube.
 - **Melanjutkan**: riwayat putar, antrean, dan lagu terakhir (beserta posisinya) dipulihkan saat aplikasi dibuka, dalam keadaan jeda.
 - **Pintasan keyboard**: Spasi putar/jeda, ←/→ ±5 detik, N/P berikutnya/sebelumnya, Esc menutup pemutar.
 - **Offline yang jelas**: banner saat offline, dan lagu yang belum diunduh diberi keterangan "Belum diunduh".
@@ -26,6 +26,7 @@ Pemutar musik berbasis PWA dengan **lirik tersinkron**, bisa dipasang di HP dan 
 - **Disukai**: ikon hati di setiap lagu; filter "Disukai" di Pustaka. Tersimpan di perangkat.
 - **Playlist**: buat dari Pustaka, dari menu titik tiga di setiap lagu, atau dari antrean. Lagunya bisa diurutkan dengan diseret (atau tombol panah), dikeluarkan, diputar berurutan, atau diacak. Paling banyak 100 playlist berisi 500 lagu (`src/lib/playlists.ts`). Tersimpan di perangkat (`warnada:playlists`) sebagai id lagu saja; data lagunya disimpan bersama koleksi.
 - **Antrean**: lihat, putar dari, urutkan, dan hapus item antrean (sheet di HP/tablet, tab di panel desktop). "Putar berikutnya" dan "Tambah ke antrean" ada di menu titik tiga. Antrean bisa disimpan jadi playlist, dan diingat saat aplikasi dibuka lagi (`warnada:queue`).
+- **Panduan singkat** (`/panduan`): lima poin yang bisa dibuka satu per satu, dari tombol "?" atau dari pesan saat musik YouTube terjeda karena Warnada tidak terlihat. Poin tentang aplikasi lain menyesuaikan perangkat: layar terpisah di HP, jendela mini di laptop.
 - **Gestur**: geser kiri/kanan pindah menu (Beranda, Cari, Pustaka, Unduhan) seperti carousel HP: keempat halaman tetap terpasang berdampingan (`TabPager`), halaman tetangga sudah tergambar saat diam, dan selama jari bergerak maupun animasi lanjutan hanya transform/opacity 2–3 panel yang berubah (compositor, tanpa render React atau layout). URL baru ditulis setelah animasi selesai, saat layar diam. Di pemutar, geser atas = lagu berikutnya, bawah = sebelumnya; geser kiri/kanan pada mini player pindah lagu. Area yang punya geser sendiri (chip, matahari, lirik penuh) dikecualikan. Blur saat geser tersedia sebagai opsi (Tampilan → Transisi blur, bawaan mati). Tutup pemutar lewat tombol atau Esc.
 - **Responsif** mobile-first sampai layar lebar (container query): bottom nav (HP) → rail (tablet) → sidebar + panel lirik (laptop). Pemutar dua kolom (langit + kontrol) di tablet/laptop, dan mode landscape pendek untuk ponsel. Menghormati `prefers-reduced-motion` dan `prefers-reduced-transparency`.
 
@@ -45,15 +46,15 @@ npm test && npm run lint
 
 ## Integrasi Jamendo (musik nyata)
 
-Katalog demo digabung dengan lagu Creative Commons dari [Jamendo](https://devportal.jamendo.com): populer per genre saat aplikasi dibuka, dan pencarian langsung ke Jamendo di halaman Cari.
+Lagu di menu Warnada adalah lagu Creative Commons dari [Jamendo](https://devportal.jamendo.com): populer per genre saat aplikasi dibuka, dan pencarian langsung ke Jamendo di halaman Cari.
 
-- Atur `VITE_JAMENDO_CLIENT_ID` (lihat `.env.example`; lokal di `.env.local`). Kosong = hanya katalog demo.
+- Atur `VITE_JAMENDO_CLIENT_ID` (lihat `.env.example`; lokal di `.env.local`). Kosong = tanpa lagu Jamendo; YouTube tetap jalan.
 - Di CI, isi **Settings → Secrets and variables → Actions → Variables**: `JAMENDO_CLIENT_ID` dan (opsional) `JAMENDO_LICENSE_POLICY`.
 - `VITE_JAMENDO_LICENSE_POLICY`: `all` (bawaan; Warnada non-komersial, jadi lagu CC-NC ikut) atau `commercial` (membuang lagu NC). **Ganti ke `commercial` sebelum menambah iklan atau langganan.** Atribusi lisensi selalu ditampilkan.
 - Atribusi (penyedia + lisensi CC, tertaut) tampil di layar pemutar. Lagu yang melarang unduhan tidak bisa diunduh.
 - Respons Jamendo diperlakukan sebagai data tidak tepercaya (`src/lib/jamendo.ts`): entri rusak dilewati, URL audio/gambar hanya dari domain Jamendo lewat HTTPS. Domain yang sama harus tercantum di CSP (`vite.config.ts`) dan service worker (`src/sw/sw.ts`).
-- Lirik lagu YouTube berasal dari [LRCLIB](https://lrclib.net) (`src/lib/lrclib.ts`), hanya diminta saat pengguna menyalakan tombol lirik di pemutar, dan hanya disimpan di memori. Dipilih versi yang judulnya cocok dengan durasi terdekat; waktunya bisa digeser per lagu.
-- Suasana lagu YouTube (`src/lib/songMood.ts`) menentukan langit dan ekspresi Wada. Ditebak dari kata irama di judul, lirik yang sedang tampil, kata perasaan di judul, lalu topik musik dari YouTube. Tebakannya bisa diganti per lagu lewat menu titik tiga.
+- Lirik lagu YouTube berasal dari [LRCLIB](https://lrclib.net) (`src/lib/lrclib.ts`), hanya diminta saat pengguna menyalakan tombol lirik di pemutar, tampil sebagai awan, dan hanya disimpan di memori. Dipilih versi yang judulnya cocok dengan durasi terdekat; waktunya bisa digeser per lagu.
+- Suasana lagu YouTube (`src/lib/songMood.ts`) menentukan langitnya. Ditebak dari kata irama di judul, lirik yang sedang tampil, kata perasaan di judul, lalu topik musik dari YouTube. Tebakannya bisa diganti per lagu lewat menu titik tiga.
 - Lirik tersinkron tidak disediakan Jamendo, jadi lagu Jamendo menampilkan "Lirik belum tersedia".
 - Client ID Jamendo memang publik (ikut terkirim ke browser); jangan gunakan kredensial rahasia di sini.
 
@@ -71,12 +72,6 @@ Katalog demo digabung dengan lagu Creative Commons dari [Jamendo](https://devpor
 - **Jendela mini** (`src/audio/mini.ts`, `MiniWindow`): Document Picture-in-Picture, hanya Chrome dan Edge desktop. Video dimuat ulang di `public/mini.html` karena YouTube menolak pemutar tanpa alamat asal (error 153), dan API-nya dimuat di jendela yang sama dengan pemutarnya. Chrome meminta satu klik di jendela mini sebelum videonya boleh bersuara (klik di halaman utama tidak dihitung); setelah itu lagu berikutnya jalan sendiri sampai jendelanya ditutup. Ukurannya 240x300; bila digeser sebagian keluar layar, judul dan tombol menyempit ke bagian yang masih terlihat (`src/lib/miniEdge.ts`).
 - Genre lagu YouTube tidak diketahui. Nilai `pop` hanya untuk warna, jadi pakai `hasGenre()` untuk filter genre. Langitnya dipilih dari id lagu (`weatherOf()`), sama di semua layar, dan hanya hiasan, jadi tidak ikut pilihan langit di Beranda (`moodOf()`).
 - Domain YouTube tercantum di CSP (`vite.config.ts`).
-
-## Katalog & audio demo
-
-`public/catalog.json` berisi 8 lagu demo (satu per genre). Audio **disintesis** oleh `scripts/generate-audio.mjs` dan liriknya karangan sendiri (`scripts/tracks.mjs`), sehingga bebas hak cipta. Jalankan `npm run gen:audio` untuk membuat ulang.
-
-Untuk katalog/backend sungguhan, cukup implementasikan `CatalogSource` di `src/lib/catalog.ts` (mis. REST); UI tidak perlu berubah.
 
 ## Deploy
 

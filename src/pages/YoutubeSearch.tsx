@@ -3,6 +3,7 @@ import { isOffline, playTrack, trackById } from '@/audio/engine';
 import { useOnline } from '@/audio/hooks';
 import { Icon } from '@/components/Icon';
 import { Skeleton, SongRow } from '@/components/parts';
+import { SearchHead } from '@/components/SearchHead';
 import { YoutubeMark } from '@/components/Video';
 import type { Track } from '@/lib/types';
 import { linkErrorMessage, lookupVideo, readYoutubeInput, YOUTUBE_ID_PREFIX, YoutubeLookupError, youtubeTracks, type YoutubeInput } from '@/lib/youtube';
@@ -37,7 +38,7 @@ function BeforeConsent({ onWarnada }: { onWarnada: (text: string) => void }) {
   if (held && !asking) { // lembar izin ditutup tanpa setuju
     const term = readYoutubeInput(held).kind === 'video' ? null : cleanTerm(held);
     return (
-      <div className="ytnotice wd-glass wd-glass--raised" role="status">
+      <div className="ytnotice wd-glass" role="status">
         <h2>{term ? 'Belum dicari' : 'Belum dibuka'}</h2>
         <p>YouTube perlu persetujuanmu dulu. {term ? `Tekan cari lagi kapan saja, atau cari “${term}” di Warnada.` : 'Tekan Putar lagi kapan saja.'}</p>
         {term && <div className="btn-row"><button type="button" className="wd-btn wd-btn--ghost" onClick={() => onWarnada(term)}>Cari di Warnada</button></div>}
@@ -119,7 +120,7 @@ export function YoutubeSearchBar({ active, inputRef: input }: SearchBarProps) {
   };
   const onKeyDown = (e: React.KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); if (text) change(''); else input.current?.blur(); } };
   return (
-    <div className="searchhead">
+    <SearchHead active={active}>
       <form role="search" className={isLink ? 'ytbar ytbar--link' : 'ytbar'} onSubmit={submit}>
         <label className="wd-search"><Icon name="search" width={20} height={20} />
           <input ref={input} type="search" enterKeyHint={isLink ? 'go' : 'search'} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={INPUT_MAX} aria-label="Cari di YouTube atau tempel link"
@@ -128,7 +129,7 @@ export function YoutubeSearchBar({ active, inputRef: input }: SearchBarProps) {
         {isLink && <button type="submit" className="wd-btn wd-btn--solid" aria-disabled={busy}>{busy ? 'Membuka…' : 'Putar'}</button>}
         {error && <p id={errorId} className="ytbar__error" role="alert">{error}</p>}
       </form>
-    </div>
+    </SearchHead>
   );
 }
 
@@ -149,7 +150,7 @@ function Browse({ active }: { active: boolean }) {
   );
   const notice = status !== 'done' ? null : error ? searchNotice(error, failedAt) : emptyNotice(term);
   return <>
-    {notice && <div className="ytnotice wd-glass wd-glass--raised" role="status"><h2>{notice.title}</h2><p>{notice.body}</p></div>}
+    {notice && <div className="ytnotice wd-glass" role="status"><h2>{notice.title}</h2><p>{notice.body}</p></div>}
     <Chart />
     <YoutubeList />
   </>;
