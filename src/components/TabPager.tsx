@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, startTransition, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Downloads, Home, Library, Search } from '@/pages/pages';
 import { setSwiping } from '@/lib/paneHold';
@@ -62,11 +62,14 @@ const SearchTab = memo(Search);
 const LibraryTab = memo(Library);
 const DownloadsTab = memo(Downloads);
 
-function renderTab(i: number, active: boolean): ReactNode {
+/** Menu yang pernah dibuka selama aplikasi terbuka. Daftarnya tetap utuh, karena posisi gulirnya diingat (scrollMemory). */
+const openedTabs = new Set<number>();
+
+function renderTab(i: number, active: boolean, full: boolean): ReactNode {
   if (i === 0) return <HomeTab />;
   if (i === 1) return <SearchTab active={active} />;
-  if (i === 2) return <LibraryTab />;
-  return <DownloadsTab />;
+  if (i === 2) return <LibraryTab full={full} />;
+  return <DownloadsTab full={full} />;
 }
 
 /**
@@ -83,6 +86,14 @@ export function TabPager({ index }: { index: number }) {
   const pending = useRef<number | null>(null);
   const busy = useRef(false);
   const [all, setAll] = useState(false);
+  const [opened, setOpened] = useState<ReadonlySet<number>>(() => new Set(openedTabs.add(index)));
+
+  // sisa baris menyusul di sela-sela, tidak menahan perpindahan menu
+  useEffect(() => {
+    if (opened.has(index)) return;
+    openedTabs.add(index);
+    startTransition(() => setOpened(new Set(openedTabs)));
+  }, [index, opened]);
 
   // halaman lain dipasang saat senggang supaya muatan awal tetap ringan
   useEffect(() => {
@@ -193,7 +204,7 @@ export function TabPager({ index }: { index: number }) {
     <div ref={root} className="pager" {...drag}>
       {TAB_PATHS.map((path, i) => (all || i === index) && (
         <div key={path} ref={(n) => { panes.current[i] = n; }} className={`pane${i === index ? ' is-active' : ''}`} inert={i !== index} aria-hidden={i !== index || undefined}>
-          {renderTab(i, i === index)}
+          {renderTab(i, i === index, opened.has(i))}
         </div>
       ))}
     </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { neighborTab, tabIndex } from './tabs';
+import { FIRST_ROWS, firstRows, neighborTab, tabIndex } from './tabs';
 
 describe('tabs', () => {
   it('mengenali menu, termasuk garis miring penutup', () => {
@@ -37,5 +37,17 @@ describe('settleMs', () => {
   });
   it('sentakan lebih cepat = lebih singkat', () => {
     expect(settleMs(300, 3)).toBeLessThan(settleMs(300, 0.5));
+  });
+});
+
+describe('firstRows', () => {
+  const list = Array.from({ length: FIRST_ROWS + 5 }, (_, i) => i);
+  it('menu yang belum dibuka hanya memasang baris pertama, urutannya tetap', () => {
+    expect(firstRows(list, false)).toEqual(list.slice(0, FIRST_ROWS));
+  });
+  it('menu yang sudah dibuka, atau daftar pendek, memakai daftar yang sama persis', () => {
+    expect(firstRows(list, true)).toBe(list);
+    const short = list.slice(0, FIRST_ROWS);
+    expect(firstRows(short, false)).toBe(short);
   });
 });

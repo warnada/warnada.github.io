@@ -22,3 +22,8 @@ export function settleMs(remainingPx: number, velocity: number): number {
   const speed = Math.max(Math.abs(velocity), 1.1); // px/ms
   return Math.round(Math.min(320, Math.max(170, (Math.abs(remainingPx) / speed) * 1.6)));
 }
+
+/** Baris yang dipasang di menu yang belum pernah dibuka: cukup mengisi layar lebar 3 kolom saat menunya digeser masuk. */
+export const FIRST_ROWS = 40;
+/** Daftar panjang baru dipasang utuh setelah menunya dibuka, supaya menu tersembunyi tidak membebani layar yang terlihat. */
+export const firstRows = <T>(list: T[], full: boolean): T[] => (full || list.length <= FIRST_ROWS ? list : list.slice(0, FIRST_ROWS));
