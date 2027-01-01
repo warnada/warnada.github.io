@@ -28,7 +28,7 @@
 :root[data-theme="dark"] {
   --surface-base: #231F2C;
   --ink: #F4EEF6;
-  --ink-muted: #CDC4D5;
+  --ink-muted: #D6CDDE;
   --ink-faint: rgba(244,238,246,0.42);
   --glass-1: rgba(255,255,255,.085);
   --glass-2: rgba(255,255,255,.1);
@@ -89,7 +89,7 @@
   --face-pop: radial-gradient(60% 90% at 90% 125%,rgba(255,255,255,.7),transparent 72%),linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.1) 46%,rgba(255,255,255,0) 47%),linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.6));
   --face-solid: linear-gradient(170deg,rgba(255,255,255,.96),rgba(252,248,255,.9));
   --face-row: linear-gradient(180deg,#fff,rgba(255,255,255,.97)); /* baris yang sedang diputar: judulnya berwarna aksen, jadi alasnya harus pekat */
-  --face-sheet: linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.56));
+  --face-sheet: linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.82)); /* langit dan video gelap di belakangnya tidak boleh meredupkan teks */
   --face-list: linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.4) 160px);
   --face-sky: var(--face); /* tombol di atas langit */
   --well: rgba(var(--sh),.08); /* cekungan */

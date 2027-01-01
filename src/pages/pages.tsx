@@ -26,6 +26,7 @@ import { InstallBanner } from '@/components/Overlays';
 import { SleepRow } from '@/components/Sleep';
 import { BekalCard } from '@/components/Bekal';
 import { PlaylistShelf } from '@/components/Playlist';
+import { SearchHead } from '@/components/SearchHead';
 import { Trail } from '@/components/Trail';
 import { YoutubeMark } from '@/components/Video';
 import { canBrowseYoutube, searchYoutube } from '@/store/youtube';
@@ -368,7 +369,7 @@ export function Search({ active = true }: { active?: boolean }) {
         <button type="button" aria-pressed={youtube} onClick={() => setSource('youtube')}><YoutubeMark />YouTube</button>
       </div>}
       {youtube && <YoutubeSearchBar active={active} inputRef={inputRef} />}
-      {!youtube && <div className="searchhead">
+      {!youtube && <SearchHead active={active}>
         <form role="search" onSubmit={submit}>
           <label className="wd-search"><Icon name="search" width={20} height={20} />
             <input ref={inputRef} type="search" enterKeyHint="search" autoComplete="off" aria-label="Cari lagu atau artis" placeholder="Judul lagu atau artis" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown} />
@@ -378,7 +379,7 @@ export function Search({ active = true }: { active?: boolean }) {
           <Chip active={!genre} onClick={() => setGenre(null)}>Semua</Chip>
           {GENRES.map((g) => <Chip key={g} active={genre === g} onClick={() => setGenre(genre === g ? null : g)}>{GENRE_LABEL[g]}</Chip>)}
         </div>
-      </div>}
+      </SearchHead>}
       <OfflineNotice />
       <Loading status={view.status} />
       {view.status === 'ready' && youtube && <YoutubeSearch active={active} onWarnada={searchWarnada} />}

@@ -31,7 +31,7 @@ it('kontras teks redup dan judul baris yang sedang diputar minimal 4,5', () => {
   const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const themes = [
     { name: 'terang', muted: 0, glass: [243, 179, 200], row: [255, 253, 253], isDark: false },
-    { name: 'gelap', muted: 1, glass: [90, 76, 95], row: [66, 57, 86], isDark: true }
+    { name: 'gelap', muted: 1, glass: [94, 82, 108], row: [66, 57, 86], isDark: true }
   ];
   const muted = [...css.matchAll(/--ink-muted: (#\w{6});/g)].map((m) => m[1]);
   const accents = [...css.matchAll(/^(.*)\{.*--accent-strong: (#\w{6});/gm)];
@@ -45,4 +45,16 @@ it('kontras teks redup dan judul baris yang sedang diputar minimal 4,5', () => {
   }
   const base = readFileSync(new URL('./base.css', import.meta.url), 'utf8');
   expect(base).toContain('.wd-row[aria-current="true"]{background:var(--face-row)');
+  expect(base).toContain('.wd-row[aria-current="true"] mark{color:var(--ink)}');
+  expect(base.match(/^\.lw__weather small\{[^}]*\}/m)?.[0]).not.toContain('opacity');
+  // lembar tema terang di atas video hitam: bagian yang paling tembus pandang
+  const sheet = Math.min(...[...css.match(/--face-sheet: linear-gradient\(180deg,rgba\(255,255,255,[^;]*/)![0].matchAll(/255,(\.\d+)\)/g)].map((m) => Number(m[1])));
+  const overBlack = Math.round(255 * sheet);
+  expect(contrast(rgb(muted[0]), [overBlack, overBlack, overBlack]), 'teks redup di lembar, tema terang').toBeGreaterThanOrEqual(4.5);
+});
+
+it('kolom cari beralas pekat hanya saat menempel', () => {
+  const css = readFileSync(new URL('./base.css', import.meta.url), 'utf8');
+  expect(css.match(/\.searchhead\.is-stuck::before\{content[^}]*\}/)?.[0]).toContain('background:var(--face-solid),var(--surface-base)');
+  expect(css).not.toMatch(/\.searchhead::before/);
 });

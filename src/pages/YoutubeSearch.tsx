@@ -3,6 +3,7 @@ import { isOffline, playTrack, trackById } from '@/audio/engine';
 import { useOnline } from '@/audio/hooks';
 import { Icon } from '@/components/Icon';
 import { Skeleton, SongRow } from '@/components/parts';
+import { SearchHead } from '@/components/SearchHead';
 import { YoutubeMark } from '@/components/Video';
 import type { Track } from '@/lib/types';
 import { linkErrorMessage, lookupVideo, readYoutubeInput, YOUTUBE_ID_PREFIX, YoutubeLookupError, youtubeTracks, type YoutubeInput } from '@/lib/youtube';
@@ -119,7 +120,7 @@ export function YoutubeSearchBar({ active, inputRef: input }: SearchBarProps) {
   };
   const onKeyDown = (e: React.KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); if (text) change(''); else input.current?.blur(); } };
   return (
-    <div className="searchhead">
+    <SearchHead active={active}>
       <form role="search" className={isLink ? 'ytbar ytbar--link' : 'ytbar'} onSubmit={submit}>
         <label className="wd-search"><Icon name="search" width={20} height={20} />
           <input ref={input} type="search" enterKeyHint={isLink ? 'go' : 'search'} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={INPUT_MAX} aria-label="Cari di YouTube atau tempel link"
@@ -128,7 +129,7 @@ export function YoutubeSearchBar({ active, inputRef: input }: SearchBarProps) {
         {isLink && <button type="submit" className="wd-btn wd-btn--solid" aria-disabled={busy}>{busy ? 'Membuka…' : 'Putar'}</button>}
         {error && <p id={errorId} className="ytbar__error" role="alert">{error}</p>}
       </form>
-    </div>
+    </SearchHead>
   );
 }
 
