@@ -24,7 +24,7 @@ import { Guide } from '@/pages/Guide';
 import { Privacy } from '@/pages/Privacy';
 import { readGenre } from '@/lib/search';
 import { resolveAccent } from '@/lib/style';
-import { tabIndex } from '@/lib/tabs';
+import { TAB_NAMES, tabIndex } from '@/lib/tabs';
 import { restoreTop, scrollMemory } from '@/lib/scrollMemory';
 
 const PlayerPage = lazy(() => import('@/pages/PlayerPage'));
@@ -157,7 +157,7 @@ function Shell() {
   const main = useRef<HTMLElement>(null);
   useScrollMemory(main);
   return (
-    <div className="shell wd-stage">
+    <div className="shell wd-stage" data-menu={TAB_NAMES[tab]}>
       <a href="#konten" className="skip">Lewati ke konten</a>
       <Nav><RailActions /></Nav>
       <main ref={main} id="konten" tabIndex={-1} className={`shell__main ${hasTrack ? '' : 'shell__main--nomini'}`}>

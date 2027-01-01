@@ -1,6 +1,9 @@
 import { useEffect, useReducer, useState, useSyncExternalStore } from 'react';
+import { createTicker } from '@/lib/ticker';
 import { activeLine, lyricDelay, type LyricLine } from '@/lib/lrc';
 import { getTime, onTimeJump, usePlayer } from './engine';
+
+const everyQuarter = createTicker(250);
 
 /** Waktu putar. fast=true memakai rAF (untuk lirik); selain itu ~4x/detik. */
 export function useTime(fast = false): number {
@@ -9,7 +12,7 @@ export function useTime(fast = false): number {
   useEffect(() => onTimeJump(tick), []);
   useEffect(() => {
     if (!playing) return;
-    if (!fast) { const i = window.setInterval(tick, 250); return () => clearInterval(i); }
+    if (!fast) return everyQuarter(tick);
     let raf = 0;
     const loop = () => { tick(); raf = requestAnimationFrame(loop); };
     raf = requestAnimationFrame(loop);

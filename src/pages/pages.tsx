@@ -15,6 +15,7 @@ import { hasGenre, shownStatus } from '@/lib/library';
 import { isYoutube } from '@/lib/youtube';
 import { searchableTerm } from '@/lib/youtubeApi';
 import { greetingFor, quickPicks } from '@/lib/home';
+import { firstRows } from '@/lib/tabs';
 import { useSettings } from '@/store/settings';
 import { Chip, Skeleton, SongRow, Switch } from '@/components/parts';
 import { Wada } from '@/components/Wada';
@@ -176,7 +177,7 @@ export function Home() {
 }
 
 const setF = (libraryFilter: LibraryFilter) => useUi.setState({ libraryFilter });
-export function Library() {
+export function Library({ full }: { full: boolean }) {
   const { tracks, status } = useDeferredTracks();
   const downloaded = useLibrary((s) => s.downloaded);
   const f = useUi((s) => s.libraryFilter);
@@ -196,13 +197,13 @@ export function Library() {
       </div>
       <OfflineNotice />
       <Loading status={status} />
-      {status === 'ready' && (list.length ? <div className="list list--grid">{list.map((t) => <SongRow key={t.id} track={t} queue={queue} showAlbum />)}</div>
+      {status === 'ready' && (list.length ? <div className="list list--grid">{firstRows(list, full).map((t) => <SongRow key={t.id} track={t} queue={queue} showAlbum />)}</div>
         : <Empty title="Belum ada lagu di sini">{f === 'offline' ? 'Unduh lagu supaya bisa didengar tanpa internet.' : f === 'disukai' ? 'Ketuk ikon hati di sebelah lagu untuk menyimpannya di sini.' : 'Coba filter lain.'}</Empty>)}
     </div>
   );
 }
 
-export function Downloads() {
+export function Downloads({ full }: { full: boolean }) {
   const { tracks, status } = useDeferredTracks();
   const { downloaded, busy, download, remove } = useLibrary();
   const { offlineMode, set } = useSettings();
@@ -232,11 +233,11 @@ export function Downloads() {
       {!cacheSupported() && <Empty title="Peramban belum mendukung unduhan">Coba Chrome, Edge, Safari, atau Firefox terbaru.</Empty>}
       {status === 'ready' && <>
         <section className="section"><h2>Di perangkat</h2>
-          {mine.length ? <div className="list">{mine.map((t) => (
+          {mine.length ? <div className="list">{firstRows(mine, full).map((t) => (
             <div key={t.id} style={{ display: 'flex', alignItems: 'center' }}><div style={{ flex: 1, minWidth: 0 }}><SongRow track={t} queue={mineQueue} menu={false} /></div>
               <button type="button" className="icon-btn" aria-label={`Hapus unduhan ${t.title}`} onClick={() => void remove(t)}><Icon name="trash" /></button></div>))}</div>
             : <Empty title="Belum ada unduhan">Unduh lagu di bawah supaya bisa diputar tanpa internet.</Empty>}</section>
-        {!!rest.length && <section className="section"><h2>Bisa diunduh</h2><div className="list">{rest.map((t) => (
+        {!!rest.length && <section className="section"><h2>Bisa diunduh</h2><div className="list">{firstRows(rest, full).map((t) => (
           <div key={t.id} style={{ display: 'flex', alignItems: 'center' }}><div style={{ flex: 1, minWidth: 0 }}><SongRow track={t} queue={allQueue} menu={false} /></div>
             <button type="button" className="icon-btn" disabled={busy.has(t.id) || !online || !canDownload(t)} aria-label={canDownload(t) ? `Unduh ${t.title} (${formatSize(t.size)})` : `${t.title} tidak boleh diunduh`} onClick={() => void download(t)}>{busy.has(t.id) ? <span className="ring" /> : <Icon name="download" />}</button></div>))}</div></section>}
       </>}
