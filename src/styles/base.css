@@ -383,7 +383,7 @@ mark{background:var(--stroke-strong);color:inherit;font-weight:800;border-radius
 button.section__more{border:0;background:none;cursor:pointer}
 .search__playall{min-height:40px;padding:0 16px;font-size:13px}
 .search /* Tombol hapus bawaan browser disembunyikan; Warnada punya tombol hapus sendiri */
-.wd-search input[type="search"]::-webkit-search-cancel-button,.wd-search input[type="search"]::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
+.wd-search input[type="search"]::-webkit-search-cancel-button,.wd-search input[type="search"]::-webkit-search-decoration{display:none}
 
 
 /* =====================  Warnada "Cute"  ===================== */

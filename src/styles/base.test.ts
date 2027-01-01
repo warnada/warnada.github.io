@@ -66,3 +66,11 @@ it('panel menu aktif tanpa lapisan sendiri supaya daftar panjang lancar digulir;
   expect(z('searchhead')).toBeLessThan(z('topbar'));
   expect(z('searchhead')).toBeLessThan(z('mini'));
 });
+
+// appearance:none saja tidak menghilangkannya di WebKit: tombol hapus jadi dua.
+it('tombol hapus bawaan browser di kolom cari disembunyikan', () => {
+  const css = readFileSync(new URL('./base.css', import.meta.url), 'utf8');
+  const rule = css.match(/[^\r\n}]*::-webkit-search-cancel-button[^{]*\{[^}]*\}/)?.[0];
+  expect(rule).toContain('::-webkit-search-decoration');
+  expect(rule).toContain('display:none');
+});
