@@ -58,3 +58,11 @@ it('kolom cari beralas pekat hanya saat menempel', () => {
   expect(css.match(/\.searchhead\.is-stuck::before\{content[^}]*\}/)?.[0]).toContain('background:var(--face-solid),var(--surface-base)');
   expect(css).not.toMatch(/\.searchhead::before/);
 });
+
+it('panel menu aktif tanpa lapisan sendiri supaya daftar panjang lancar digulir; z-index kolom cari tetap di bawah bilah', () => {
+  const css = readFileSync(new URL('./base.css', import.meta.url), 'utf8');
+  expect(css).not.toMatch(/\.pane(\.is-active)?\{[^}]*(will-change|isolation|transform)/);
+  const z = (name: string) => Number(/z-index:(\d+)/.exec(css.split(/\r?\n/).find((l) => l.startsWith(`.${name}{`)) ?? '')?.[1]);
+  expect(z('searchhead')).toBeLessThan(z('topbar'));
+  expect(z('searchhead')).toBeLessThan(z('mini'));
+});

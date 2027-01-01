@@ -718,8 +718,8 @@ a.wd-chip{display:inline-flex;align-items:center;text-decoration:none}
    tersembunyi saat diam, dan saat digeser hanya transform-nya yang berubah.
    ===================================================================== */
 .pager{position:relative}
-.pane{will-change:transform}
-.pane.is-active{position:relative}
+.pane:not(.is-active){will-change:transform} /* bukan panel aktif: daftar panjang di lapisan sendiri membuat gulirnya jauh lebih berat */
+.pane.is-active{position:relative} /* tanpa isolation/transform: konteks tumpukan sendiri mengembalikan gulir yang berat. z-index di dalam halaman harus di bawah 9 (.shell::after, .topbar, .mini) */
 /* Tetangga: dipotong setinggi layar (tidak menambah panjang gulir), padding atas 80px agar hero Beranda yang
    naik ke balik bilah atas tidak terpotong; sumbu x tetap terlihat untuk elemen full-bleed.
    Disembunyikan dengan opacity (bukan visibility): isinya sudah tergambar saat diam, jadi awal geser cukup
