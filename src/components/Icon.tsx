@@ -3,7 +3,7 @@ import type { ReactNode, SVGProps } from 'react';
 /**
  * Ikon berlapis: bayangan, badan, lalu kilau. Warnanya dari `color`, sisanya dari token --i-* dan gradien di Gradients.tsx.
  * Tiap bagian: jenis, path, tebal garis. f isi, s garis tebal, g kaca bening, c garis potong, C isi potong, h kilau.
- * Ikon yang berulang di tiap baris daftar (more, grip, play) memakai b (bayangan + badan tanpa garis tepi) dan i (satu lapisan warna): tiap path tambahan memperlambat gulir.
+ * Ikon yang berulang di tiap baris daftar (more, grip, play, heart) memakai b (bayangan + badan tanpa garis tepi) dan i (satu lapisan warna): tiap path tambahan memperlambat gulir.
  */
 type Part = [kind: 'f' | 'b' | 's' | 'g' | 'c' | 'C' | 'h', path: string, width?: number] | [kind: 'i', path: string, fill: string];
 const dot = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
@@ -14,9 +14,13 @@ const BARS = bars((y) => `M5 ${y - 1.2}h14a1.2 1.2 0 0 1 0 2.4H5a1.2 1.2 0 0 1 0
 const BARS_LOW = bars((y) => `M3.8 ${y}a1.2 1.2 0 0 0 1.2 1.2h14a1.2 1.2 0 0 0 1.2-1.2l-.46-.28a.86.86 0 0 1-.86.86H4.88a.86.86 0 0 1-.86-.86z`);
 const BARS_HI = bars((y) => `M4.8 ${y - .81}h14a.36.36 0 0 1 0 .72h-14a.36.36 0 0 1 0-.72z`);
 const HEART = 'M12 20.6C5.2 16 2.6 12.6 2.6 8.9 2.6 5.9 4.9 3.8 7.5 3.8c1.9 0 3.5 1 4.5 2.7 1-1.7 2.6-2.7 4.5-2.7 2.6 0 4.9 2.1 4.9 5.1 0 3.7-2.6 7.1-9.4 11.7z';
+// Garis tepi hati sebagai bidang isi (lingkar luar + dalam berlawanan arah), kilau tipis di atasnya, dan hati penuh yang sudah termasuk tepinya: lebih murah digambar daripada stroke.
+const HEART_RING = 'M12 21.52C4.45 16.42 1.57 12.64 1.57 8.54C1.57 5.21 4.12 2.88 7 2.88C9.11 2.88 10.89 3.99 12 5.87C13.11 3.99 14.89 2.88 17 2.88C19.88 2.88 22.43 5.21 22.43 8.54C22.43 12.64 19.55 16.42 12 21.52zM12 19.68C18.05 15.58 20.37 12.56 20.37 9.26C20.37 6.59 18.32 4.72 16 4.72C14.31 4.72 12.89 5.61 12 7.13C11.11 5.61 9.69 4.72 8 4.72C5.68 4.72 3.63 6.59 3.63 9.26C3.63 12.56 5.95 15.58 12 19.68z';
+const HEART_HI = 'M11.79 20.41C4.77 15.66 2.08 12.15 2.08 8.33C2.08 5.23 4.46 3.06 7.14 3.06C9.11 3.06 10.76 4.09 11.79 5.85C12.83 4.09 14.48 3.06 16.44 3.06C19.13 3.06 21.5 5.23 21.5 8.33C21.5 12.15 18.82 15.66 11.79 20.41zM11.81 19.89C18.38 15.44 20.9 12.15 20.9 8.57C20.9 5.67 18.67 3.64 16.16 3.64C14.32 3.64 12.77 4.61 11.81 6.25C10.84 4.61 9.29 3.64 7.46 3.64C4.94 3.64 2.72 5.67 2.72 8.57C2.72 12.15 5.23 15.44 11.81 19.89z';
+const HEART_FULL = 'M12 21.15C4.76 16.25 1.99 12.63 1.99 8.69C1.99 5.49 4.44 3.25 7.21 3.25C9.23 3.25 10.94 4.32 12 6.13C13.06 4.32 14.77 3.25 16.79 3.25C19.56 3.25 22.01 5.49 22.01 8.69C22.01 12.63 19.24 16.25 12 21.15z';
 const ICONS = {
-  heartfill: [['f', HEART], ['h', 'M5.4 9c.1-1.6 1.1-2.7 2.5-2.8', 1.7], ['h', 'M15.6 6.5l.7-.2', 1.3]],
-  heart: [['g', HEART], ['s', HEART, 2], ['h', 'M6.1 9c.1-1.2.8-2 1.8-2.1', 1.3]],
+  heartfill: [['b', HEART_FULL], ['i', HEART_FULL, 'url(#ic-body)'], ['i', HEART_FULL, 'url(#ic-glow)'], ['h', 'M5.4 9c.1-1.6 1.1-2.7 2.5-2.8M15.6 6.5l.7-.2', 1.6]],
+  heart: [['g', HEART], ['b', HEART_RING], ['i', HEART_HI, 'var(--i-hi)'], ['h', 'M6.1 9c.1-1.2.8-2 1.8-2.1', 1.3]],
   home: [['f', 'M3.4 11.3 12 3.8l8.6 7.5V19a2 2 0 0 1-2 2H5.4a2 2 0 0 1-2-2z'], ['C', 'M9.9 21.4v-4.6a2.1 2.1 0 0 1 4.2 0v4.6z'], ['h', 'M5.8 11.3l5-4.4', 1.4]],
   search: [['g', dot(10.6, 10.6, 6.4)], ['s', 'M15.8 15.8l4.4 4.4', 3.6], ['s', dot(10.6, 10.6, 6.6), 2.3], ['h', 'M7.4 10.2a3.4 3.4 0 0 1 2.7-2.8', 1.4]],
   library: [['f', 'M4 4.6h2.9v14.8H4zM9.6 4.6h2.9v14.8H9.6zM15 5.8l2.7-.8 3.6 13.6-2.7.8z'], ['h', 'M4.9 6v6M10.5 6v6M16.4 7l1.5 5.6', .9]],
